@@ -23,7 +23,7 @@ Read the entire interaction path rather than isolated strings, and list:
 - vague labels, outcomes and system states
 - a missing consequence, recovery path or timing
 - one concept capitalised two ways
-- a heading, intro or helper line that repeats what is already said
+- a heading, intro, helper line, label or summary that repeats what is already said
 - text that breaks at a realistic width or in translation
 - a tone that ignores stress, risk or urgency.
 
@@ -48,6 +48,8 @@ When the heading already explains the state, the introduction adds something new
 **Empty states.** An empty state tells first use, no results, an active filter, a missing permission and a failure apart, and offers the next useful action.
 
 **Success.** Routine success is brief, and mentions the next consequence only when it changes what the person does.
+
+**Technical detail.** Commands, versions, SHAs, paths, IDs, timestamps and raw records stay out of view until the person asks, behind a disclosure such as `<details>` whose summary names what it holds, or left out.
 
 **Help.** Helper text answers an implicit question rather than restating the control, an icon-only control has an accessible name, and link text follows the `punctuation` reference.
 

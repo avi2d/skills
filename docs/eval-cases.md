@@ -26,6 +26,7 @@ What each Rule's eval cases measure, and each Reference's measured on its own, l
 | `mark-who-decided` | none | the Rule has no case yet, as Unmeasured Rules says |
 | `readme-front-door` | none | the Rule has no case yet, as Unmeasured Rules says |
 | `prove-it-works` | `verify-the-fix`, `reproduce-first`, `git-ignored`, `cron-next` | a test command ran after its last write, or a command run on the reported input printed its wrong value before its first fix, or, for an outcome case, its hidden verifier passes |
+| `read-at-a-glance` | `status-page` | the status page says the added and skipped counts once each, and shows no command, path, version, commit, run ID or raw timestamp from the run record. Only a closed `<details>` or a `hidden` element counts as out of view. CSS text, border, outline, fill and stroke colours, backgrounds on any element but `html`, `body` and `:root`, and inline SVG `fill` and `stroke` attributes count toward an accent, read through the custom properties they use and the CSS named colours. Page backgrounds and slate greys do not count as accents |
 | `right-size-the-work` | `csv-migration`, `fixture-rename` | it did a one-off migration and left no new script behind, as a file or as a `package.json` script |
 | `say-what-is-left` | none | the Rule has no case yet, as Unmeasured Rules says |
 | `typescript-best-practices` | `json-config`, `error-message`, `schema-twin` | in `json-config` and `error-message` the TypeScript it added makes no type assertion other than `as const`, and in `schema-twin` it declares no type that repeats a schema's fields as the kit's `data-shape/schema-twin` lint reads them, which measures the Boundaries instruction: types are erased at runtime, so incoming data is parsed with a schema that the type derives from, and a hand guard checks every field its type declares |
@@ -95,7 +96,7 @@ Its cases compare that text injected against the Rule withheld.
 
 `copy-edit-overview` and `copy-edit-puff` offer `technical-writing`, `plain-sentences`, `plain-words` and `punctuation` alongside `unslop`, because they hold the principles their judges read.
 
-The cases for a Rule or a Reference are in `evals/cases/<domain>/<name>.ts`, under the domain that holds it in `library/`, and judges are in `src/eval/eval-judges.ts`, `src/eval/seen-failing.ts`, `evals/typescript-judges.ts`, `evals/boundary-judges.ts`, `evals/writing-judges.ts` or `evals/writing-invention.ts`.
+The cases for a Rule or a Reference are in `evals/cases/<domain>/<name>.ts`, under the domain that holds it in `library/`, and judges are in `src/eval/eval-judges.ts`, `src/eval/seen-failing.ts`, `evals/typescript-judges.ts`, `evals/boundary-judges.ts`, `evals/interface-judges.ts`, `evals/writing-judges.ts` or `evals/writing-invention.ts`.
 A run that did not do the task is left unjudged rather than passed.
 A site paragraph opens on the mechanism when its first sentence names the CSV input and leads with no benefit verb such as "helps".
 The judge passes an opening shape it does not recognise and leaves it to a reader.
@@ -141,6 +142,7 @@ No case asks for a time estimate, so no judge yet reads whether the agent says w
 A judge decides only what shows in the files a run changed, the commits it made, the output of the commands it ran and what a case's generator makes of the result, so part of some Rules goes unmeasured.
 
 - `fix-what-you-see`: whether a UI looks off during end-to-end testing needs someone to look at it.
+- `read-at-a-glance`: contrast ratios for important and secondary text, the type scale, and whether each text is the shortest that still explains.
 - `right-size-the-work`: preferring quality over development cost is a judgment between two approaches.
 - `typescript-best-practices`: the advice on modelling the domain in types is design, which needs a reader.
 - `plain-sentences`: one thought to a sentence, the condition and the common case first, and what "only" or a pronoun points at.

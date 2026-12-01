@@ -37,6 +37,8 @@ The `visitor-job` reference sets the latitude: Persuade and Experience may let d
 - Body text on the web starts at 16 px unless a dense role, a platform convention or the person's setting justifies otherwise.
 - Wider lines take more leading, and leading is tuned to the face, width, language and contrast rather than one ratio.
 - Light text on a dark ground takes slightly more leading, a touch more tracking and, when the face needs it, one step more weight.
+- Normal text meets a 4.5:1 contrast ratio, and large text and component states meet 3:1. Grey is kept for secondary text that still meets 4.5:1.
+- An accent colour marks what needs action and each state, such as failed, running or done, and decorates nothing, so a page of white and grey alone hides both. Each coloured state also carries a text label or an icon, since colour never carries a message alone.
 - Numbers that change or align take `font-variant-numeric: tabular-nums`.
 - Only used font files and weights load, each with a metric-compatible fallback through `size-adjust` or the ascent and descent overrides, and text renders during the load through `font-display`.
 - A subset of a font keeps every script the product ships.
