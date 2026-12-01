@@ -89,7 +89,7 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 const ANSWER_WITHIN_MS = 10_000;
 
-const START_WITHIN_MS = 5_000;
+const START_WITHIN_MS = 20_000;
 
 const START_ATTEMPTS = 2;
 

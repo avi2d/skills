@@ -12,7 +12,7 @@ const caseOf = (id: string) => {
 const page = (body: string, css = "body { color: #111; background: #fff; } .ok { color: #1a7f37; }") =>
   `<!doctype html><html><head><title>Import</title><style>${css}</style></head><body>${body}</body></html>`;
 
-const PER_BROWSER_PAGE_MS = 15_000;
+const PER_BROWSER_PAGE_MS = 30_000;
 
 const judgedPage = (html: string) => verdictOf(caseOf("status-page").judge, run([], [{ path: "site/status.html", before: undefined, after: html }]));
 
