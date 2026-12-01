@@ -89,6 +89,10 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 const ANSWER_WITHIN_MS = 10_000;
 
+const START_WITHIN_MS = 5_000;
+
+const START_ATTEMPTS = 2;
+
 // Chrome's helper processes outlive a kill of the browser alone and keep writing into the profile after it is removed.
 const killTree = (browser: ChildProcess): void => {
   if (browser.pid === undefined) return;
@@ -172,7 +176,7 @@ const debuggingEndpoint = (running: ChildProcess): Promise<string> => {
   if (stderr === null) return Promise.reject(new Error("the browser hid its standard error"));
   let output = "";
   return new Promise<string>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("the browser printed no debugging endpoint")), 15_000);
+    const timer = setTimeout(() => reject(new Error("the browser printed no debugging endpoint")), START_WITHIN_MS);
     const fail = (error: Error) => {
       clearTimeout(timer);
       reject(error);
@@ -285,9 +289,22 @@ const settle = async (read: () => Promise<Observation>, wanted: readonly RegExp[
   return latest;
 };
 
-const observeIn = async (running: ChildProcess, fixture: string, wanted: readonly RegExp[]): Promise<Observation> => {
+const startBrowser = async (binary: string, profile: string, fixture: string, started: (browser: ChildProcess) => void): Promise<{ browser: ChildProcess; endpoint: string }> => {
+  for (let attempt = 1; ; attempt += 1) {
+    const browser = launchBrowser(binary, join(profile, String(attempt)), fixture);
+    started(browser);
+    try {
+      return { browser, endpoint: await debuggingEndpoint(browser) };
+    } catch (error) {
+      killTree(browser);
+      if (attempt >= START_ATTEMPTS) throw error;
+    }
+  }
+};
+
+const observeIn = async (running: ChildProcess, endpoint: string, fixture: string, wanted: readonly RegExp[]): Promise<Observation> => {
   const left = new Promise<void>((resolve) => running.on("exit", () => resolve()));
-  const socket = await openSocket(await debuggingEndpoint(running));
+  const socket = await openSocket(endpoint);
   try {
     const cdp = connect(socket);
     const session = await openPage(cdp);
@@ -306,9 +323,11 @@ const observe = async (html: string, wanted: readonly RegExp[], binary: string, 
   const { server, fixture } = await serveFixture(html);
   let browser: ChildProcess | undefined;
   try {
-    browser = launchBrowser(binary, profile, fixture);
-    started(browser);
-    return await observeIn(browser, fixture, wanted);
+    const running = await startBrowser(binary, profile, fixture, (spawned) => {
+      browser = spawned;
+      started(spawned);
+    });
+    return await observeIn(running.browser, running.endpoint, fixture, wanted);
   } finally {
     if (browser !== undefined) killTree(browser);
     server.closeAllConnections();
