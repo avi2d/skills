@@ -32,7 +32,9 @@ const switching = (on: string[], ...files: string[]): Event => promptAt({ path: 
 test("a sub-agent reviewing this repo holds the Rules its files call for, and none of the Rules that wait for a write", () => {
   expect(thisRepo.length, "this checkout listed no files, so this proves nothing").toBeGreaterThan(0);
   const { actions } = run(index, [promptAt(thisProject, ...thisRepo)]);
-  expect(injected(actions), "this repository is TypeScript").toContain("typescript-best-practices");
+  expect(injected(actions), "typescript fires on a write, and this session only read").not.toContain("typescript-best-practices");
+  const tsWrite: Event = { type: "tool-call", tool: "write", input: { path: "src/a.ts" }, writes: ["src/a.ts"] };
+  expect(injected(run(index, [promptAt(thisProject, ...thisRepo), tsWrite]).actions), "a TypeScript write fires typescript-best-practices").toContain("typescript-best-practices");
   expect(injected(actions), "effect-error-channel is cut from the default selection").not.toContain("effect-error-channel");
   const switchedOn = run(index, [switching(["effect-error-channel"], ...thisRepo)]);
   expect(injected(switchedOn.actions), "a project can switch the cut Rule back on, and this repository's package.json depends on Effect").toContain("effect-error-channel");
@@ -61,6 +63,7 @@ test("each model Profile scopes only its named Rules", () => {
     startedOn(luna),
     promptOn(luna, ...thisRepo),
     { type: "tool-call", tool: "write", input: { path: changelog }, writes: [changelog] },
+    { type: "tool-call", tool: "write", input: { path: "src/a.ts" }, writes: ["src/a.ts"] },
   ]).actions;
   expect(injected(lunaActions)).toContain("force-determinism");
   expect(injected(lunaActions)).toContain("git-hygiene");
@@ -73,6 +76,7 @@ test("each model Profile scopes only its named Rules", () => {
     startedOn(muse),
     promptOn(muse, ...thisRepo),
     { type: "tool-call", tool: "write", input: { path: changelog }, writes: [changelog] },
+    { type: "tool-call", tool: "write", input: { path: "src/a.ts" }, writes: ["src/a.ts"] },
   ]).actions;
 expect(injected(museActions)).toContain("guard-the-context-window-slow-output");
   expect(injected(museActions)).not.toContain("finish-the-task");

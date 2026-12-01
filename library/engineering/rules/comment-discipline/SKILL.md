@@ -4,7 +4,7 @@ description: "The two comments that get written, the three a check refuses outri
 kind: rule
 source: local
 trigger:
-  predicate: repo-contains
+  predicate: file-matches
   glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py,rb,go,rs,java,kt,swift,scala,c,h,cc,cpp,hpp,cs,php,ex,exs,hs,ml,lua,sh,bash,zsh,nix,sql,yaml,yml,toml,css}"
 forbid: comments
 ---

@@ -4,7 +4,7 @@ description: Best-practices reference for TypeScript design and correctness. Use
 kind: rule
 source: https://github.com/cursor/plugins@fd6dd6f7276956a532bb78a748a8d2818b6eb5f4
 trigger:
-  predicate: repo-contains
+  predicate: file-matches
   glob: "**/*.{ts,tsx,mts,cts}"
 forbid: types
 ---
