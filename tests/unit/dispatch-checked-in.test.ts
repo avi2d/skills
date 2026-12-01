@@ -79,14 +79,18 @@ describe("the checked-in Rules", () => {
     for (const reference of ["unslop", "writing-for-agents"]) expect(names).not.toContain(reference);
   });
 
-  test("`typescript-best-practices` reaches a repository holding TypeScript", () => {
-    const { actions } = run(index, [start, promptIn("src/a.ts")]);
-    expect(injected(actions)).toContain("typescript-best-practices");
+  test("`typescript-best-practices` fires on a TypeScript write and stays out of the opening prompt", () => {
+    expect(injected(run(index, [start, promptIn("src/a.ts")]).actions)).not.toContain("typescript-best-practices");
+    expect(delivered(run(index, [start, wrote("src/a.ts")]).actions)).toContain("typescript-best-practices");
+    expect(delivered(run(index, [start, wrote("src/a.mts")]).actions)).toContain("typescript-best-practices");
+    expect(delivered(run(index, [start, wrote("src/main.rs")]).actions)).not.toContain("typescript-best-practices");
   });
 
-  test("`comment-discipline` is in force before the first line of code is written", () => {
-    const { actions } = run(index, [start, promptIn("src/main.rs")]);
-    expect(injected(actions)).toContain("comment-discipline");
+  test("`comment-discipline` fires on a code write and stays out of the opening prompt", () => {
+    expect(injected(run(index, [start, promptIn("src/main.rs")]).actions)).not.toContain("comment-discipline");
+    expect(delivered(run(index, [start, wrote("src/main.rs")]).actions)).toContain("comment-discipline");
+    expect(delivered(run(index, [start, wrote("src/a.ts")]).actions)).toContain("comment-discipline");
+    expect(delivered(run(index, [start, wrote("README.md")]).actions)).not.toContain("comment-discipline");
   });
 
   test("`comment-discipline` is absent entirely from a repository without code", () => {
@@ -151,7 +155,7 @@ describe("the checked-in Rules", () => {
     );
     expect(injected(run(leftOff, [start, promptAt(projectOf(), "src/a.ts")]).actions)).not.toContain("typescript-best-practices");
     const switched = projectOf({ on: ["typescript-best-practices"], off: ["prove-it-works"] });
-    const { actions } = run(leftOff, [start, promptAt(switched, "src/a.ts")]);
+    const { actions } = run(leftOff, [start, promptAt(switched, "src/a.ts"), wrote("src/a.ts")]);
     expect(injected(actions)).toContain("typescript-best-practices");
     expect(injected(actions)).not.toContain("prove-it-works");
   });
