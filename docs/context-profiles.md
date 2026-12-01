@@ -35,7 +35,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `refine-design` | 5708 |  |
 | skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
-| reference: `diagram-selection` | 4994 |  |
+| reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
 | reference: `mobile-web` | 5961 |  |
@@ -82,7 +82,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `refine-design` | 5708 |  |
 | skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
-| reference: `diagram-selection` | 4994 |  |
+| reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
 | reference: `mobile-web` | 5961 |  |
@@ -130,7 +130,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `refine-design` | 5708 |  |
 | skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
-| reference: `diagram-selection` | 4994 |  |
+| reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
 | reference: `mobile-web` | 5961 |  |
@@ -176,7 +176,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `refine-design` | 5708 |  |
 | skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
-| reference: `diagram-selection` | 4994 |  |
+| reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
 | reference: `mobile-web` | 5961 |  |
@@ -221,7 +221,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `refine-design` | 5708 |  |
 | skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
-| reference: `diagram-selection` | 4994 |  |
+| reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
 | reference: `mobile-web` | 5961 |  |
@@ -268,7 +268,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `refine-design` | 5708 |  |
 | skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
-| reference: `diagram-selection` | 4994 |  |
+| reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
 | reference: `mobile-web` | 5961 |  |
@@ -314,7 +314,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `refine-design` | 5708 |  |
 | skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
-| reference: `diagram-selection` | 4994 |  |
+| reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
 | reference: `mobile-web` | 5961 |  |
@@ -357,7 +357,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `refine-design` | 5708 |  |
 | skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
-| reference: `diagram-selection` | 4994 |  |
+| reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
 | reference: `mobile-web` | 5961 |  |
