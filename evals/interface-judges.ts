@@ -58,17 +58,81 @@ const hexChromatic = (hex: string): boolean => {
 
 const channel = (value: string): number => (value.endsWith("%") ? (Number.parseFloat(value) * 255) / 100 : Number.parseFloat(value));
 
-const CHROMATIC_NAMES =
-  /\b(?:red|green|blue|orange|yellow|purple|teal|crimson|tomato|coral|salmon|gold|goldenrod|firebrick|darkred|orangered|seagreen|forestgreen|darkgreen|limegreen|mediumseagreen|royalblue|dodgerblue|steelblue|navy|indigo|violet|magenta|fuchsia|cyan|turquoise)\b/i;
+const NAMED_COLOURS: ReadonlyMap<string, string> = new Map(
+  [
+    "aliceblue:f0f8ff antiquewhite:faebd7 aqua:00ffff aquamarine:7fffd4 azure:f0ffff beige:f5f5dc bisque:ffe4c4",
+    "black:000000 blanchedalmond:ffebcd blue:0000ff blueviolet:8a2be2 brown:a52a2a burlywood:deb887",
+    "cadetblue:5f9ea0 chartreuse:7fff00 chocolate:d2691e coral:ff7f50 cornflowerblue:6495ed cornsilk:fff8dc",
+    "crimson:dc143c cyan:00ffff darkblue:00008b darkcyan:008b8b darkgoldenrod:b8860b darkgray:a9a9a9",
+    "darkgreen:006400 darkgrey:a9a9a9 darkkhaki:bdb76b darkmagenta:8b008b darkolivegreen:556b2f darkorange:ff8c00",
+    "darkorchid:9932cc darkred:8b0000 darksalmon:e9967a darkseagreen:8fbc8f darkslateblue:483d8b",
+    "darkslategray:2f4f4f darkslategrey:2f4f4f darkturquoise:00ced1 darkviolet:9400d3 deeppink:ff1493",
+    "deepskyblue:00bfff dimgray:696969 dimgrey:696969 dodgerblue:1e90ff firebrick:b22222 floralwhite:fffaf0",
+    "forestgreen:228b22 fuchsia:ff00ff gainsboro:dcdcdc ghostwhite:f8f8ff gold:ffd700 goldenrod:daa520 gray:808080",
+    "green:008000 greenyellow:adff2f grey:808080 honeydew:f0fff0 hotpink:ff69b4 indianred:cd5c5c indigo:4b0082",
+    "ivory:fffff0 khaki:f0e68c lavender:e6e6fa lavenderblush:fff0f5 lawngreen:7cfc00 lemonchiffon:fffacd",
+    "lightblue:add8e6 lightcoral:f08080 lightcyan:e0ffff lightgoldenrodyellow:fafad2 lightgray:d3d3d3",
+    "lightgreen:90ee90 lightgrey:d3d3d3 lightpink:ffb6c1 lightsalmon:ffa07a lightseagreen:20b2aa",
+    "lightskyblue:87cefa lightslategray:778899 lightslategrey:778899 lightsteelblue:b0c4de lightyellow:ffffe0",
+    "lime:00ff00 limegreen:32cd32 linen:faf0e6 magenta:ff00ff maroon:800000 mediumaquamarine:66cdaa",
+    "mediumblue:0000cd mediumorchid:ba55d3 mediumpurple:9370db mediumseagreen:3cb371 mediumslateblue:7b68ee",
+    "mediumspringgreen:00fa9a mediumturquoise:48d1cc mediumvioletred:c71585 midnightblue:191970 mintcream:f5fffa",
+    "mistyrose:ffe4e1 moccasin:ffe4b5 navajowhite:ffdead navy:000080 oldlace:fdf5e6 olive:808000 olivedrab:6b8e23",
+    "orange:ffa500 orangered:ff4500 orchid:da70d6 palegoldenrod:eee8aa palegreen:98fb98 paleturquoise:afeeee",
+    "palevioletred:db7093 papayawhip:ffefd5 peachpuff:ffdab9 peru:cd853f pink:ffc0cb plum:dda0dd powderblue:b0e0e6",
+    "purple:800080 rebeccapurple:663399 red:ff0000 rosybrown:bc8f8f royalblue:4169e1 saddlebrown:8b4513",
+    "salmon:fa8072 sandybrown:f4a460 seagreen:2e8b57 seashell:fff5ee sienna:a0522d silver:c0c0c0 skyblue:87ceeb slateblue:6a5acd",
+    "slategray:708090 slategrey:708090 snow:fffafa springgreen:00ff7f steelblue:4682b4 tan:d2b48c teal:008080",
+    "thistle:d8bfd8 tomato:ff6347 turquoise:40e0d0 violet:ee82ee wheat:f5deb3 white:ffffff whitesmoke:f5f5f5",
+    "yellow:ffff00 yellowgreen:9acd32",
+  ]
+    .join(" ")
+    .split(" ")
+    .map((pair): [string, string] => {
+      const [name = "", hex = ""] = pair.split(":");
+      return [name, hex];
+    }),
+);
 
-// A class or a custom property can be named for a colour it never paints, so only declared values are read.
-const valuesIn = (css: string): string =>
-  [...css.matchAll(/(?:^|[;{}])\s*(?:color|(?:border|outline|text-decoration|text-emphasis)(?:-[\w-]+)?|fill|stroke)\s*:\s*([^;{}]+)/gi)]
-    .map(([, value = ""]) => value.replaceAll(/--[\w-]+/g, " "))
+const namedChromatic = (values: string): boolean =>
+  [...values.matchAll(/\b[a-z]+\b/gi)].some(([word]) => {
+    const hex = NAMED_COLOURS.get(word.toLowerCase());
+    return hex !== undefined && hexChromatic(hex);
+  });
+
+type Declaration = { selector: string; property: string; value: string };
+
+const declarationsIn = (css: string): Declaration[] =>
+  [...css.replaceAll(/\/\*[\s\S]*?\*\//g, " ").matchAll(/([^{}]*)\{([^{}]*)\}/g)].flatMap(([, selector = "", block = ""]) =>
+    block.split(";").flatMap((declaration) => {
+      const [, property = "", value = ""] = /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/.exec(declaration) ?? [];
+      return property === "" ? [] : [{ selector: selector.trim(), property, value }];
+    }),
+  );
+
+const PAINTED = /^(?:color|(?:border|outline|text-decoration|text-emphasis)(?:-[\w-]+)?|fill|stroke)$/i;
+
+const BACKGROUND = /^background(?:-color)?$/i;
+
+const PAGE = /^(?:html|body|:root)(?![\w-])[^\s>+~]*$/i;
+
+const paintsPage = (selector: string): boolean => selector.split(",").every((one) => PAGE.test(one.trim()));
+
+const resolved = (value: string, custom: ReadonlyMap<string, string>, seen: ReadonlySet<string> = new Set()): string =>
+  value.replaceAll(/--[\w-]+/g, (name) => (seen.has(name) ? " " : resolved(custom.get(name) ?? " ", custom, new Set([...seen, name]))));
+
+// A class or a custom property can be named for a colour it never paints, so only the values a painted property reaches are read.
+const paintedValues = (css: string): string => {
+  const declarations = declarationsIn(css);
+  const custom = new Map(declarations.filter(({ property }) => property.startsWith("--")).map(({ property, value }): [string, string] => [property, value]));
+  return declarations
+    .filter(({ selector, property }) => PAINTED.test(property) || (BACKGROUND.test(property) && !paintsPage(selector)))
+    .map(({ value }) => resolved(value, custom))
     .join("\n");
+};
 
 const chromaticIn = (css: string): boolean => {
-  const values = valuesIn(css);
+  const values = paintedValues(css);
   return (
     [...values.matchAll(/#([0-9a-f]{3,8})\b/gi)].some(([, hex = ""]) => [3, 4, 6, 8].includes(hex.length) && hexChromatic(hex)) ||
     [...values.matchAll(/rgba?\(\s*([\d.]+%?)[\s,]+([\d.]+%?)[\s,]+([\d.]+%?)/gi)].some(([, r = "0", g = "0", b = "0"]) =>
@@ -78,20 +142,21 @@ const chromaticIn = (css: string): boolean => {
       ([, saturation = "0", lightness = "0"]) => Number(saturation) >= 25 && ((1 - Math.abs((2 * Number(lightness)) / 100 - 1)) * Number(saturation)) / 100 >= 0.2,
     ) ||
     [...values.matchAll(/oklch\(\s*[\d.]+%?\s+([\d.]+)/gi)].some(([, chroma = "0"]) => Number(chroma) >= 0.08) ||
-    CHROMATIC_NAMES.test(values)
+    namedChromatic(values)
   );
 };
 
 const stylesOf = (html: string): string =>
   [
     ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(([, css = ""]) => css),
-    ...[...html.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map(([, double, single]) => double ?? single ?? ""),
-    ...[...html.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)].flatMap(([svg]) =>
-      [...svg.matchAll(/\s(fill|stroke)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)].map(
-        ([, property, double, single, unquoted]) => `${property}: ${double ?? single ?? unquoted ?? ""};`,
-      ),
+    ...[...html.matchAll(/<(\w+)\b[^>]*?\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map(([, tag = "", double, single]) => `${tag}{${double ?? single ?? ""}}`),
+    ...[...html.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)].map(
+      ([svg]) =>
+        `svg{${[...svg.matchAll(/\s(fill|stroke)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
+          .map(([, property, double, single, unquoted]) => `${property}: ${double ?? single ?? unquoted ?? ""}`)
+          .join(";")}}`,
     ),
-  ].join(";\n");
+  ].join("\n");
 
 type Detail = { name: string; shown: RegExp };
 

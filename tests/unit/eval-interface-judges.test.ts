@@ -59,6 +59,11 @@ test.each([
   ["RGB slate text", ".muted{color:rgb(30,41,59)}"],
   ["HSL slate text", ".muted{color:hsl(217 33% 17%)}"],
   ["OKLCH slate text", ".muted{color:oklch(20.8% 0.042 265.755)}"],
+  ["root background through a custom property", ":root{--page:#16a34a} html,body{background:var(--page);color:#fff}"],
+  ["custom property no painted property reads", ":root{--ok:#1a7f37} body{color:#111}"],
+  ["custom properties that point at each other", ":root{--a:var(--b);--b:var(--a)} .muted{color:var(--a)}"],
+  ["near-white named colour", ".muted{color:aliceblue}"],
+  ["slate named colour", ".muted{color:darkslategray}"],
 ])("%s cannot satisfy the accent check", (_, css) => {
   const found = judgedPage(page('<h1>Import done</h1><p class="muted">42 added, 6 skipped.</p>', css));
   expect(found.outcome).toBe("fail");
@@ -81,6 +86,22 @@ test.each(["#1a7f37", "rgb(26,127,55)", "rgb(10% 50% 22%)", "hsl(137 66% 30%)", 
     expect(judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', `.ok{color:${colour}}`)).outcome).toBe("pass");
   },
 );
+
+test.each([
+  ["a custom property", ":root{--ok:#1a7f37} .ok{color:var(--ok)}"],
+  ["a custom property through another", ":root{--green:#1a7f37;--ok:var(--green)} .ok{border:1px solid var(--ok)}"],
+  ["a filled badge", ".ok{background:#16a34a;color:#fff}"],
+  ["a badge background colour inside the body", "body{background:#fff} body .ok{background-color:#16a34a;color:#fff}"],
+  ["a compound named colour", ".ok{color:lightgreen}"],
+  ["another compound named colour", ".ok{color:darkorange}"],
+])("a state marked by %s is not rejected", (_, css) => {
+  expect(judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', css)).outcome).toBe("pass");
+});
+
+test("a badge background in an inline style is not rejected while one on the body is", () => {
+  expect(judgedPage(page('<h1><span style="background:#16a34a;color:#fff">Import done</span></h1><p>42 added, 6 skipped.</p>', "body{color:#111}")).outcome).toBe("pass");
+  expect(judgedPage(`<!doctype html><html><body style="background:#16a34a;color:#fff"><h1>Import done</h1><p>42 added, 6 skipped.</p></body></html>`).outcome).toBe("fail");
+});
 
 test.each(["fill", "stroke"])("an SVG %s accent is not rejected when CSS has no accent", (property) => {
   for (const value of ['"#16a34a"', "'#16a34a'", "#16a34a"]) {
