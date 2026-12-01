@@ -153,7 +153,7 @@ describe("the checked-in Rules", () => {
         return yield* indexFor("pi", chosen, [], dormantRules(bodies, chosen));
       }),
     );
-    expect(injected(run(leftOff, [start, promptAt(projectOf(), "src/a.ts")]).actions)).not.toContain("typescript-best-practices");
+    expect(injected(run(leftOff, [start, promptAt(projectOf(), "src/a.ts"), wrote("src/a.ts")]).actions)).not.toContain("typescript-best-practices");
     const switched = projectOf({ on: ["typescript-best-practices"], off: ["prove-it-works"] });
     const { actions } = run(leftOff, [start, promptAt(switched, "src/a.ts"), wrote("src/a.ts")]);
     expect(injected(actions)).toContain("typescript-best-practices");
