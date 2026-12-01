@@ -4,6 +4,7 @@ description: "Where writing guidance starts: which writing Reference each kind o
 kind: reference
 source: https://github.com/cursor/plugins@fd6dd6f7276956a532bb78a748a8d2818b6eb5f4
 consults:
+  - diagram-selection
   - plain-sentences
   - plain-words
   - punctuation
@@ -154,6 +155,6 @@ This holds for a doc file, not for a PR description, a commit message or a UI st
 ## Draw where a picture reads faster
 
 Draw a diagram where a flow, a sequence, a state machine, or a before and after reads faster than prose.
-Write it as Mermaid in a GitHub PR or issue description, and in an investigation report, where GitHub renders it at no new cost.
-Draw it as hand-authored inline SVG on a Lavish board, following the diagram playbook that `lavish-axi playbook diagram` prints.
-The one exception on a Lavish board is a diagram that may need editing: author it as Mermaid in a `.mermaid` container, which Lavish turns into an editable Excalidraw whiteboard, with the snippet from `lavish-axi design`.
+Pull the `diagram-selection` reference for the view, text format, and evidence rules.
+On a Lavish board, put Mermaid text in a `.mermaid` container for conversion to an editable Excalidraw whiteboard.
+Use the container snippet from `lavish-axi design`.

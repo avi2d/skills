@@ -71,7 +71,7 @@
   "library/interface/skills/develop-a-website/SKILL.md": 1,
   "library/interface/skills/develop-a-website/judge.md": 2,
   "library/interface/skills/stress-test-content/catalog.md": 1,
-  "library/writing/references/technical-writing/SKILL.md": 2,
+  "library/writing/references/technical-writing/SKILL.md": 1,
   "scripts/ci-no-mistakes.sh": 8,
   "scripts/ci-test.sh": 2,
   "scripts/replay-haiku-compaction.ts": 4,
