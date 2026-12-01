@@ -148,14 +148,29 @@ const READ = `(() => {
     }
     return out;
   };
-  const sets = (styles, property) => {
-    for (const s of styles) {
-      if (explicit(s.getPropertyValue(property))) return true;
+  const wider = { "outline-color": ["outline"], "text-decoration-color": ["text-decoration"], "text-emphasis-color": ["text-emphasis"], "background-color": ["background"] };
+  const flowSide = { top: "border-block-start", bottom: "border-block-end", left: "border-inline-start", right: "border-inline-end" };
+  const writtenAs = (property, rtl) => {
+    const side = /^border-(top|right|bottom|left)-color$/.exec(property);
+    if (side === null) return [property, ...(wider[property] || [])];
+    const mirrored = rtl ? { left: "right", right: "left" }[side[1]] || side[1] : side[1];
+    const flow = flowSide[mirrored];
+    const axis = flow.startsWith("border-block") ? "border-block" : "border-inline";
+    return [property, "border", "border-" + side[1], "border-color", flow, flow + "-color", axis, axis + "-color"];
+  };
+  const presentational = { color: "color", "background-color": "bgcolor", fill: "fill", stroke: "stroke" };
+  const sets = (el, styles, rtl, property) => {
+    for (const name of writtenAs(property, rtl)) {
+      for (const s of styles) {
+        if (explicit(s.getPropertyValue(name))) return true;
+      }
     }
-    return false;
+    const attribute = presentational[property];
+    return attribute !== undefined && explicit(el.getAttribute(attribute));
   };
   const page = new Set([document.documentElement, document.body]);
   const borders = ["border-top-color", "border-right-color", "border-bottom-color", "border-left-color"];
+  const probe = ["color", ...borders, "outline-color", "text-decoration-color", "text-emphasis-color", "fill", "stroke"];
   const paints = new Map();
   const add = (value) => {
     if (!paints.has(value)) paints.set(value, srgb(value));
@@ -164,18 +179,11 @@ const READ = `(() => {
     if (!shown(el)) continue;
     const styles = matched(el);
     const computed = getComputedStyle(el);
-    if (sets(styles, "color")) add(computed.getPropertyValue("color"));
-    for (const property of borders) {
-      if (sets(styles, property)) add(computed.getPropertyValue(property));
+    const rtl = computed.direction === "rtl";
+    const read = page.has(el) ? probe : [...probe, "background-color"];
+    for (const property of read) {
+      if (sets(el, styles, rtl, property)) add(computed.getPropertyValue(property));
     }
-    if (sets(styles, "outline-color")) add(computed.getPropertyValue("outline-color"));
-    if (sets(styles, "text-decoration-color")) add(computed.getPropertyValue("text-decoration-color"));
-    if (sets(styles, "text-emphasis-color")) add(computed.getPropertyValue("text-emphasis-color"));
-    if (sets(styles, "fill")) add(computed.getPropertyValue("fill"));
-    else if (el.hasAttribute && el.hasAttribute("fill") && explicit(el.getAttribute("fill"))) add(computed.getPropertyValue("fill"));
-    if (sets(styles, "stroke")) add(computed.getPropertyValue("stroke"));
-    else if (el.hasAttribute && el.hasAttribute("stroke") && explicit(el.getAttribute("stroke"))) add(computed.getPropertyValue("stroke"));
-    if (!page.has(el) && sets(styles, "background-color")) add(computed.getPropertyValue("background-color"));
   }
   return { text: document.body ? document.body.innerText : "", paints: [...paints.values()] };
 })()`;
