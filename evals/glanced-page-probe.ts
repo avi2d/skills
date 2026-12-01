@@ -152,18 +152,20 @@ const READ = `(() => {
   const flowSide = { top: "border-block-start", bottom: "border-block-end", left: "border-inline-start", right: "border-inline-end" };
   const writtenAs = (property, rtl) => {
     const side = /^border-(top|right|bottom|left)-color$/.exec(property);
-    if (side === null) return [property, ...(wider[property] || [])];
+    if (side === null) return { longhands: [property], shorthands: wider[property] || [] };
     const mirrored = rtl ? { left: "right", right: "left" }[side[1]] || side[1] : side[1];
     const flow = flowSide[mirrored];
     const axis = flow.startsWith("border-block") ? "border-block" : "border-inline";
-    return [property, "border", "border-" + side[1], "border-color", flow, flow + "-color", axis, axis + "-color"];
+    return { longhands: [property, flow + "-color"], shorthands: ["border", "border-" + side[1], "border-color", flow, axis, axis + "-color"] };
   };
   const presentational = { color: "color", "background-color": "bgcolor", fill: "fill", stroke: "stroke" };
   const sets = (el, styles, rtl, property) => {
-    for (const name of writtenAs(property, rtl)) {
-      for (const s of styles) {
-        if (explicit(s.getPropertyValue(name))) return true;
-      }
+    const { longhands, shorthands } = writtenAs(property, rtl);
+    for (const s of styles) {
+      const written = longhands.map((name) => s.getPropertyValue(name)).filter((value) => value !== "");
+      // A longhand reads empty only while a var() shorthand awaits substitution.
+      const authored = written.length > 0 ? written.some(explicit) : shorthands.some((name) => s.getPropertyValue(name).includes("var("));
+      if (authored) return true;
     }
     const attribute = presentational[property];
     return attribute !== undefined && explicit(el.getAttribute(attribute));

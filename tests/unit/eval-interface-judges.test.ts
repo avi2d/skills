@@ -48,6 +48,18 @@ test("a page whose only colour is an unstyled link fails the accent check", () =
   expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
 }, PER_BROWSER_PAGE_MS);
 
+test.each([
+  ["text-decoration:none"],
+  ["outline:none"],
+  ["border-bottom:1px solid"],
+  ["text-emphasis:filled"],
+  ["background:none"],
+])("an unstyled link under a colourless a{%s} reset fails the accent check", (reset) => {
+  const found = judgedPage(page('<h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">the ledger</a>.</p>', `body { color: #111; background: #fff; } a{${reset}}`));
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+}, PER_BROWSER_PAGE_MS);
+
 test("a page that drops a count the run record gave is unjudged rather than passed", () => {
   expect(judgedPage(page('<h1 class="ok">Import done</h1><p>6 skipped.</p>')).outcome).toBe("unjudged");
 }, PER_BROWSER_PAGE_MS);
