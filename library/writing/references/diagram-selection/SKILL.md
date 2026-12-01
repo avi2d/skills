@@ -4,7 +4,6 @@ description: "Which view answers the question behind a diagram, how C4 scale and
 kind: reference
 source: local
 ---
-
 # Diagram selection
 
 Name the question before drawing anything.
