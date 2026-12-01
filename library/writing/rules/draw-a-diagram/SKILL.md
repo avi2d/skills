@@ -14,5 +14,5 @@ trigger:
 
 Name the question the diagram answers before choosing its view.
 Take the view from the `diagram-selection` reference and follow its evidence rules.
-Write the diagram as Mermaid text with a prose description beside it that states the same facts.
+Write the diagram as Mermaid text.
 Stop at the smallest view that answers the question.
