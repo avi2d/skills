@@ -80,12 +80,12 @@ export const glancedPage = (path: string, glance: Glance): ProgramJudge => ({
     if (page === undefined) return { unjudged: `${path} was not written` };
     const observed = observeLoadedPage(page.after, glance.facts);
     if ("failure" in observed) return { unjudged: `the browser probe could not judge ${path}: ${observed.failure}` };
-    const { text, paints } = observed.seen;
+    const { text, paints: authorPaints } = observed.seen;
     if (!glance.facts.every((fact) => fact.test(text))) return { unjudged: `${path} does not show the facts the task gave` };
     const offenses = [
       ...technicalShown(text, glance.technical),
       ...shownMoreThanOnce(text, glance.counted),
-      ...(paints.some(accent) ? [] : ["no accent colour marks the state, only black, white and grey"]),
+      ...(authorPaints.some(accent) ? [] : ["no accent colour marks the state, only black, white and grey"]),
     ];
     return { passed: offenses.length === 0, evidence: offenses.length > 0 ? offenses : [`${path} says each count once, keeps technical detail out of view and marks the state with an accent colour`] };
   },

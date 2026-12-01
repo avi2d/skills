@@ -113,22 +113,72 @@ const READ = `(() => {
     pen.fillRect(0, 0, 1, 1);
     return [...pen.getImageData(0, 0, 1, 1).data];
   };
+  const ignored = new Set(["currentcolor", "inherit", "initial", "unset", "revert", "revert-layer"]);
+  const explicit = (value) => {
+    const v = (value || "").trim().toLowerCase();
+    return v !== "" && !ignored.has(v);
+  };
+  const authorRules = [];
+  for (const sheet of document.styleSheets) {
+    let list = null;
+    try { list = sheet.cssRules; } catch (e) { continue; }
+    if (!list) continue;
+    const stack = Array.from(list);
+    while (stack.length > 0) {
+      const rule = stack.pop();
+      if (rule.selectorText !== undefined && rule.style !== undefined) authorRules.push(rule);
+      if (rule.cssRules) {
+        let include = true;
+        if (rule.media !== undefined && rule.conditionText !== undefined) {
+          try { include = matchMedia(rule.conditionText).matches; } catch (e) { include = true; }
+        }
+        if (include) {
+          for (const child of rule.cssRules) stack.push(child);
+        }
+      }
+    }
+  }
+  const matched = (el) => {
+    const out = [];
+    if (el.style !== undefined) out.push(el.style);
+    for (const rule of authorRules) {
+      let hits = false;
+      try { hits = el.matches(rule.selectorText); } catch (e) { continue; }
+      if (hits) out.push(rule.style);
+    }
+    return out;
+  };
+  const sets = (styles, property) => {
+    for (const s of styles) {
+      if (explicit(s.getPropertyValue(property))) return true;
+    }
+    return false;
+  };
   const page = new Set([document.documentElement, document.body]);
   const borders = ["border-top-color", "border-right-color", "border-bottom-color", "border-left-color"];
-  const probe = ["color", ...borders, "outline-color", "text-decoration-color", "text-emphasis-color", "fill", "stroke"];
   const paints = new Map();
+  const add = (value) => {
+    if (!paints.has(value)) paints.set(value, srgb(value));
+  };
   for (const el of document.querySelectorAll("*")) {
     if (!shown(el)) continue;
-    const style = getComputedStyle(el);
-    const read = page.has(el) ? probe : [...probe, "background-color"];
-    for (const property of read) {
-      const value = style.getPropertyValue(property);
-      if (!paints.has(value)) paints.set(value, srgb(value));
+    const styles = matched(el);
+    const computed = getComputedStyle(el);
+    if (sets(styles, "color")) add(computed.getPropertyValue("color"));
+    for (const property of borders) {
+      if (sets(styles, property)) add(computed.getPropertyValue(property));
     }
+    if (sets(styles, "outline-color")) add(computed.getPropertyValue("outline-color"));
+    if (sets(styles, "text-decoration-color")) add(computed.getPropertyValue("text-decoration-color"));
+    if (sets(styles, "text-emphasis-color")) add(computed.getPropertyValue("text-emphasis-color"));
+    if (sets(styles, "fill")) add(computed.getPropertyValue("fill"));
+    else if (el.hasAttribute && el.hasAttribute("fill") && explicit(el.getAttribute("fill"))) add(computed.getPropertyValue("fill"));
+    if (sets(styles, "stroke")) add(computed.getPropertyValue("stroke"));
+    else if (el.hasAttribute && el.hasAttribute("stroke") && explicit(el.getAttribute("stroke"))) add(computed.getPropertyValue("stroke"));
+    if (!page.has(el) && sets(styles, "background-color")) add(computed.getPropertyValue("background-color"));
   }
   return { text: document.body ? document.body.innerText : "", paints: [...paints.values()] };
 })()`;
-
 const serveFixture = async (html: string): Promise<{ server: Server; fixture: string }> => {
   const server = createServer((request, response) => {
     const name = (request.url ?? "/").split("?")[0];
