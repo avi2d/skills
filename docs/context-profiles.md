@@ -44,7 +44,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `punctuation` | 2443 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7572 |  |
-| reference: `typography` | 4836 |  |
+| reference: `typography` | 4942 |  |
 | reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
@@ -89,7 +89,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `punctuation` | 2443 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7572 |  |
-| reference: `typography` | 4836 |  |
+| reference: `typography` | 4942 |  |
 | reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
@@ -135,7 +135,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `punctuation` | 2443 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7572 |  |
-| reference: `typography` | 4836 |  |
+| reference: `typography` | 4942 |  |
 | reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
@@ -179,7 +179,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `punctuation` | 2443 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7572 |  |
-| reference: `typography` | 4836 |  |
+| reference: `typography` | 4942 |  |
 | reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
@@ -222,7 +222,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `punctuation` | 2443 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7572 |  |
-| reference: `typography` | 4836 |  |
+| reference: `typography` | 4942 |  |
 | reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
@@ -267,7 +267,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `punctuation` | 2443 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7572 |  |
-| reference: `typography` | 4836 |  |
+| reference: `typography` | 4942 |  |
 | reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
@@ -311,7 +311,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `punctuation` | 2443 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7572 |  |
-| reference: `typography` | 4836 |  |
+| reference: `typography` | 4942 |  |
 | reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
@@ -352,7 +352,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `punctuation` | 2443 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7572 |  |
-| reference: `typography` | 4836 |  |
+| reference: `typography` | 4942 |  |
 | reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |

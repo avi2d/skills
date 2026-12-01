@@ -1,13 +1,14 @@
 ---
 name: read-at-a-glance
-description: "Pages, screens, controls, UI copy and boards say each fact once, in the fewest words that explain it, and keep technical detail hidden until asked. Important text gets full contrast, accent colour a role and type a small scale. In force from the prompt for interfaces."
+description: "Pages, screens, controls, UI copy and boards say each fact once, in the fewest words that explain it, and keep technical detail hidden until asked. Important text gets full contrast, accent colour a role and type a small scale. In force once a write targets an HTML, CSS, TSX, Astro, Svelte or Vue file."
 kind: rule
 source: local
 consults:
   - interface-copy
   - typography
 trigger:
-  predicate: always
+  predicate: file-matches
+  glob: "**/*.{html,css,tsx,astro,svelte,vue}"
 ---
 
 # Read at a glance
