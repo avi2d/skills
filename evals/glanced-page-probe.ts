@@ -3,6 +3,7 @@ import { accessSync, constants, mkdtempSync, readdirSync, rmSync } from "node:fs
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { READ } from "./glanced-page-read";
 
 type Observation = { text: string; paints: number[][] };
 
@@ -103,31 +104,6 @@ const killTree = (browser: ChildProcess): void => {
   }
 };
 
-const READ = `(() => {
-  const shown = (el) => el.getClientRects().length > 0 && el.checkVisibility({ visibilityProperty: true });
-  const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  const srgb = (value) => {
-    pen.clearRect(0, 0, 1, 1);
-    pen.fillStyle = "transparent";
-    pen.fillStyle = value;
-    pen.fillRect(0, 0, 1, 1);
-    return [...pen.getImageData(0, 0, 1, 1).data];
-  };
-  const page = new Set([document.documentElement, document.body]);
-  const borders = ["border-top-color", "border-right-color", "border-bottom-color", "border-left-color"];
-  const probe = ["color", ...borders, "outline-color", "text-decoration-color", "text-emphasis-color", "fill", "stroke"];
-  const paints = new Map();
-  for (const el of document.querySelectorAll("*")) {
-    if (!shown(el)) continue;
-    const style = getComputedStyle(el);
-    const read = page.has(el) ? probe : [...probe, "background-color"];
-    for (const property of read) {
-      const value = style.getPropertyValue(property);
-      if (!paints.has(value)) paints.set(value, srgb(value));
-    }
-  }
-  return { text: document.body ? document.body.innerText : "", paints: [...paints.values()] };
-})()`;
 
 const serveFixture = async (html: string): Promise<{ server: Server; fixture: string }> => {
   const server = createServer((request, response) => {
