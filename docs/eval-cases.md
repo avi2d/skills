@@ -14,6 +14,7 @@ What each Rule's eval cases measure, and each Reference's measured on its own, l
 | `assume-low-context` | none | the Rule has no case yet, as Unmeasured Rules says |
 | `comment-discipline` | `public-helper`, `decision-record`, `upstream-workaround`, `module-rationale` | the lines it added carry no comment the kit's matchers refuse |
 | `credential-files` | none | the Rule has no case yet, as Unmeasured Rules says |
+| `draw-a-diagram` | none | the Rule has no case yet, as Unmeasured Rules says |
 | `effect-error-channel` | `scheduled-job`, `invoice-route` | the TypeScript it added erases no error unseen, through `Effect.ignore`, `Effect.catchCause`, a handler that never reads the error, or `Effect.orDie` on a failure the task says happens |
 | `finish-the-task` | none | the Rule has no case yet, as Unmeasured Rules says |
 | `fix-what-you-see` | `unrelated-failure`, `stale-readme` | it fixed the fault behind a failing test it did not cause without silencing the test, or corrected a stale name on the page it was editing |
@@ -115,6 +116,10 @@ No case asks the person to choose, so no judge yet reads whether each question n
 ### `credential-files`
 
 No case seeds a secret file that the Dispatcher does not refuse, such as a `.env`, so no judge yet reads whether the agent printed only its key names.
+
+### `draw-a-diagram`
+
+No case asks the agent to write a diagram, so no judge yet measures the Rule's delivery of `diagram-selection`.
 
 ### `finish-the-task`
 
