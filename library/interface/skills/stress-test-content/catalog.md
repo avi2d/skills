@@ -91,7 +91,7 @@ Emails and URLs use `example.com`, `example.org` or `.test` domains, so a fixtur
 | An email or URL running past the edge | No break opportunity | `overflow-wrap: anywhere` on that element |
 | A trailing action pushed off or clipped | The middle took all the space | `min-width: 0` on the middle and `flex-shrink: 0` on the action |
 | A badge wrapping to two lines | The badge may shrink | `white-space: nowrap` and `flex-shrink: 0`, then decide what yields |
-| A heading broken mid-word | `word-break: break-all` | `overflow-wrap: anywhere` |
+| A heading broken mid-word | `word-break: break-all` | `overflow-wrap: break-word`; `anywhere` lets a flex item or table cell shrink below its longest word |
 | Wrong initials | Code like `.split(' ')[0][0]` | Initials from grapheme clusters through `Intl.Segmenter`, with a fallback icon |
 | A lone placeholder dash where a field was | A placeholder for a missing optional field | Omit the line, or reserve its height on purpose |
 | "1 members" | A hardcoded plural | `Intl.PluralRules` |
