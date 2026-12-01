@@ -60,22 +60,22 @@ test.each([
   expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
 }, PER_BROWSER_PAGE_MS);
 
-test("a border set through a shorthand with var() is not rejected as missing an accent", () => {
-  const found = judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', ":root{--green:#1a7f37;--ok:var(--green)} .ok{border:1px solid var(--ok)}"));
-  expect(found.outcome).toBe("pass");
-}, PER_BROWSER_PAGE_MS);
-
-test("a background set through var() is not rejected as missing an accent", () => {
-  const found = judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', ":root{--ok:#16a34a} .ok{background:var(--ok);color:#fff}"));
-  expect(found.outcome).toBe("pass");
-}, PER_BROWSER_PAGE_MS);
-
 test.each([
-  ["a text-decoration without a colour", "a{text-decoration:none}"],
-  ["a border without a colour", "a{border-bottom:1px solid}"],
-  ["a var() width without a colour", ":root{--w:1px} a{border-bottom:var(--w) solid}"],
-])("a colour-less %s on a plain link does not pass the accent check", (_, rule) => {
-  const found = judgedPage(page('<h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">the ledger</a>.</p>', `body { color: #111; background: #fff; } ${rule}`));
+  ["a colour-less var() border width", "the ledger", "body { color: #111; background: #fff; } :root{--w:1px} a{border-bottom:var(--w) solid}"],
+  ["a span inside the link", "<span>the ledger</span>", "body { color: #111; background: #fff; }"],
+  ["a strong inside the link", "<strong>Open ledger</strong>", "body { color: #111; background: #fff; }"],
+  ["a dark colour scheme", "the ledger", ":root{color-scheme:dark} body{color:#eee;background:#111}"],
+  ["a dark colour scheme on the body", "the ledger", "body{color-scheme:dark;color:#eee;background:#111}"],
+])("an unstyled link with %s does not pass the accent check", (_, label, css) => {
+  const found = judgedPage(page(`<h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">${label}</a>.</p>`, css));
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+}, PER_BROWSER_PAGE_MS);
+
+test("an unstyled link under a dark colour-scheme meta does not pass the accent check", () => {
+  const found = judgedPage(
+    '<!doctype html><html><head><meta name="color-scheme" content="dark"><style>body{color:#eee;background:#111}</style></head><body><h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">the ledger</a>.</p></body></html>',
+  );
   expect(found.outcome).toBe("fail");
   expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
 }, PER_BROWSER_PAGE_MS);

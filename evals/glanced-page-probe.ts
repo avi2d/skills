@@ -130,37 +130,33 @@ const READ = `(() => {
     document.documentElement.appendChild(frame);
     baselineDoc = frame.contentDocument;
     baselineView = frame.contentWindow;
+    for (const scheme of document.querySelectorAll('meta[name="color-scheme" i]')) baselineDoc.head.appendChild(baselineDoc.importNode(scheme));
   } catch (e) {
     baselineDoc = null;
     baselineView = null;
   }
-  const signature = (el) => {
-    const tag = el.tagName ? el.tagName.toLowerCase() : "div";
-    const type = el.getAttribute ? (el.getAttribute("type") || "") : "";
-    const linked = tag === "a" && el.hasAttribute && el.hasAttribute("href") ? "|href" : "";
-    return tag + "|" + type + linked;
+  const mirrors = new Map();
+  const pair = (el, mirror) => {
+    mirror.style.setProperty("color-scheme", getComputedStyle(el).getPropertyValue("color-scheme"));
+    mirrors.set(el, mirror);
+    return mirror;
   };
-  const baseEls = new Map();
-  const baseElFor = (el) => {
-    const key = signature(el);
-    if (baseEls.has(key)) return baseEls.get(key);
-    const tag = el.tagName ? el.tagName.toLowerCase() : "div";
-    const fresh = baselineDoc.createElement(tag);
-    const type = el.getAttribute ? el.getAttribute("type") : null;
-    if (type !== null && type !== "") {
-      try { fresh.setAttribute("type", type); } catch (e) {}
-    }
-    if (tag === "a" && el.hasAttribute && el.hasAttribute("href")) {
-      try { fresh.setAttribute("href", el.getAttribute("href") || ""); } catch (e) {}
-    }
-    baselineDoc.body.appendChild(fresh);
-    baseEls.set(key, fresh);
-    return fresh;
+  const mirrorOf = (el) => {
+    if (mirrors.has(el)) return mirrors.get(el);
+    if (el === document.documentElement) return pair(el, baselineDoc.documentElement);
+    if (el === document.head) return pair(el, baselineDoc.head);
+    if (el === document.body) return pair(el, baselineDoc.body);
+    const fresh = baselineDoc.createElementNS(el.namespaceURI, el.localName);
+    const type = el.getAttribute("type");
+    if (type !== null) fresh.setAttribute("type", type);
+    if (el.localName === "a" && el.hasAttribute("href")) fresh.setAttribute("href", el.getAttribute("href"));
+    mirrorOf(el.parentElement).appendChild(fresh);
+    return pair(el, fresh);
   };
-  const defaultFor = (el, property) => {
-    if (!baselineDoc || !baselineDoc.body || !baselineView) return null;
+  const unstyledOf = (el) => {
+    if (!baselineDoc || !baselineView) return null;
     try {
-      return baselineView.getComputedStyle(baseElFor(el)).getPropertyValue(property);
+      return baselineView.getComputedStyle(mirrorOf(el));
     } catch (e) {
       return null;
     }
@@ -173,10 +169,10 @@ const READ = `(() => {
     if (el === frame) continue;
     if (!shown(el)) continue;
     const computed = getComputedStyle(el);
+    const unstyled = unstyledOf(el);
     for (const property of readOf(el)) {
       const value = computed.getPropertyValue(property);
-      const fallback = defaultFor(el, property);
-      if (fallback !== null && value === fallback) continue;
+      if (unstyled !== null && value === unstyled.getPropertyValue(property)) continue;
       add(value);
     }
   }
