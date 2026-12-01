@@ -170,9 +170,11 @@ const READ = `(() => {
     if (!shown(el)) continue;
     const computed = getComputedStyle(el);
     const unstyled = unstyledOf(el);
+    const uaColour = unstyled !== null && computed.color === unstyled.color;
     for (const property of readOf(el)) {
       const value = computed.getPropertyValue(property);
       if (unstyled !== null && value === unstyled.getPropertyValue(property)) continue;
+      if (uaColour && value === computed.color) continue;
       add(value);
     }
   }

@@ -66,6 +66,9 @@ test.each([
   ["a strong inside the link", "<strong>Open ledger</strong>", "body { color: #111; background: #fff; }"],
   ["a dark colour scheme", "the ledger", ":root{color-scheme:dark} body{color:#eee;background:#111}"],
   ["a dark colour scheme on the body", "the ledger", "body{color-scheme:dark;color:#eee;background:#111}"],
+  ["an SVG icon stroked in currentColor", '<svg width="12" height="12" fill="none" stroke="currentColor"><path d="M2 6h8"/></svg>the ledger', "body { color: #111; background: #fff; }"],
+  ["an SVG icon under an svg{fill:currentColor} reset", '<svg width="12" height="12"><path d="M2 2h8v8H2z"/></svg>the ledger', "body { color: #111; background: #fff; } svg{fill:currentColor}"],
+  ["a dot painted in currentColor", '<span class="dot" style="display:inline-block;width:6px;height:6px"></span>the ledger', "body { color: #111; background: #fff; } .dot{background:currentColor}"],
 ])("an unstyled link with %s does not pass the accent check", (_, label, css) => {
   const found = judgedPage(page(`<h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">${label}</a>.</p>`, css));
   expect(found.outcome).toBe("fail");
