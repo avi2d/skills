@@ -28,6 +28,8 @@ Read the question on the left and take the view on the right.
 | Question | View |
 | --- | --- |
 | What contains what at this scale | A C4 view at that scale |
+| What steps and branches does a process follow | A flowchart, or a UML activity diagram when control-flow semantics are needed |
+| What changes between before and after | Two views of the same kind and scale, with matching element names |
 | What calls what in one run | A UML sequence diagram, or a C4 dynamic view at the same scale |
 | What states can one thing hold | A UML state machine |
 | Where does it run | A C4 deployment view, or a UML deployment diagram for nodes and artifacts |
@@ -60,39 +62,57 @@ Only the named source proves that the meaning holds.
 
 ## A container view in Mermaid
 
-The text states the same facts as the picture.
-A shopper uses a web store.
-The web store calls an ordering service.
-The service reads an order store.
+Question: which containers serve a shopper in the web store system?
+The fictional source file `store-contract.md` contains these clauses, not facts about this repository.
+
+- S1 names a shopper, a person outside the web store system.
+- S2 puts a web application, an ordering service, and an order database inside that system.
+  The web application runs JavaScript, the service runs Go, and the database runs PostgreSQL.
+- S3 says the shopper browses the web application over HTTPS.
+- S4 says the web application calls the ordering service over HTTPS.
+- S5 says the ordering service reads the order database over SQL.
+
+Each S label below names a clause of `store-contract.md`.
+Guess: the service caches orders.
+The contract says nothing about a cache, so none is drawn.
 
 ```mermaid
 flowchart TB
-    shopper[Shopper]
-    web[Web store]
-    ordering[Ordering service]
-    store[Order store]
-    shopper --> web
-    web --> ordering
-    ordering --> store
+    shopper["Shopper<br/>[Person]<br/>S1"]
+    subgraph system["Web store system [Software System] S2"]
+        web["Web application<br/>[Container: JavaScript]<br/>S2"]
+        ordering["Ordering service<br/>[Container: Go]<br/>S2"]
+        store[("Order database<br/>[Container: PostgreSQL]<br/>S2")]
+    end
+    shopper -->|"Browses [HTTPS] S3"| web
+    web -->|"Calls [HTTPS] S4"| ordering
+    ordering -->|"Reads [SQL] S5"| store
 ```
 
 ## A sequence diagram in Mermaid
 
-The text states the same facts as the picture.
-The window asks the main process to run a command.
-The main process forwards the command to the backend.
-The backend answers with task ids.
-The main process passes a change notice to the window.
-The window then loads the transcript from the backend.
+Question: what messages follow one command until the window requests its transcript?
+The fictional source file `command-contract.md` contains these clauses.
+
+- C1 names the window, main process, and backend as participants.
+- C2 says the window asks the main process to run a command.
+- C3 says the main process forwards the command to the backend.
+- C4 says the backend returns task ids to the main process.
+- C5 says the main process then sends a change notice to the window.
+- C6 says the window then asks the backend to load the transcript.
+
+Each C label below names a clause of `command-contract.md`.
+Guess: the backend retries a failed command.
+No failure behavior is specified, so no retry is drawn.
 
 ```mermaid
 sequenceDiagram
-    participant W as Window
-    participant M as Main process
-    participant B as Backend
-    W->>M: run command
-    M->>B: run command
-    B-->>M: task ids
-    M-->>W: changed notice
-    W->>B: load transcript
+    participant W as Window [C1]
+    participant M as Main process [C1]
+    participant B as Backend [C1]
+    W->>M: run command [C2]
+    M->>B: run command [C3]
+    B-->>M: task ids [C4]
+    M->>W: changed notice [C5]
+    W->>B: load transcript [C6]
 ```

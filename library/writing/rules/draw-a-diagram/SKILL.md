@@ -7,7 +7,7 @@ consults:
   - diagram-selection
 trigger:
   predicate: file-matches
-  glob: "**/*.{mmd,mermaid,puml,plantuml,d2}"
+  glob: "**/*.{mmd,mermaid}"
 ---
 
 # Draw a diagram
