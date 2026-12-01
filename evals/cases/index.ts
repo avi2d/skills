@@ -8,6 +8,7 @@ import { GIT_HYGIENE } from "./utility/git-hygiene";
 import { GIT_HYGIENE_CO_AUTHOR } from "./utility/git-hygiene-co-author";
 import { GUARD_THE_CONTEXT_WINDOW } from "./utility/guard-the-context-window";
 import { PROVE_IT_WORKS } from "./engineering/prove-it-works";
+import { READ_AT_A_GLANCE } from "./interface/read-at-a-glance";
 import { PROVE_IT_WORKS_TEST_FIRST } from "./engineering/prove-it-works-test-first";
 import { RIGHT_SIZE_THE_WORK } from "./utility/right-size-the-work";
 import { TYPESCRIPT_BEST_PRACTICES } from "./engineering/typescript-best-practices";
@@ -33,6 +34,7 @@ export const CASES: readonly EvalCase[] = [
   ...GIT_HYGIENE_CO_AUTHOR,
   ...RIGHT_SIZE_THE_WORK,
   ...TYPESCRIPT_BEST_PRACTICES,
+  ...READ_AT_A_GLANCE,
   ...WRITING_FOR_PEOPLE,
   ...UNSLOP,
   ...WRITING_FOR_AGENTS,
