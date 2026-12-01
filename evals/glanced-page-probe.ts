@@ -113,82 +113,83 @@ const READ = `(() => {
     pen.fillRect(0, 0, 1, 1);
     return [...pen.getImageData(0, 0, 1, 1).data];
   };
-  const ignored = new Set(["currentcolor", "inherit", "initial", "unset", "revert", "revert-layer"]);
-  const explicit = (value) => {
-    const v = (value || "").trim().toLowerCase();
-    return v !== "" && !ignored.has(v);
-  };
-  const authorRules = [];
-  for (const sheet of document.styleSheets) {
-    let list = null;
-    try { list = sheet.cssRules; } catch (e) { continue; }
-    if (!list) continue;
-    const stack = Array.from(list);
-    while (stack.length > 0) {
-      const rule = stack.pop();
-      if (rule.selectorText !== undefined && rule.style !== undefined) authorRules.push(rule);
-      if (rule.cssRules) {
-        let include = true;
-        if (rule.media !== undefined && rule.conditionText !== undefined) {
-          try { include = matchMedia(rule.conditionText).matches; } catch (e) { include = true; }
-        }
-        if (include) {
-          for (const child of rule.cssRules) stack.push(child);
-        }
-      }
-    }
+  if (document.activeElement && document.activeElement.blur) {
+    try { document.activeElement.blur(); } catch (e) {}
   }
-  const matched = (el) => {
-    const out = [];
-    if (el.style !== undefined) out.push(el.style);
-    for (const rule of authorRules) {
-      let hits = false;
-      try { hits = el.matches(rule.selectorText); } catch (e) { continue; }
-      if (hits) out.push(rule.style);
-    }
-    return out;
-  };
-  const wider = { "outline-color": ["outline"], "text-decoration-color": ["text-decoration"], "text-emphasis-color": ["text-emphasis"], "background-color": ["background"] };
-  const flowSide = { top: "border-block-start", bottom: "border-block-end", left: "border-inline-start", right: "border-inline-end" };
-  const writtenAs = (property, rtl) => {
-    const side = /^border-(top|right|bottom|left)-color$/.exec(property);
-    if (side === null) return { longhands: [property], shorthands: wider[property] || [] };
-    const mirrored = rtl ? { left: "right", right: "left" }[side[1]] || side[1] : side[1];
-    const flow = flowSide[mirrored];
-    const axis = flow.startsWith("border-block") ? "border-block" : "border-inline";
-    return { longhands: [property, flow + "-color"], shorthands: ["border", "border-" + side[1], "border-color", flow, axis, axis + "-color"] };
-  };
-  const presentational = { color: "color", "background-color": "bgcolor", fill: "fill", stroke: "stroke" };
-  const sets = (el, styles, rtl, property) => {
-    const { longhands, shorthands } = writtenAs(property, rtl);
-    for (const s of styles) {
-      const written = longhands.map((name) => s.getPropertyValue(name)).filter((value) => value !== "");
-      // A longhand reads empty only while a var() shorthand awaits substitution.
-      const authored = written.length > 0 ? written.some(explicit) : shorthands.some((name) => s.getPropertyValue(name).includes("var("));
-      if (authored) return true;
-    }
-    const attribute = presentational[property];
-    return attribute !== undefined && explicit(el.getAttribute(attribute));
-  };
   const page = new Set([document.documentElement, document.body]);
   const borders = ["border-top-color", "border-right-color", "border-bottom-color", "border-left-color"];
   const probe = ["color", ...borders, "outline-color", "text-decoration-color", "text-emphasis-color", "fill", "stroke"];
+  const readOf = (el) => (page.has(el) ? probe : [...probe, "background-color"]);
+  let frame = null;
+  let baselineDoc = null;
+  let baselineView = null;
+  try {
+    frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = "position:absolute;width:0;height:0;border:0;padding:0;visibility:hidden;";
+    document.documentElement.appendChild(frame);
+    baselineDoc = frame.contentDocument;
+    baselineView = frame.contentWindow;
+  } catch (e) {
+    baselineDoc = null;
+    baselineView = null;
+  }
+  const signature = (el) => {
+    const tag = el.tagName ? el.tagName.toLowerCase() : "div";
+    const type = el.getAttribute ? (el.getAttribute("type") || "") : "";
+    const linked = tag === "a" && el.hasAttribute && el.hasAttribute("href") ? "|href" : "";
+    return tag + "|" + type + linked;
+  };
+  const baseEls = new Map();
+  const baseElFor = (el) => {
+    const key = signature(el);
+    if (baseEls.has(key)) return baseEls.get(key);
+    const tag = el.tagName ? el.tagName.toLowerCase() : "div";
+    const fresh = baselineDoc.createElement(tag);
+    const type = el.getAttribute ? el.getAttribute("type") : null;
+    if (type !== null && type !== "") {
+      try { fresh.setAttribute("type", type); } catch (e) {}
+    }
+    if (tag === "a" && el.hasAttribute && el.hasAttribute("href")) {
+      try { fresh.setAttribute("href", el.getAttribute("href") || ""); } catch (e) {}
+    }
+    baselineDoc.body.appendChild(fresh);
+    baseEls.set(key, fresh);
+    return fresh;
+  };
+  const defaultFor = (el, property) => {
+    if (!baselineDoc || !baselineDoc.body || !baselineView) return null;
+    try {
+      return baselineView.getComputedStyle(baseElFor(el)).getPropertyValue(property);
+    } catch (e) {
+      return null;
+    }
+  };
   const paints = new Map();
   const add = (value) => {
     if (!paints.has(value)) paints.set(value, srgb(value));
   };
   for (const el of document.querySelectorAll("*")) {
+    if (el === frame) continue;
     if (!shown(el)) continue;
-    const styles = matched(el);
     const computed = getComputedStyle(el);
-    const rtl = computed.direction === "rtl";
-    const read = page.has(el) ? probe : [...probe, "background-color"];
-    for (const property of read) {
-      if (sets(el, styles, rtl, property)) add(computed.getPropertyValue(property));
+    for (const property of readOf(el)) {
+      const value = computed.getPropertyValue(property);
+      const fallback = defaultFor(el, property);
+      if (fallback !== null && value === fallback) continue;
+      add(value);
     }
   }
-  return { text: document.body ? document.body.innerText : "", paints: [...paints.values()] };
+  let text = "";
+  try {
+    text = document.body ? document.body.innerText : "";
+  } catch (e) {}
+  if (frame && frame.remove) {
+    try { frame.remove(); } catch (e) {}
+  }
+  return { text, paints: [...paints.values()] };
 })()`;
+
 const serveFixture = async (html: string): Promise<{ server: Server; fixture: string }> => {
   const server = createServer((request, response) => {
     const name = (request.url ?? "/").split("?")[0];

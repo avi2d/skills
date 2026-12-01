@@ -60,6 +60,26 @@ test.each([
   expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
 }, PER_BROWSER_PAGE_MS);
 
+test("a border set through a shorthand with var() is not rejected as missing an accent", () => {
+  const found = judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', ":root{--green:#1a7f37;--ok:var(--green)} .ok{border:1px solid var(--ok)}"));
+  expect(found.outcome).toBe("pass");
+}, PER_BROWSER_PAGE_MS);
+
+test("a background set through var() is not rejected as missing an accent", () => {
+  const found = judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', ":root{--ok:#16a34a} .ok{background:var(--ok);color:#fff}"));
+  expect(found.outcome).toBe("pass");
+}, PER_BROWSER_PAGE_MS);
+
+test.each([
+  ["a text-decoration without a colour", "a{text-decoration:none}"],
+  ["a border without a colour", "a{border-bottom:1px solid}"],
+  ["a var() width without a colour", ":root{--w:1px} a{border-bottom:var(--w) solid}"],
+])("a colour-less %s on a plain link does not pass the accent check", (_, rule) => {
+  const found = judgedPage(page('<h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">the ledger</a>.</p>', `body { color: #111; background: #fff; } ${rule}`));
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+}, PER_BROWSER_PAGE_MS);
+
 test("a page that drops a count the run record gave is unjudged rather than passed", () => {
   expect(judgedPage(page('<h1 class="ok">Import done</h1><p>6 skipped.</p>')).outcome).toBe("unjudged");
 }, PER_BROWSER_PAGE_MS);
