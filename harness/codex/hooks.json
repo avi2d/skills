@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "lavish-axi",
+            "command": "echo \"Lavish boards: run lavish-axi <file.html> when a visual review is needed; lavish-axi --help for usage.\"",
             "timeout": 10
           }
         ]
