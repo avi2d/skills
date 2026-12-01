@@ -21,6 +21,7 @@ The environment variables `bun run eval` reads, and what reaches the agent it dr
 | `EVAL_PROVIDER_EXTENSION` | none | a pi extension registering the model's provider |
 | `EVAL_REPORT_DIR` | `reports/evals/<time>-<run-id>` | where each run's event stream, changed files and commit messages go |
 | `EVAL_SWEEP_DIR` | `evals/sweeps` | where the sweep's record goes, and the history a bare run reads |
+| `CHROME_PATH` | the first of `google-chrome`, `google-chrome-stable`, `chromium` and `chromium-browser` on `PATH`, then a Playwright Chromium under `~/.cache/ms-playwright` | the headless browser the `status-page` judge loads the page in. With none installed, the run is left unjudged |
 
 `bun run eval` refuses a value it cannot read, such as a count below 1 or a model with no provider, before it starts a run.
 
