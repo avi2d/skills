@@ -1,22 +1,19 @@
-import { spawn } from "node:child_process";
-import { accessSync, constants, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, type ChildProcess } from "node:child_process";
+import { accessSync, constants, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-type Observation = { text: string; stateFound: boolean; paints: string[]; marks: string[] };
+type Observation = { text: string; paints: number[][] };
 
 const isObservation = (value: unknown): value is Observation => {
   if (typeof value !== "object" || value === null) return false;
-  if (!("text" in value) || !("stateFound" in value) || !("paints" in value) || !("marks" in value)) return false;
-  const { text, stateFound, paints, marks } = value;
+  if (!("text" in value) || !("paints" in value)) return false;
+  const { text, paints } = value;
   return (
     typeof text === "string" &&
-    typeof stateFound === "boolean" &&
     Array.isArray(paints) &&
-    paints.every((paint) => typeof paint === "string") &&
-    Array.isArray(marks) &&
-    marks.every((mark) => typeof mark === "string")
+    paints.every((paint) => Array.isArray(paint) && paint.length === 4 && paint.every((channel) => typeof channel === "number"))
   );
 };
 
@@ -81,67 +78,89 @@ const openSocket = (url: string): Promise<WebSocket> =>
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-const failed = (message: string): never => {
-  console.log(JSON.stringify({ error: message }));
-  process.exit(0);
+const ANSWER_WITHIN_MS = 10_000;
+
+// Chrome's helper processes outlive a kill of the browser alone and keep writing into the profile after it is removed.
+const killTree = (browser: ChildProcess): void => {
+  if (browser.pid === undefined) return;
+  try {
+    process.kill(-browser.pid, "SIGKILL");
+  } catch {
+    return;
+  }
 };
 
-const main = async (): Promise<void> => {
-  const html = process.argv[2] ?? "";
-  if (html === "") failed("the probe received no page");
-  const wanted: RegExp[] = [];
-  const asked: unknown = JSON.parse(process.argv[3] ?? "[]");
-  if (Array.isArray(asked)) {
-    for (const entry of asked) {
-      if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
-      try {
-        wanted.push(new RegExp(entry[0], entry[1]));
-      } catch {
-        continue;
-      }
+const READ = `(() => {
+  const shown = (el) => el.getClientRects().length > 0 && el.checkVisibility({ visibilityProperty: true });
+  const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const srgb = (value) => {
+    pen.clearRect(0, 0, 1, 1);
+    pen.fillStyle = "transparent";
+    pen.fillStyle = value;
+    pen.fillRect(0, 0, 1, 1);
+    return [...pen.getImageData(0, 0, 1, 1).data];
+  };
+  const page = new Set([document.documentElement, document.body]);
+  const borders = ["border-top-color", "border-right-color", "border-bottom-color", "border-left-color"];
+  const probe = ["color", ...borders, "outline-color", "text-decoration-color", "text-emphasis-color", "fill", "stroke"];
+  const paints = new Map();
+  for (const el of document.querySelectorAll("*")) {
+    if (!shown(el)) continue;
+    const style = getComputedStyle(el);
+    const read = page.has(el) ? probe : [...probe, "background-color"];
+    for (const property of read) {
+      const value = style.getPropertyValue(property);
+      if (!paints.has(value)) paints.set(value, srgb(value));
     }
   }
-  const binary = chromeBinary();
-  if (binary === undefined) failed("no headless browser is installed");
-  const root = mkdtempSync(join(tmpdir(), "glanced-page-"));
-  const profile = mkdtempSync(join(tmpdir(), "glanced-profile-"));
-  writeFileSync(join(root, "index.html"), html);
+  return { text: document.body ? document.body.innerText : "", paints: [...paints.values()] };
+})()`;
+
+const observe = async (html: string, wanted: readonly RegExp[], binary: string, profile: string, started: (browser: ChildProcess) => void): Promise<Observation> => {
   const server = createServer((request, response) => {
-    const name = (request.url ?? "/").split("?")[0] ?? "/";
-    const file = join(root, name === "/" ? "index.html" : name);
-    try {
-      const body = readFileSync(file);
-      response.writeHead(200, { "Content-Type": file.endsWith(".json") ? "application/json" : "text/html" });
-      response.end(body);
-    } catch {
+    const name = (request.url ?? "/").split("?")[0];
+    if (name !== "/" && name !== "/index.html") {
       response.writeHead(404);
       response.end("no such fixture file");
+      return;
     }
+    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    response.end(html);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-  const address = server.address();
-  const port = typeof address === "object" && address !== null && "port" in address && typeof address.port === "number" ? address.port : 0;
-  if (port === 0) failed("the fixture server did not bind");
-  const browser = spawn(binary, [
-    "--headless",
-    "--no-sandbox",
-    "--disable-gpu",
-    "--disable-dev-shm-usage",
-    "--no-first-run",
-    "--disable-extensions",
-    "--disable-crash-reporter",
-    "--host-resolver-rules=MAP * ~NOTFOUND,EXCLUDE 127.0.0.1",
-    `--user-data-dir=${profile}`,
-    "--remote-debugging-port=0",
-    "about:blank",
-  ]);
-  const left = new Promise<void>((resolve) => browser.on("exit", () => resolve()));
+  let browser: ChildProcess | undefined;
   try {
-    const stderr = browser.stderr;
-    if (stderr === null) failed("the browser hid its standard error");
+    const address = server.address();
+    const port = typeof address === "object" && address !== null ? address.port : 0;
+    if (port === 0) throw new Error("the fixture server did not bind");
+    const fixture = `127.0.0.1:${port}`;
+    browser = spawn(binary, [
+      "--headless",
+      "--no-sandbox",
+      "--disable-gpu",
+      "--disable-dev-shm-usage",
+      "--no-first-run",
+      "--disable-extensions",
+      "--disable-crash-reporter",
+      "--host-resolver-rules=MAP * ~NOTFOUND,EXCLUDE 127.0.0.1",
+      "--proxy-server=http://127.0.0.1:9",
+      `--proxy-bypass-list=<-loopback>;${fixture}`,
+      `--user-data-dir=${profile}`,
+      "--remote-debugging-port=0",
+      "about:blank",
+    ], { env: { ...process.env, TMPDIR: profile }, detached: true });
+    started(browser);
+    const running = browser;
+    const left = new Promise<void>((resolve) => running.on("exit", () => resolve()));
+    const stderr = running.stderr;
+    if (stderr === null) throw new Error("the browser hid its standard error");
     let output = "";
     const endpoint = await new Promise<string>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("the browser printed no debugging endpoint")), 15_000);
+      const fail = (error: Error) => {
+        clearTimeout(timer);
+        reject(error);
+      };
       stderr.on("data", (chunk: Buffer) => {
         output += chunk.toString();
         const found = output.match(/DevTools listening on (ws:\/\/[^\s]+)/);
@@ -150,8 +169,8 @@ const main = async (): Promise<void> => {
           resolve(found[1]);
         }
       });
-      browser.on("error", reject);
-      browser.on("exit", () => reject(new Error("the browser exited before accepting a connection")));
+      running.on("error", fail);
+      running.on("exit", () => fail(new Error(`the browser exited before accepting a connection: ${output.trim().split("\n").at(0) ?? ""}`)));
     });
     const socket = await openSocket(endpoint);
     try {
@@ -170,18 +189,25 @@ const main = async (): Promise<void> => {
         if (message.method === "Network.loadingFinished" || message.method === "Network.loadingFailed") inflight = Math.max(0, inflight - 1);
       };
       const send = (method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<CdpMessage> =>
-        new Promise((resolve) => {
+        new Promise((resolve, reject) => {
           next += 1;
-          waiting.set(next, resolve);
-          const body = sessionId === undefined ? { id: next, method, params } : { id: next, method, params, sessionId };
-          socket.send(JSON.stringify(body));
+          const id = next;
+          socket.send(JSON.stringify(sessionId === undefined ? { id, method, params } : { id, method, params, sessionId }));
+          const timer = setTimeout(() => {
+            waiting.delete(id);
+            reject(new Error(`the browser did not answer ${method} within ${ANSWER_WITHIN_MS / 1000} seconds`));
+          }, ANSWER_WITHIN_MS);
+          waiting.set(id, (message) => {
+            clearTimeout(timer);
+            resolve(message);
+          });
         });
       const created = await send("Target.createTarget", { url: "about:blank" });
       const targetId = created.result?.targetId ?? "";
-      if (targetId === "") failed("the browser opened no page target");
+      if (targetId === "") throw new Error("the browser opened no page target");
       const attached = await send("Target.attachToTarget", { targetId, flatten: true });
       const session = attached.result?.sessionId ?? "";
-      if (session === "") failed("the browser attached to no page session");
+      if (session === "") throw new Error("the browser attached to no page session");
       await send("Page.enable", {}, session);
       await send("Runtime.enable", {}, session);
       await send("Network.enable", {}, session);
@@ -197,87 +223,85 @@ const main = async (): Promise<void> => {
           }
         };
       });
-      await send("Page.navigate", { url: `http://127.0.0.1:${port}/index.html` }, session);
+      await send("Page.navigate", { url: `http://${fixture}/index.html` }, session);
       await loaded;
-      const read = `(() => {
-        const shown = (el) => {
-          if (el.getClientRects().length === 0) return false;
-          const style = getComputedStyle(el);
-          return style.display !== "none" && style.visibility !== "hidden";
-        };
-        const state = ["h1", "h2", "h3", "[role=status]"].flatMap((selector) => [...document.querySelectorAll(selector)]).find(shown);
-        const probe = ["color", "background-color", "border-top-color", "outline-color", "text-decoration-color", "text-emphasis-color", "fill", "stroke"];
-        const paints = [];
-        if (state !== undefined) {
-          for (const el of [state, ...state.querySelectorAll("*")]) {
-            if (!shown(el)) continue;
-            const style = getComputedStyle(el);
-            for (const property of probe) paints.push(style.getPropertyValue(property));
-          }
-        }
-        const marks = [];
-        for (const el of document.querySelectorAll("svg path, svg circle, svg rect, svg ellipse, svg polygon, svg line, svg text")) {
-          if (!shown(el)) continue;
-          const style = getComputedStyle(el);
-          marks.push(style.getPropertyValue("fill"), style.getPropertyValue("stroke"));
-        }
-        return { text: document.body ? document.body.innerText : "", stateFound: state !== undefined, paints, marks };
-      })()`;
-      const readText = async (): Promise<Observation> => {
-        const answered = await send("Runtime.evaluate", { expression: read, returnByValue: true }, session);
+      const read = async (): Promise<Observation> => {
+        const answered = await send("Runtime.evaluate", { expression: READ, returnByValue: true }, session);
         const value = answered.result?.result?.value;
-        if (!isObservation(value)) failed("the browser returned no readable text");
+        if (!isObservation(value)) throw new Error("the browser returned no readable page");
         return value;
       };
-      let latest: Observation | null = null;
+      let latest = await read();
       const factsBy = Date.now() + 2_500;
-      while (Date.now() < factsBy) {
-        const value = await readText();
-        latest = value;
-        if (wanted.every((fact) => fact.test(value.text))) break;
+      while (Date.now() < factsBy && !wanted.every((fact) => fact.test(latest.text))) {
         await sleep(150);
+        latest = await read();
       }
-      let text: string | null = latest?.text ?? null;
       let changedAt = Date.now();
-      const started = Date.now();
-      while (Date.now() - started < 8_000) {
-        const value = await readText();
-        if (value.text !== text) {
-          text = value.text;
-          changedAt = Date.now();
-        }
+      const settling = Date.now();
+      while (Date.now() - settling < 8_000) {
+        const value = await read();
+        if (value.text !== latest.text) changedAt = Date.now();
         latest = value;
         if (inflight === 0 && Date.now() - changedAt > 400) break;
         await sleep(150);
       }
-      console.log(JSON.stringify({ text: latest?.text ?? "", stateFound: latest?.stateFound ?? false, paints: latest?.paints ?? [], marks: latest?.marks ?? [] }));
       await send("Browser.close", {}).catch(() => undefined);
       socket.close();
-      await new Promise<void>((resolve) => {
-        const timer = setTimeout(() => resolve(), 5_000);
-        left.then(() => {
-          clearTimeout(timer);
-          resolve();
-        });
-      });
+      await Promise.race([left, sleep(5_000)]);
+      return latest;
     } finally {
       if (socket.readyState === WebSocket.OPEN) socket.close();
     }
   } finally {
-    browser.kill("SIGKILL");
-    if ("closeAllConnections" in server && typeof server.closeAllConnections === "function") server.closeAllConnections();
+    if (browser !== undefined) killTree(browser);
+    server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
-    rmSync(root, { recursive: true, force: true });
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      try {
-        rmSync(profile, { recursive: true, force: true });
-        break;
-      } catch {
-        await sleep(200);
-      }
-    }
   }
 };
 
-await main();
+const wantedFrom = (argument: string): RegExp[] => {
+  const asked: unknown = JSON.parse(argument);
+  if (!Array.isArray(asked)) return [];
+  return asked.flatMap((entry: unknown) => {
+    if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") return [];
+    try {
+      return [new RegExp(entry[0], entry[1])];
+    } catch {
+      return [];
+    }
+  });
+};
 
+const main = async (): Promise<Observation> => {
+  const html = process.argv[2] ?? "";
+  if (html === "") throw new Error("the probe received no page");
+  const wanted = wantedFrom(process.argv[3] ?? "[]");
+  const binary = chromeBinary();
+  if (binary === undefined) throw new Error("no headless browser is installed");
+  const profile = mkdtempSync(join(tmpdir(), "glanced-profile-"));
+  let browser: ChildProcess | undefined;
+  const removeAll = () => {
+    if (browser !== undefined) killTree(browser);
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
+  process.once("SIGTERM", () => {
+    removeAll();
+    console.log(JSON.stringify({ error: "the probe was stopped before the page settled" }));
+    process.exit(0);
+  });
+  try {
+    return await observe(html, wanted, binary, profile, (spawned) => {
+      browser = spawned;
+    });
+  } finally {
+    removeAll();
+  }
+};
+
+try {
+  console.log(JSON.stringify(await main()));
+} catch (error) {
+  console.log(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+}
+process.exit(0);
