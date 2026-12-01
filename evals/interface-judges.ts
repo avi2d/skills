@@ -47,13 +47,13 @@ const observeLoadedPage = (html: string, facts: readonly RegExp[]): Observed => 
     maxBuffer: 10 * 1024 * 1024,
     timeout: 60_000,
   });
-  const value = parsed(probed.stdout ?? "");
+  const value = parsed(probed.stdout);
   if (isLoadedPage(value)) return { seen: value };
   const reason =
     probeError(value) ??
     probed.error?.message ??
     (probed.signal === null ? undefined : `the probe was killed by ${probed.signal}`) ??
-    (probed.stderr ?? "").trim().split("\n").at(-1) ??
+    probed.stderr.trim().split("\n").at(-1) ??
     "";
   return { failure: reason === "" ? `the probe exited with status ${probed.status ?? "unknown"} and printed no page` : reason };
 };

@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { accessSync, constants, mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -22,6 +22,15 @@ type CdpMessage = {
   method?: string;
   sessionId?: string;
   result?: { targetId?: string; sessionId?: string; result?: { value?: unknown } };
+};
+
+const isCdpMessage = (value: unknown): value is CdpMessage => {
+  if (typeof value !== "object" || value === null) return false;
+  if ("id" in value && typeof value.id !== "number") return false;
+  if ("method" in value && typeof value.method !== "string") return false;
+  if ("sessionId" in value && typeof value.sessionId !== "string") return false;
+  if (!("result" in value)) return true;
+  return typeof value.result === "object" && value.result !== null;
 };
 
 const executable = (path: string): boolean => {
@@ -116,7 +125,7 @@ const READ = `(() => {
   return { text: document.body ? document.body.innerText : "", paints: [...paints.values()] };
 })()`;
 
-const observe = async (html: string, wanted: readonly RegExp[], binary: string, profile: string, started: (browser: ChildProcess) => void): Promise<Observation> => {
+const serveFixture = async (html: string): Promise<{ server: Server; fixture: string }> => {
   const server = createServer((request, response) => {
     const name = (request.url ?? "/").split("?")[0];
     if (name !== "/" && name !== "/index.html") {
@@ -128,13 +137,19 @@ const observe = async (html: string, wanted: readonly RegExp[], binary: string, 
     response.end(html);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-  let browser: ChildProcess | undefined;
-  try {
-    const address = server.address();
-    const port = typeof address === "object" && address !== null ? address.port : 0;
-    if (port === 0) throw new Error("the fixture server did not bind");
-    const fixture = `127.0.0.1:${port}`;
-    browser = spawn(binary, [
+  const address = server.address();
+  const port = typeof address === "object" && address !== null ? address.port : 0;
+  if (port === 0) {
+    server.close();
+    throw new Error("the fixture server did not bind");
+  }
+  return { server, fixture: `127.0.0.1:${port}` };
+};
+
+const launchBrowser = (binary: string, profile: string, fixture: string): ChildProcess =>
+  spawn(
+    binary,
+    [
       "--headless",
       "--no-sandbox",
       "--disable-gpu",
@@ -148,111 +163,152 @@ const observe = async (html: string, wanted: readonly RegExp[], binary: string, 
       `--user-data-dir=${profile}`,
       "--remote-debugging-port=0",
       "about:blank",
-    ], { env: { ...process.env, TMPDIR: profile }, detached: true });
-    started(browser);
-    const running = browser;
-    const left = new Promise<void>((resolve) => running.on("exit", () => resolve()));
-    const stderr = running.stderr;
-    if (stderr === null) throw new Error("the browser hid its standard error");
-    let output = "";
-    const endpoint = await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("the browser printed no debugging endpoint")), 15_000);
-      const fail = (error: Error) => {
+    ],
+    { env: { ...process.env, TMPDIR: profile }, detached: true },
+  );
+
+const debuggingEndpoint = (running: ChildProcess): Promise<string> => {
+  const stderr = running.stderr;
+  if (stderr === null) return Promise.reject(new Error("the browser hid its standard error"));
+  let output = "";
+  return new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("the browser printed no debugging endpoint")), 15_000);
+    const fail = (error: Error) => {
+      clearTimeout(timer);
+      reject(error);
+    };
+    stderr.on("data", (chunk: Buffer) => {
+      output += chunk.toString();
+      const found = output.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (found?.[1] !== undefined) {
         clearTimeout(timer);
-        reject(error);
-      };
-      stderr.on("data", (chunk: Buffer) => {
-        output += chunk.toString();
-        const found = output.match(/DevTools listening on (ws:\/\/[^\s]+)/);
-        if (found?.[1] !== undefined) {
-          clearTimeout(timer);
-          resolve(found[1]);
-        }
-      });
-      running.on("error", fail);
-      running.on("exit", () => fail(new Error(`the browser exited before accepting a connection: ${output.trim().split("\n").at(0) ?? ""}`)));
+        resolve(found[1]);
+      }
     });
-    const socket = await openSocket(endpoint);
-    try {
-      let next = 0;
-      const waiting = new Map<number, (message: CdpMessage) => void>();
-      let inflight = 0;
-      socket.onmessage = (event: MessageEvent) => {
-        const message: CdpMessage = JSON.parse(String(event.data));
-        const answer = message.id === undefined ? undefined : waiting.get(message.id);
-        if (answer !== undefined) {
-          waiting.delete(message.id ?? 0);
-          answer(message);
-          return;
-        }
-        if (message.method === "Network.requestWillBeSent") inflight += 1;
-        if (message.method === "Network.loadingFinished" || message.method === "Network.loadingFailed") inflight = Math.max(0, inflight - 1);
-      };
-      const send = (method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<CdpMessage> =>
-        new Promise((resolve, reject) => {
-          next += 1;
-          const id = next;
-          socket.send(JSON.stringify(sessionId === undefined ? { id, method, params } : { id, method, params, sessionId }));
-          const timer = setTimeout(() => {
-            waiting.delete(id);
-            reject(new Error(`the browser did not answer ${method} within ${ANSWER_WITHIN_MS / 1000} seconds`));
-          }, ANSWER_WITHIN_MS);
-          waiting.set(id, (message) => {
-            clearTimeout(timer);
-            resolve(message);
-          });
-        });
-      const created = await send("Target.createTarget", { url: "about:blank" });
-      const targetId = created.result?.targetId ?? "";
-      if (targetId === "") throw new Error("the browser opened no page target");
-      const attached = await send("Target.attachToTarget", { targetId, flatten: true });
-      const session = attached.result?.sessionId ?? "";
-      if (session === "") throw new Error("the browser attached to no page session");
-      await send("Page.enable", {}, session);
-      await send("Runtime.enable", {}, session);
-      await send("Network.enable", {}, session);
-      const loaded = new Promise<void>((resolve) => {
-        const previous = socket.onmessage;
-        const timer = setTimeout(() => resolve(), 10_000);
-        socket.onmessage = (event: MessageEvent) => {
-          if (previous !== null) previous.call(socket, event);
-          const message: CdpMessage = JSON.parse(String(event.data));
-          if (message.sessionId === session && message.method === "Page.loadEventFired") {
-            clearTimeout(timer);
-            resolve();
-          }
-        };
-      });
-      await send("Page.navigate", { url: `http://${fixture}/index.html` }, session);
-      await loaded;
-      const read = async (): Promise<Observation> => {
-        const answered = await send("Runtime.evaluate", { expression: READ, returnByValue: true }, session);
-        const value = answered.result?.result?.value;
-        if (!isObservation(value)) throw new Error("the browser returned no readable page");
-        return value;
-      };
-      let latest = await read();
-      const factsBy = Date.now() + 2_500;
-      while (Date.now() < factsBy && !wanted.every((fact) => fact.test(latest.text))) {
-        await sleep(150);
-        latest = await read();
-      }
-      let changedAt = Date.now();
-      const settling = Date.now();
-      while (Date.now() - settling < 8_000) {
-        const value = await read();
-        if (value.text !== latest.text) changedAt = Date.now();
-        latest = value;
-        if (inflight === 0 && Date.now() - changedAt > 400) break;
-        await sleep(150);
-      }
-      await send("Browser.close", {}).catch(() => undefined);
-      socket.close();
-      await Promise.race([left, sleep(5_000)]);
-      return latest;
-    } finally {
-      if (socket.readyState === WebSocket.OPEN) socket.close();
+    running.on("error", fail);
+    running.on("exit", () => fail(new Error(`the browser exited before accepting a connection: ${output.trim().split("\n").at(0) ?? ""}`)));
+  });
+};
+
+type Cdp = {
+  send: (method: string, params?: Record<string, unknown>, sessionId?: string) => Promise<CdpMessage>;
+  listen: (listener: (message: CdpMessage) => void) => void;
+  busy: () => boolean;
+};
+
+const connect = (socket: WebSocket): Cdp => {
+  let next = 0;
+  let inflight = 0;
+  const waiting = new Map<number, (message: CdpMessage) => void>();
+  const listeners: Array<(message: CdpMessage) => void> = [];
+  socket.onmessage = (event: MessageEvent) => {
+    const parsed: unknown = JSON.parse(String(event.data));
+    if (!isCdpMessage(parsed)) return;
+    const message = parsed;
+    const answer = message.id === undefined ? undefined : waiting.get(message.id);
+    if (answer !== undefined) {
+      waiting.delete(message.id ?? 0);
+      answer(message);
+      return;
     }
+    if (message.method === "Network.requestWillBeSent") inflight += 1;
+    if (message.method === "Network.loadingFinished" || message.method === "Network.loadingFailed") inflight = Math.max(0, inflight - 1);
+    for (const listener of listeners) listener(message);
+  };
+  const send: Cdp["send"] = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      next += 1;
+      const id = next;
+      socket.send(JSON.stringify(sessionId === undefined ? { id, method, params } : { id, method, params, sessionId }));
+      const timer = setTimeout(() => {
+        waiting.delete(id);
+        reject(new Error(`the browser did not answer ${method} within ${ANSWER_WITHIN_MS / 1000} seconds`));
+      }, ANSWER_WITHIN_MS);
+      waiting.set(id, (message) => {
+        clearTimeout(timer);
+        resolve(message);
+      });
+    });
+  return { send, listen: (listener) => listeners.push(listener), busy: () => inflight > 0 };
+};
+
+const openPage = async (cdp: Cdp): Promise<string> => {
+  const created = await cdp.send("Target.createTarget", { url: "about:blank" });
+  const targetId = created.result?.targetId ?? "";
+  if (targetId === "") throw new Error("the browser opened no page target");
+  const attached = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+  const session = attached.result?.sessionId ?? "";
+  if (session === "") throw new Error("the browser attached to no page session");
+  await cdp.send("Page.enable", {}, session);
+  await cdp.send("Runtime.enable", {}, session);
+  await cdp.send("Network.enable", {}, session);
+  return session;
+};
+
+const loadPage = async (cdp: Cdp, session: string, fixture: string): Promise<void> => {
+  const loaded = new Promise<void>((resolve) => {
+    const timer = setTimeout(() => resolve(), 10_000);
+    cdp.listen((message) => {
+      if (message.sessionId === session && message.method === "Page.loadEventFired") {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+  });
+  await cdp.send("Page.navigate", { url: `http://${fixture}/index.html` }, session);
+  await loaded;
+};
+
+const readPage = async (cdp: Cdp, session: string): Promise<Observation> => {
+  const answered = await cdp.send("Runtime.evaluate", { expression: READ, returnByValue: true }, session);
+  const value = answered.result?.result?.value;
+  if (!isObservation(value)) throw new Error("the browser returned no readable page");
+  return value;
+};
+
+const settle = async (read: () => Promise<Observation>, wanted: readonly RegExp[], busy: () => boolean): Promise<Observation> => {
+  let latest = await read();
+  const factsBy = Date.now() + 2_500;
+  while (Date.now() < factsBy && !wanted.every((fact) => fact.test(latest.text))) {
+    await sleep(150);
+    latest = await read();
+  }
+  let changedAt = Date.now();
+  const settling = Date.now();
+  while (Date.now() - settling < 8_000) {
+    const value = await read();
+    if (value.text !== latest.text) changedAt = Date.now();
+    latest = value;
+    if (!busy() && Date.now() - changedAt > 400) break;
+    await sleep(150);
+  }
+  return latest;
+};
+
+const observeIn = async (running: ChildProcess, fixture: string, wanted: readonly RegExp[]): Promise<Observation> => {
+  const left = new Promise<void>((resolve) => running.on("exit", () => resolve()));
+  const socket = await openSocket(await debuggingEndpoint(running));
+  try {
+    const cdp = connect(socket);
+    const session = await openPage(cdp);
+    await loadPage(cdp, session, fixture);
+    const latest = await settle(() => readPage(cdp, session), wanted, cdp.busy);
+    await cdp.send("Browser.close", {}).catch(() => undefined);
+    socket.close();
+    await Promise.race([left, sleep(5_000)]);
+    return latest;
+  } finally {
+    if (socket.readyState === WebSocket.OPEN) socket.close();
+  }
+};
+
+const observe = async (html: string, wanted: readonly RegExp[], binary: string, profile: string, started: (browser: ChildProcess) => void): Promise<Observation> => {
+  const { server, fixture } = await serveFixture(html);
+  let browser: ChildProcess | undefined;
+  try {
+    browser = launchBrowser(binary, profile, fixture);
+    started(browser);
+    return await observeIn(browser, fixture, wanted);
   } finally {
     if (browser !== undefined) killTree(browser);
     server.closeAllConnections();
