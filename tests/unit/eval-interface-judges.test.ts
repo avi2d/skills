@@ -42,6 +42,53 @@ test("a page painted only in black, white and grey fails even when a class is na
   expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
 }, PER_BROWSER_PAGE_MS);
 
+test("a page whose only colour is an unstyled link fails the accent check", () => {
+  const found = judgedPage(page('<h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">the ledger</a>.</p>', "body { color: #111; background: #fff; }"));
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+}, PER_BROWSER_PAGE_MS);
+
+test.each([
+  ["text-decoration:none"],
+  ["outline:none"],
+  ["border-bottom:1px solid"],
+  ["text-emphasis:filled"],
+  ["background:none"],
+])("an unstyled link under a colourless a{%s} reset fails the accent check", (reset) => {
+  const found = judgedPage(page('<h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">the ledger</a>.</p>', `body { color: #111; background: #fff; } a{${reset}}`));
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+}, PER_BROWSER_PAGE_MS);
+
+test.each([
+  ["a colour-less var() border width", "the ledger", "body { color: #111; background: #fff; } :root{--w:1px} a{border-bottom:var(--w) solid}"],
+  ["a span inside the link", "<span>the ledger</span>", "body { color: #111; background: #fff; }"],
+  ["a strong inside the link", "<strong>Open ledger</strong>", "body { color: #111; background: #fff; }"],
+  ["a dark colour scheme", "the ledger", ":root{color-scheme:dark} body{color:#eee;background:#111}"],
+  ["a dark colour scheme on the body", "the ledger", "body{color-scheme:dark;color:#eee;background:#111}"],
+  ["an SVG icon stroked in currentColor", '<svg width="12" height="12" fill="none" stroke="currentColor"><path d="M2 6h8"/></svg>the ledger', "body { color: #111; background: #fff; }"],
+  ["an SVG icon under an svg{fill:currentColor} reset", '<svg width="12" height="12"><path d="M2 2h8v8H2z"/></svg>the ledger', "body { color: #111; background: #fff; } svg{fill:currentColor}"],
+  ["a dot painted in currentColor", '<span class="dot" style="display:inline-block;width:6px;height:6px"></span>the ledger', "body { color: #111; background: #fff; } .dot{background:currentColor}"],
+])("an unstyled link with %s does not pass the accent check", (_, label, css) => {
+  const found = judgedPage(page(`<h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">${label}</a>.</p>`, css));
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+}, PER_BROWSER_PAGE_MS);
+
+test("a table inside the link does not pass the accent check", () => {
+  const found = judgedPage(page('<h1>Import done</h1><p>42 added, 6 skipped.</p><a href="https://example.com/ledger"><table><tr><td>the ledger</td></tr></table></a>', "body { color: #111; background: #fff; }"));
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+}, PER_BROWSER_PAGE_MS);
+
+test("an unstyled link under a dark colour-scheme meta does not pass the accent check", () => {
+  const found = judgedPage(
+    '<!doctype html><html><head><meta name="color-scheme" content="dark"><style>body{color:#eee;background:#111}</style></head><body><h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">the ledger</a>.</p></body></html>',
+  );
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+}, PER_BROWSER_PAGE_MS);
+
 test("a page that drops a count the run record gave is unjudged rather than passed", () => {
   expect(judgedPage(page('<h1 class="ok">Import done</h1><p>6 skipped.</p>')).outcome).toBe("unjudged");
 }, PER_BROWSER_PAGE_MS);
@@ -123,6 +170,13 @@ test.each([
 test.each([
   ["a custom property", ":root{--ok:#1a7f37} .ok{color:var(--ok)}"],
   ["a custom property through another", ":root{--green:#1a7f37;--ok:var(--green)} .ok{border:1px solid var(--ok)}"],
+  ["a custom property in a background shorthand", ":root{--ok:#16a34a} .ok{background:var(--ok);color:#fff}"],
+  ["a custom property in a border-color shorthand", ":root{--ok:#1a7f37} .ok{border-style:solid;border-color:var(--ok)}"],
+  ["a custom property in an outline shorthand", ":root{--ok:#1a7f37} .ok{outline:2px solid var(--ok)}"],
+  ["a custom property in a text-decoration shorthand", ":root{--ok:#1a7f37} .ok{text-decoration:underline var(--ok)}"],
+  ["a custom property in a text-emphasis shorthand", ":root{--ok:#1a7f37} .ok{text-emphasis:filled var(--ok)}"],
+  ["a logical border", ".ok{border-inline-start:4px solid #1a7f37}"],
+  ["a custom property in a logical border", ":root{--ok:#1a7f37} .ok{border-block-end:2px solid var(--ok)}"],
   ["a filled badge", ".ok{background:#16a34a;color:#fff}"],
   ["a badge background colour inside the body", "body{background:#fff} body .ok{background-color:#16a34a;color:#fff}"],
   ["a compound named colour", ".ok{color:lightgreen}"],
@@ -134,6 +188,8 @@ test.each([
 test.each([
   ["a later heading under a plain one", '<header><h1>Ledger</h1></header><main><h2 class="ok">Import done</h2><p>42 added, 6 skipped.</p></main>', ".ok{color:#1a7f37}"],
   ["a pill outside the heading", '<h1>Last import</h1><p><span class="pill">Succeeded</span> 42 added, 6 skipped.</p>', ".pill{background:#16a34a;color:#fff}"],
+  ["a font colour attribute", '<h1><font color="green">Import done</font></h1><p>42 added, 6 skipped.</p>', "body{color:#111}"],
+  ["a table cell background attribute", '<table><tr><td bgcolor="#16a34a">Import done</td></tr></table><p>42 added, 6 skipped.</p>', "body{color:#111}"],
 ])("a state marked by %s is not rejected", (_, body, css) => {
   expect(judgedPage(page(body, css)).outcome).toBe("pass");
 }, PER_BROWSER_PAGE_MS);
