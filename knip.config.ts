@@ -6,6 +6,7 @@ export default defineConfig({
     "evals/vitest.config.ts",
     "evals/carry.ts",
     "evals/codex-token.ts",
+    "evals/glanced-page-probe.ts",
     "harness/pi/extensions/**/*.ts",
     "scripts/replay-haiku-compaction.ts",
     "src/dispatcher/pi-dispatcher.ts",

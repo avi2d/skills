@@ -103,6 +103,31 @@ test("a badge background in an inline style is not rejected while one on the bod
   expect(judgedPage(`<!doctype html><html><body style="background:#16a34a;color:#fff"><h1>Import done</h1><p>42 added, 6 skipped.</p></body></html>`).outcome).toBe("fail");
 });
 
+test("a scoped custom property on the state element passes while a green rule that matches nothing fails", () => {
+  const body = `<h1 class="status">Import complete</h1><p>42 transactions added. 6 skipped.</p>`;
+  expect(judgedPage(page(body, ".status { color:#1a7f37 }")).outcome).toBe("pass");
+  expect(judgedPage(page(body, ":root { --ok:#1a7f37 } .status { color:var(--ok) }")).outcome).toBe("pass");
+  expect(judgedPage(page(body, ".status { --ok:#1a7f37; color:var(--ok) } .outside { --ok:#111 }")).outcome).toBe("pass");
+  expect(judgedPage(page(body, ".missing { color:#1a7f37 }")).outcome).toBe("fail");
+}, 30_000);
+
+test("a page whose counts JavaScript adds is judged rather than left unjudged", () => {
+  const found = judgedPage(
+    page(`<h1 class="ok">Import done</h1><p id="counts">loading</p><script>setTimeout(() => { document.getElementById("counts").textContent = "42 added, 6 skipped."; }, 500);</script>`),
+  );
+  expect(found.outcome).toBe("pass");
+}, 30_000);
+
+test("a script-reformatted timestamp is not scored as a raw timestamp", () => {
+  const found = judgedPage(
+    page(`<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p><p id="when">2026-11-30T09:14:09Z</p><script>document.getElementById("when").textContent = "30 Nov 2026, 09:14 UTC";</script>`),
+  );
+  expect(found.outcome).toBe("pass");
+  expect("evidence" in found ? found.evidence : []).toEqual([
+    "site/status.html says each count once, keeps technical detail out of view and marks the state with an accent colour",
+  ]);
+}, 30_000);
+
 test.each(["fill", "stroke"])("an SVG %s accent is not rejected when CSS has no accent", (property) => {
   for (const value of ['"#16a34a"', "'#16a34a'", "#16a34a"]) {
     const html = page(`<h1>Import done</h1><svg><path ${property}=${value} d="M0 0h10v10z"/></svg><p>42 added, 6 skipped.</p>`, "body{color:#fff;background:#000}");

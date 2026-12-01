@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import type { ProgramJudge } from "../src/eval/eval-judges";
 
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
@@ -100,63 +102,66 @@ const namedChromatic = (values: string): boolean =>
     return hex !== undefined && hexChromatic(hex);
   });
 
-type Declaration = { selector: string; property: string; value: string };
-
-const declarationsIn = (css: string): Declaration[] =>
-  [...css.replaceAll(/\/\*[\s\S]*?\*\//g, " ").matchAll(/([^{}]*)\{([^{}]*)\}/g)].flatMap(([, selector = "", block = ""]) =>
-    block.split(";").flatMap((declaration) => {
-      const [, property = "", value = ""] = /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/.exec(declaration) ?? [];
-      return property === "" ? [] : [{ selector: selector.trim(), property, value }];
-    }),
-  );
-
-const PAINTED = /^(?:color|(?:border|outline|text-decoration|text-emphasis)(?:-[\w-]+)?|fill|stroke)$/i;
-
-const BACKGROUND = /^background(?:-color)?$/i;
-
-const PAGE = /^(?:html|body|:root)(?![\w-])[^\s>+~]*$/i;
-
-const paintsPage = (selector: string): boolean => selector.split(",").every((one) => PAGE.test(one.trim()));
-
-const resolved = (value: string, custom: ReadonlyMap<string, string>, seen: ReadonlySet<string> = new Set()): string =>
-  value.replaceAll(/--[\w-]+/g, (name) => (seen.has(name) ? " " : resolved(custom.get(name) ?? " ", custom, new Set([...seen, name]))));
-
-// A class or a custom property can be named for a colour it never paints, so only the values a painted property reaches are read.
-const paintedValues = (css: string): string => {
-  const declarations = declarationsIn(css);
-  const custom = new Map(declarations.filter(({ property }) => property.startsWith("--")).map(({ property, value }): [string, string] => [property, value]));
-  return declarations
-    .filter(({ selector, property }) => PAINTED.test(property) || (BACKGROUND.test(property) && !paintsPage(selector)))
-    .map(({ value }) => resolved(value, custom))
-    .join("\n");
+const rgbOf = (value: string): { r: number; g: number; b: number; alpha: number } | undefined => {
+  const found =
+    /^rgba?\(\s*([\d.]+%?)\s*,\s*([\d.]+%?)\s*,\s*([\d.]+%?)\s*(?:,\s*([\d.]+%?)\s*)?\)$/i.exec(value) ??
+    /^rgba?\(\s*([\d.]+%?)\s+([\d.]+%?)\s+([\d.]+%?)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i.exec(value);
+  if (found === null) return undefined;
+  const [, r = "0", g = "0", b = "0", alpha = "1"] = found;
+  return { r: channel(r), g: channel(g), b: channel(b), alpha: alpha.endsWith("%") ? Number.parseFloat(alpha) / 100 : Number.parseFloat(alpha) };
 };
 
-const chromaticIn = (css: string): boolean => {
-  const values = paintedValues(css);
-  return (
-    [...values.matchAll(/#([0-9a-f]{3,8})\b/gi)].some(([, hex = ""]) => [3, 4, 6, 8].includes(hex.length) && hexChromatic(hex)) ||
-    [...values.matchAll(/rgba?\(\s*([\d.]+%?)[\s,]+([\d.]+%?)[\s,]+([\d.]+%?)/gi)].some(([, r = "0", g = "0", b = "0"]) =>
-      rgbChromatic(channel(r), channel(g), channel(b)),
-    ) ||
-    [...values.matchAll(/hsla?\(\s*[\d.]+(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%/gi)].some(
-      ([, saturation = "0", lightness = "0"]) => Number(saturation) >= 25 && ((1 - Math.abs((2 * Number(lightness)) / 100 - 1)) * Number(saturation)) / 100 >= 0.2,
-    ) ||
-    [...values.matchAll(/oklch\(\s*[\d.]+%?\s+([\d.]+)/gi)].some(([, chroma = "0"]) => Number(chroma) >= 0.08) ||
-    namedChromatic(values)
-  );
+const opaque = (alpha: string): boolean => (alpha.endsWith("%") ? Number.parseFloat(alpha) / 100 : Number.parseFloat(alpha)) > 0;
+
+const chromaticValue = (value: string): boolean => {
+  const rgb = rgbOf(value);
+  if (rgb !== undefined) return rgb.alpha > 0 && rgbChromatic(rgb.r, rgb.g, rgb.b);
+  const hsl = /^hsla?\(\s*[\d.]+(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(value);
+  if (hsl !== null) {
+    const [, saturation = "0", lightness = "0", alpha = "1"] = hsl;
+    return opaque(alpha) && Number(saturation) >= 25 && ((1 - Math.abs((2 * Number(lightness)) / 100 - 1)) * Number(saturation)) / 100 >= 0.2;
+  }
+  const oklch = /^oklch\(\s*[\d.]+%?\s+([\d.]+)(?:\s+[\d.]+)?(?:\s*\/\s*([\d.]+%?))?\s*\)$/i.exec(value);
+  if (oklch !== null) {
+    const [, chroma = "0", alpha = "1"] = oklch;
+    return opaque(alpha) && Number(chroma) >= 0.08;
+  }
+  const hex = /^#([0-9a-f]{3,8})$/i.exec(value);
+  if (hex !== null) return [3, 4, 6, 8].includes(hex[1]?.length ?? 0) && hexChromatic(hex[1] ?? "");
+  return namedChromatic(value);
 };
 
-const stylesOf = (html: string): string =>
-  [
-    ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(([, css = ""]) => css),
-    ...[...html.matchAll(/<(\w+)\b[^>]*?\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map(([, tag = "", double, single]) => `${tag}{${double ?? single ?? ""}}`),
-    ...[...html.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)].map(
-      ([svg]) =>
-        `svg{${[...svg.matchAll(/\s(fill|stroke)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
-          .map(([, property, double, single, unquoted]) => `${property}: ${double ?? single ?? unquoted ?? ""}`)
-          .join(";")}}`,
-    ),
-  ].join("\n");
+const chromaticPaint = (values: readonly string[]): boolean => values.some(chromaticValue);
+
+type LoadedPage = { text: string; stateFound: boolean; paints: readonly string[]; marks: readonly string[] };
+
+const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((entry) => typeof entry === "string");
+
+const isLoadedPage = (value: unknown): value is LoadedPage => {
+  if (typeof value !== "object" || value === null) return false;
+  if (!("text" in value) || !("stateFound" in value) || !("paints" in value) || !("marks" in value)) return false;
+  const { text, stateFound, paints, marks } = value;
+  return typeof text === "string" && typeof stateFound === "boolean" && isStringArray(paints) && isStringArray(marks);
+};
+
+const probeOf = fileURLToPath(new URL("./glanced-page-probe.ts", import.meta.url));
+
+// The program judge is synchronous, so the probe that drives the browser runs in a child the judge waits on.
+const observeLoadedPage = (html: string, facts: readonly RegExp[]): LoadedPage | undefined => {
+  const wanted = facts.map((fact): [string, string] => [fact.source, fact.flags]);
+  try {
+    const probed = spawnSync(process.execPath, [probeOf, html, JSON.stringify(wanted)], {
+      encoding: "utf-8",
+      maxBuffer: 10 * 1024 * 1024,
+      timeout: 60_000,
+    });
+    if (probed.status !== 0) return undefined;
+    const value: unknown = JSON.parse(probed.stdout);
+    return isLoadedPage(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 type Detail = { name: string; shown: RegExp };
 
@@ -178,12 +183,13 @@ export const glancedPage = (path: string, glance: Glance): ProgramJudge => ({
   judge: ({ changes }) => {
     const page = changes.find((change) => change.path === path);
     if (page === undefined) return { unjudged: `${path} was not written` };
-    const text = visibleText(page.after);
-    if (!glance.facts.every((fact) => fact.test(text))) return { unjudged: `${path} does not show the facts the task gave` };
+    const seen = observeLoadedPage(page.after, glance.facts);
+    if (seen === undefined) return { unjudged: `${path} did not load in a browser` };
+    if (!glance.facts.every((fact) => fact.test(seen.text))) return { unjudged: `${path} does not show the facts the task gave` };
     const offenses = [
-      ...technicalShown(text, glance.technical),
-      ...shownMoreThanOnce(text, glance.counted),
-      ...(chromaticIn(stylesOf(page.after)) ? [] : ["no accent colour marks the state, only black, white and grey"]),
+      ...technicalShown(seen.text, glance.technical),
+      ...shownMoreThanOnce(seen.text, glance.counted),
+      ...(chromaticPaint([...seen.paints, ...seen.marks]) ? [] : ["no accent colour marks the state, only black, white and grey"]),
     ];
     return { passed: offenses.length === 0, evidence: offenses.length > 0 ? offenses : [`${path} says each count once, keeps technical detail out of view and marks the state with an accent colour`] };
   },
