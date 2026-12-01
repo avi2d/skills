@@ -35,7 +35,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `teach` | 9519 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4435 |  |
-| reference: `mobile-web` | 5740 |  |
+| reference: `mobile-web` | 5961 |  |
 | reference: `motion` | 8818 |  |
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
@@ -79,7 +79,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `teach` | 9519 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4435 |  |
-| reference: `mobile-web` | 5740 |  |
+| reference: `mobile-web` | 5961 |  |
 | reference: `motion` | 8818 |  |
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
@@ -124,7 +124,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `teach` | 9519 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4435 |  |
-| reference: `mobile-web` | 5740 |  |
+| reference: `mobile-web` | 5961 |  |
 | reference: `motion` | 8818 |  |
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
@@ -167,7 +167,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `teach` | 9519 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4435 |  |
-| reference: `mobile-web` | 5740 |  |
+| reference: `mobile-web` | 5961 |  |
 | reference: `motion` | 8818 |  |
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
@@ -209,7 +209,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `teach` | 9519 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4435 |  |
-| reference: `mobile-web` | 5740 |  |
+| reference: `mobile-web` | 5961 |  |
 | reference: `motion` | 8818 |  |
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
@@ -253,7 +253,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `teach` | 9519 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4435 |  |
-| reference: `mobile-web` | 5740 |  |
+| reference: `mobile-web` | 5961 |  |
 | reference: `motion` | 8818 |  |
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
@@ -296,7 +296,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `teach` | 9519 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4435 |  |
-| reference: `mobile-web` | 5740 |  |
+| reference: `mobile-web` | 5961 |  |
 | reference: `motion` | 8818 |  |
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
@@ -336,7 +336,7 @@ Tool definitions are absent from this repository and have no character size in t
 | skill: `teach` | 9519 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4435 |  |
-| reference: `mobile-web` | 5740 |  |
+| reference: `mobile-web` | 5961 |  |
 | reference: `motion` | 8818 |  |
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
