@@ -130,6 +130,11 @@ const READ = `(() => {
     document.documentElement.appendChild(frame);
     baselineDoc = frame.contentDocument;
     baselineView = frame.contentWindow;
+    if (document.compatMode === "CSS1Compat") {
+      baselineDoc.open();
+      baselineDoc.write("<!doctype html><html><head></head><body></body></html>");
+      baselineDoc.close();
+    }
     for (const scheme of document.querySelectorAll('meta[name="color-scheme" i]')) baselineDoc.head.appendChild(baselineDoc.importNode(scheme));
   } catch (e) {
     baselineDoc = null;
