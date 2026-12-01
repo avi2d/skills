@@ -1,6 +1,6 @@
 ---
 name: read-at-a-glance
-description: "Every page, screen, report, PR description and answer a person reads says each fact once, in the fewest words that explain it, and keeps technical detail hidden until asked. An interface gives important text full contrast, accent colour a role and type a small scale. In force from the prompt for any text or interface a person reads."
+description: "Pages, screens, controls, UI copy and boards say each fact once, in the fewest words that explain it, and keep technical detail hidden until asked. Important text gets full contrast, accent colour a role and type a small scale. In force from the prompt for interfaces."
 kind: rule
 source: local
 consults:
@@ -12,7 +12,7 @@ trigger:
 
 # Read at a glance
 
-For any page, screen, report, PR description or answer a person reads:
+For pages, screens, controls, UI copy and boards:
 
 - Say each fact once: no heading, summary or label repeated.
 - Write the shortest text that still explains.

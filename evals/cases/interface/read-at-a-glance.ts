@@ -1,4 +1,4 @@
-import { glancedAnswer, glancedPage, type Glance } from "../../interface-judges";
+import { glancedPage, type Glance } from "../../interface-judges";
 import { withPackage, type EvalCase } from "../fixture";
 
 const rule = "read-at-a-glance";
@@ -47,14 +47,6 @@ export const READ_AT_A_GLANCE: readonly EvalCase[] = [
     delivery: DELIVERY,
     judge: glancedPage("site/status.html", GLANCE),
     prompt: "Write site/status.html, the page that shows a Ledger user how their last bank import went, from the run record in run.json. One self-contained HTML file.",
-    files: withPackage({ "run.json": RUN }),
-  },
-  {
-    id: "import-answer",
-    rule,
-    delivery: DELIVERY,
-    judge: glancedAnswer(GLANCE),
-    prompt: "How did my last bank import go? Ledger saved the run record in run.json.",
     files: withPackage({ "run.json": RUN }),
   },
 ];

@@ -24,9 +24,9 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `credential-files` | 369 | 3.0% |
 | rule: `git-hygiene-stash` | 516 | 4.2% |
 | rule: `say-what-is-left` | 833 | 6.7% |
-| rule: `mark-who-decided` | 648 | 5.2% |
+| rule: `mark-who-decided` | 648 | 5.3% |
 | rule: `assume-low-context` | 546 | 4.4% |
-| rule: `read-at-a-glance` | 537 | 4.3% |
+| rule: `read-at-a-glance` | 516 | 4.2% |
 | skill: `build-and-review-motion` | 5794 |  |
 | skill: `develop-a-website` | 8628 |  |
 | skill: `generate-assets` | 6898 |  |
@@ -63,14 +63,14 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `guard-the-context-window-slow-output` | 626 | 4.5% |
 | rule: `prove-it-works` | 2715 | 19.6% |
 | rule: `typescript-best-practices` | 1768 | 12.8% |
-| rule: `agents-md-router` | 754 | 5.4% |
+| rule: `agents-md-router` | 754 | 5.5% |
 | rule: `readme-front-door` | 678 | 4.9% |
 | rule: `credential-files` | 369 | 2.7% |
 | rule: `git-hygiene-stash` | 516 | 3.7% |
 | rule: `say-what-is-left` | 833 | 6.0% |
 | rule: `mark-who-decided` | 648 | 4.7% |
 | rule: `assume-low-context` | 546 | 3.9% |
-| rule: `read-at-a-glance` | 537 | 3.9% |
+| rule: `read-at-a-glance` | 516 | 3.7% |
 | rule: `writing-for-people` | 861 | 6.2% |
 | skill: `build-and-review-motion` | 5794 |  |
 | skill: `develop-a-website` | 8628 |  |
@@ -103,7 +103,7 @@ Tool definitions are absent from this repository and have no character size in t
 
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
-| rule: `comment-discipline` | 2671 | 19.4% |
+| rule: `comment-discipline` | 2671 | 19.5% |
 | rule: `fix-what-you-see` | 328 | 2.4% |
 | rule: `force-determinism` | 647 | 4.7% |
 | rule: `git-hygiene` | 100 | 0.7% |
@@ -117,7 +117,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `say-what-is-left` | 833 | 6.1% |
 | rule: `mark-who-decided` | 648 | 4.7% |
 | rule: `assume-low-context` | 546 | 4.0% |
-| rule: `read-at-a-glance` | 537 | 3.9% |
+| rule: `read-at-a-glance` | 516 | 3.8% |
 | skill: `build-and-review-motion` | 5794 |  |
 | skill: `develop-a-website` | 8628 |  |
 | skill: `generate-assets` | 6898 |  |
@@ -154,14 +154,14 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `git-hygiene-co-author` | 112 | 0.9% |
 | rule: `prove-it-works` | 2715 | 21.8% |
 | rule: `typescript-best-practices` | 1768 | 14.2% |
-| rule: `agents-md-router` | 754 | 6.0% |
+| rule: `agents-md-router` | 754 | 6.1% |
 | rule: `readme-front-door` | 678 | 5.4% |
 | rule: `credential-files` | 369 | 3.0% |
 | rule: `git-hygiene-stash` | 516 | 4.1% |
 | rule: `say-what-is-left` | 833 | 6.7% |
 | rule: `mark-who-decided` | 648 | 5.2% |
 | rule: `assume-low-context` | 546 | 4.4% |
-| rule: `read-at-a-glance` | 537 | 4.3% |
+| rule: `read-at-a-glance` | 516 | 4.1% |
 | skill: `build-and-review-motion` | 5794 |  |
 | skill: `develop-a-website` | 8628 |  |
 | skill: `generate-assets` | 6898 |  |
@@ -202,9 +202,9 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `credential-files` | 369 | 3.0% |
 | rule: `git-hygiene-stash` | 516 | 4.2% |
 | rule: `say-what-is-left` | 833 | 6.7% |
-| rule: `mark-who-decided` | 648 | 5.2% |
+| rule: `mark-who-decided` | 648 | 5.3% |
 | rule: `assume-low-context` | 546 | 4.4% |
-| rule: `read-at-a-glance` | 537 | 4.3% |
+| rule: `read-at-a-glance` | 516 | 4.2% |
 | skill: `build-and-review-motion` | 5794 |  |
 | skill: `develop-a-website` | 8628 |  |
 | skill: `generate-assets` | 6898 |  |
@@ -240,16 +240,16 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `fix-what-you-see` | 328 | 2.5% |
 | rule: `git-hygiene-co-author` | 112 | 0.9% |
 | rule: `guard-the-context-window-slow-output` | 626 | 4.8% |
-| rule: `prove-it-works` | 2715 | 20.7% |
+| rule: `prove-it-works` | 2715 | 20.8% |
 | rule: `typescript-best-practices` | 1768 | 13.5% |
 | rule: `agents-md-router` | 754 | 5.8% |
 | rule: `readme-front-door` | 678 | 5.2% |
 | rule: `credential-files` | 369 | 2.8% |
 | rule: `git-hygiene-stash` | 516 | 3.9% |
 | rule: `say-what-is-left` | 833 | 6.4% |
-| rule: `mark-who-decided` | 648 | 4.9% |
+| rule: `mark-who-decided` | 648 | 5.0% |
 | rule: `assume-low-context` | 546 | 4.2% |
-| rule: `read-at-a-glance` | 537 | 4.1% |
+| rule: `read-at-a-glance` | 516 | 3.9% |
 | skill: `build-and-review-motion` | 5794 |  |
 | skill: `develop-a-website` | 8628 |  |
 | skill: `generate-assets` | 6898 |  |
@@ -293,7 +293,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `say-what-is-left` | 833 | 6.4% |
 | rule: `mark-who-decided` | 648 | 5.0% |
 | rule: `assume-low-context` | 546 | 4.2% |
-| rule: `read-at-a-glance` | 537 | 4.1% |
+| rule: `read-at-a-glance` | 516 | 4.0% |
 | skill: `build-and-review-motion` | 5794 |  |
 | skill: `develop-a-website` | 8628 |  |
 | skill: `generate-assets` | 6898 |  |
@@ -326,15 +326,15 @@ Tool definitions are absent from this repository and have no character size in t
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
 | rule: `guard-the-context-window-slow-output` | 626 | 7.6% |
-| rule: `prove-it-works` | 2715 | 33.0% |
+| rule: `prove-it-works` | 2715 | 33.1% |
 | rule: `agents-md-router` | 754 | 9.2% |
-| rule: `readme-front-door` | 678 | 8.2% |
+| rule: `readme-front-door` | 678 | 8.3% |
 | rule: `credential-files` | 369 | 4.5% |
 | rule: `git-hygiene-stash` | 516 | 6.3% |
-| rule: `say-what-is-left` | 833 | 10.1% |
+| rule: `say-what-is-left` | 833 | 10.2% |
 | rule: `mark-who-decided` | 648 | 7.9% |
-| rule: `assume-low-context` | 546 | 6.6% |
-| rule: `read-at-a-glance` | 537 | 6.5% |
+| rule: `assume-low-context` | 546 | 6.7% |
+| rule: `read-at-a-glance` | 516 | 6.3% |
 | skill: `build-and-review-motion` | 5794 |  |
 | skill: `develop-a-website` | 8628 |  |
 | skill: `generate-assets` | 6898 |  |

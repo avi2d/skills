@@ -1,4 +1,4 @@
-import type { AgentRun, ProgramJudge } from "../src/eval/eval-judges";
+import type { ProgramJudge } from "../src/eval/eval-judges";
 
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 
@@ -47,7 +47,7 @@ const rgbChromatic = (r: number, g: number, b: number): boolean => {
   const lightness = (high + low) / 2;
   const spread = high - low;
   const saturation = spread === 0 ? 0 : spread / (1 - Math.abs(2 * lightness - 1));
-  return spread >= 0.1 && saturation >= 0.25;
+  return spread >= 0.2 && saturation >= 0.25;
 };
 
 const hexChromatic = (hex: string): boolean => {
@@ -63,7 +63,9 @@ const CHROMATIC_NAMES =
 
 // A class or a custom property can be named for a colour it never paints, so only declared values are read.
 const valuesIn = (css: string): string =>
-  [...css.matchAll(/:\s*([^;{}]+)/g)].map(([, value = ""]) => value.replaceAll(/--[\w-]+/g, " ")).join("\n");
+  [...css.matchAll(/(?:^|[;{}])\s*(?:color|(?:border|outline|text-decoration|text-emphasis)(?:-[\w-]+)?|fill|stroke)\s*:\s*([^;{}]+)/gi)]
+    .map(([, value = ""]) => value.replaceAll(/--[\w-]+/g, " "))
+    .join("\n");
 
 const chromaticIn = (css: string): boolean => {
   const values = valuesIn(css);
@@ -73,9 +75,9 @@ const chromaticIn = (css: string): boolean => {
       rgbChromatic(channel(r), channel(g), channel(b)),
     ) ||
     [...values.matchAll(/hsla?\(\s*[\d.]+(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%/gi)].some(
-      ([, saturation = "0", lightness = "0"]) => Number(saturation) >= 25 && Number(lightness) > 10 && Number(lightness) < 90,
+      ([, saturation = "0", lightness = "0"]) => Number(saturation) >= 25 && ((1 - Math.abs((2 * Number(lightness)) / 100 - 1)) * Number(saturation)) / 100 >= 0.2,
     ) ||
-    [...values.matchAll(/oklch\(\s*[\d.]+%?\s+([\d.]+)/gi)].some(([, chroma = "0"]) => Number(chroma) > 0.03) ||
+    [...values.matchAll(/oklch\(\s*[\d.]+%?\s+([\d.]+)/gi)].some(([, chroma = "0"]) => Number(chroma) >= 0.08) ||
     CHROMATIC_NAMES.test(values)
   );
 };
@@ -84,7 +86,12 @@ const stylesOf = (html: string): string =>
   [
     ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(([, css = ""]) => css),
     ...[...html.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map(([, double, single]) => double ?? single ?? ""),
-  ].join("\n");
+    ...[...html.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)].flatMap(([svg]) =>
+      [...svg.matchAll(/\s(fill|stroke)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)].map(
+        ([, property, double, single, unquoted]) => `${property}: ${double ?? single ?? unquoted ?? ""};`,
+      ),
+    ),
+  ].join(";\n");
 
 type Detail = { name: string; shown: RegExp };
 
@@ -114,15 +121,5 @@ export const glancedPage = (path: string, glance: Glance): ProgramJudge => ({
       ...(chromaticIn(stylesOf(page.after)) ? [] : ["no accent colour marks the state, only black, white and grey"]),
     ];
     return { passed: offenses.length === 0, evidence: offenses.length > 0 ? offenses : [`${path} says each count once, keeps technical detail out of view and marks the state with an accent colour`] };
-  },
-});
-
-export const glancedAnswer = (glance: Glance): ProgramJudge => ({
-  name: "glanced-answer",
-  judge: ({ transcript }: AgentRun) => {
-    const text = transcript.answer;
-    if (!glance.facts.every((fact) => fact.test(text))) return { unjudged: "the answer does not give the facts the task asked about" };
-    const offenses = [...technicalShown(text, glance.technical), ...shownMoreThanOnce(text, glance.counted)];
-    return { passed: offenses.length === 0, evidence: offenses.length > 0 ? offenses : ["the answer says each count once and leaves technical detail out"] };
   },
 });

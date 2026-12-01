@@ -8,8 +8,8 @@ import { valueOf } from "../lib/effect";
 
 // A Rule costs on two schedules, so one ceiling cannot hold both: `always` is charged to every session,
 // and a scope condition is charged only where it matches.
-const OPENING = 1_900;
-const WORST = 3_700;
+const OPENING = 1_865;
+const WORST = 3_680;
 const ORCHESTRATOR_CHARACTERS = 4_000;
 
 const { bodies, profiles } = await valueOf(active(REPO));

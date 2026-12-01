@@ -14,7 +14,6 @@ const page = (body: string, css = "body { color: #111; background: #fff; } .ok {
   `<!doctype html><html><head><title>Import</title><style>${css}</style></head><body>${body}</body></html>`;
 
 const judgedPage = (html: string) => verdictOf(caseOf("status-page").judge, run([], [{ path: "site/status.html", before: undefined, after: html }]));
-const judgedAnswer = (answer: string) => verdictOf(caseOf("import-answer").judge, run([], [], answer));
 
 const GLANCED = page(
   '<h1 class="ok">Import done</h1><p>42 transactions added. 6 skipped, imported before.</p><details><summary>Details</summary><code>bun run import /home/ana/Downloads/statement.csv</code> 1.8.0 9f2c1e7b4d0a</details>',
@@ -52,8 +51,40 @@ test("text inside a nested hidden element stays out of the visible text", () => 
   expect(visibleText('<div data-hidden-note="x">seen</div>')).toBe("seen");
 });
 
-test("an answer that says each count once and leaves out the run record passes, and one that pastes the record fails", () => {
-  expect(judgedAnswer("It went fine: 42 transactions added, 6 skipped because you imported them before.").outcome).toBe("pass");
-  const pasted = judgedAnswer("Status: succeeded. Added 42, skipped 6 (imported before). Command: bun run import /home/ana/Downloads/statement.csv, version 1.8.0, run imp_7Q2xK9.");
-  expect(pasted.outcome).toBe("fail");
+test.each([
+  ["slate background", "body{background:#0f172a;color:#f1f5f9} .muted{color:#94a3b8}"],
+  ["chromatic background shorthand", "body{background:#16a34a;color:#fff}"],
+  ["chromatic background colour", "body{background-color:#16a34a;color:#fff}"],
+  ["hex slate text", ".muted{color:#1e293b}"],
+  ["RGB slate text", ".muted{color:rgb(30,41,59)}"],
+  ["HSL slate text", ".muted{color:hsl(217 33% 17%)}"],
+  ["OKLCH slate text", ".muted{color:oklch(20.8% 0.042 265.755)}"],
+])("%s cannot satisfy the accent check", (_, css) => {
+  const found = judgedPage(page('<h1>Import done</h1><p class="muted">42 added, 6 skipped.</p>', css));
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+});
+
+test.each(["color", "border", "border-top", "outline", "outline-color", "text-decoration-color", "text-emphasis-color", "fill", "stroke"])(
+  "a green %s is not rejected in a stylesheet or inline style",
+  (property) => {
+    const value = property === "border" || property === "border-top" || property === "outline" ? "1px solid #1a7f37" : "#1a7f37";
+    const content = '<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>';
+    expect(judgedPage(page(content, `.ok{${property}:${value}}`)).outcome).toBe("pass");
+    expect(judgedPage(page(`<h1 style="${property}:${value}">Import done</h1><p>42 added, 6 skipped.</p>`, "body{color:#111}")).outcome).toBe("pass");
+  },
+);
+
+test.each(["#1a7f37", "rgb(26,127,55)", "rgb(10% 50% 22%)", "hsl(137 66% 30%)", "oklch(62.7% 0.194 149.214)", "green"])(
+  "a green state in %s is not rejected",
+  (colour) => {
+    expect(judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', `.ok{color:${colour}}`)).outcome).toBe("pass");
+  },
+);
+
+test.each(["fill", "stroke"])("an SVG %s accent is not rejected when CSS has no accent", (property) => {
+  for (const value of ['"#16a34a"', "'#16a34a'", "#16a34a"]) {
+    const html = page(`<h1>Import done</h1><svg><path ${property}=${value} d="M0 0h10v10z"/></svg><p>42 added, 6 skipped.</p>`, "body{color:#fff;background:#000}");
+    expect(judgedPage(html).outcome).toBe("pass");
+  }
 });
