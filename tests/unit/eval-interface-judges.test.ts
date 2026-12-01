@@ -75,6 +75,12 @@ test.each([
   expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
 }, PER_BROWSER_PAGE_MS);
 
+test("a table inside the link does not pass the accent check", () => {
+  const found = judgedPage(page('<h1>Import done</h1><p>42 added, 6 skipped.</p><a href="https://example.com/ledger"><table><tr><td>the ledger</td></tr></table></a>', "body { color: #111; background: #fff; }"));
+  expect(found.outcome).toBe("fail");
+  expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
+}, PER_BROWSER_PAGE_MS);
+
 test("an unstyled link under a dark colour-scheme meta does not pass the accent check", () => {
   const found = judgedPage(
     '<!doctype html><html><head><meta name="color-scheme" content="dark"><style>body{color:#eee;background:#111}</style></head><body><h1>Import done</h1><p>42 added, 6 skipped. See <a href="https://example.com/ledger">the ledger</a>.</p></body></html>',
