@@ -96,7 +96,7 @@ A call that lacks the named argument, or passes it as something other than a str
 | Pattern | Matches |
 | --- | --- |
 | `*` | any run of characters within one path segment |
-| `**` | any run of characters, `/` included |
+| `**` | any run of characters, `/` and a newline included |
 | `?` | one character |
 | `{a,b}` | `a` or `b` |
 | `!(a\|b)` | within one segment, anything but `a` or `b` |
