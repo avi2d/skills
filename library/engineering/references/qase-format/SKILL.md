@@ -6,6 +6,8 @@ source: local
 ---
 # Qase format
 
+This page holds how a project that reports to Qase writes its test cases and publishes automated step results.
+
 ## Test cases
 
 Keep test cases only in Qase, with numbered steps that each hold an action and an expected result.
