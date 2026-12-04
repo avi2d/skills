@@ -138,7 +138,7 @@ Each agent choice also names its basis in a few words.
 
 ### `pr-description`
 
-The Rule only sends a session that creates or edits a PR to the `pr-format` reference.
+The Rule sends a session that creates or edits a PR to the `pr-format` reference, and has it edit an open PR to match.
 No case opens a PR, so no judge yet reads whether its description has the blocks `pr-format` names, in order.
 
 ### `qase-results`
