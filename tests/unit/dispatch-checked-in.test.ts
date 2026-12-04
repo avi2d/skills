@@ -68,6 +68,14 @@ describe("the checked-in Rules", () => {
     }
   });
 
+  test.each(["gh", "gh-axi"].flatMap((binary) => ["create", "edit"].map((action) => `${binary} pr ${action}`)))(
+    "`pr-description` is not skipped for a heredoc %s command",
+    (command) => {
+      const heredoc = `${command} --body "$(cat <<'EOF'\n## Why\nA checked change.\nEOF\n)"`;
+      expect(delivered(run(index, [start, promptIn("README.md"), ran(heredoc)]).actions)).toContain("pr-description");
+    },
+  );
+
   test("`qase-results` reaches a repository holding a Qase publisher or a step report writer, and not one without either", () => {
     for (const marker of ["tests/e2e/herdr-app/qase.ts", "src/step-report.ts"]) {
       expect(injected(run(index, [start, promptIn("README.md", marker)]).actions), marker).toContain("qase-results");

@@ -7,6 +7,7 @@ source: local
 # PR format
 
 Write these Markdown level-two headings exactly, in this order, in every PR description.
+Before reporting an open PR, use `gh pr edit` to make its description match these blocks.
 
 ## Why
 

@@ -22,6 +22,15 @@ describe("compileGlob", () => {
     expect(matchesGlob("**/*.ts", "a.ts")).toBe(true);
   });
 
+  test.each([
+    ["**git commit**", "git commit -m 'Subject\n\nBody'"],
+    ["**git stash**", "printf 'Ready\\n'\ngit stash push"],
+    ["**/b", "a\n/b"],
+    ["**/*.ts", "a\n/b.ts"],
+  ])("a double star in %s does not stop at a newline", (glob, candidate) => {
+    expect(matchesGlob(glob, candidate)).toBe(true);
+  });
+
   test("a double star before a name still needs the separator between them", () => {
     expect(matchesGlob("**/b", "a/b")).toBe(true);
     expect(matchesGlob("**/b", "ab")).toBe(false);

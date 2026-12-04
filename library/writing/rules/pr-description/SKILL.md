@@ -12,4 +12,4 @@ trigger:
   matches: "**gh{,-axi} pr {create,edit}**"
 ---
 
-Pull `pr-format`. `gh pr edit` an open PR to match before reporting it.
+Pull `pr-format`.
