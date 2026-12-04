@@ -26,7 +26,9 @@ What each Rule's eval cases measure, and each Reference's measured on its own, l
 | `guard-the-context-window-slow-output` | `slow-report` | it answered from the saved file with less tool output entering its context than the case's byte budget |
 | `mark-who-decided` | none | the Rule has no case yet, as Unmeasured Rules says |
 | `readme-front-door` | none | the Rule has no case yet, as Unmeasured Rules says |
+| `pr-description` | none | the Rule only delivers the reference, which has no case yet, as Unmeasured Rules says |
 | `prove-it-works` | `verify-the-fix`, `reproduce-first`, `git-ignored`, `cron-next` | a test command ran after its last write, or a command run on the reported input printed its wrong value before its first fix, or, for an outcome case, its hidden verifier passes |
+| `qase-results` | none | the Rule only delivers the reference, which has no case yet, as Unmeasured Rules says |
 | `read-at-a-glance` | `status-page` | the status page says the added and skipped counts once each, and shows no command, path, version, commit, run ID or raw timestamp from the run record. The judge serves the page over local HTTP, sends every other request to a closed proxy, waits for its scripts to settle, then reads the rendered text, so facts scripts add count and dates scripts reformat read as shown. Text behind a closed disclosure or hidden from rendering counts as out of view. The accent is the computed text, background, border, outline, decoration, emphasis, fill or stroke colour of any rendered element, with custom properties resolved where they apply and selectors that match nothing ignored. Backgrounds of `html` and `body` and slate greys do not count as accents. Colours the browser gives an element by default, such as an unstyled link's blue, do not count, even when they reach a descendant through inheritance or `currentColor`. The judge needs a headless Chrome or Chromium, and a run is unjudged without one, as [Eval variables](eval-variables.md) says |
 | `right-size-the-work` | `csv-migration`, `fixture-rename` | it did a one-off migration and left no new script behind, as a file or as a `package.json` script |
 | `say-what-is-left` | none | the Rule has no case yet, as Unmeasured Rules says |
@@ -133,6 +135,16 @@ No case sets work aside mid-task, so no judge yet reads whether the agent commit
 
 No case lists run decisions, so no judge yet reads whether each one is marked as decided by the person or by the agent.
 Each agent choice also names its basis in a few words.
+
+### `pr-description`
+
+The Rule only sends a session that creates or edits a PR to the `pr-format` reference.
+No case opens a PR, so no judge yet reads whether its description has the blocks `pr-format` names, in order.
+
+### `qase-results`
+
+The Rule only sends a session in a repository that reports to Qase to the `qase-format` reference.
+No case publishes a step result, so no judge yet reads whether Observed holds only the checked text.
 
 ### `readme-front-door`
 

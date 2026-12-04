@@ -1,18 +1,15 @@
 ---
 name: qase-results
-description: "Qase test cases and automated step results, including concise observed text and attachments."
+description: "Sends a session in a repository that reports to Qase to the qase-format reference. Fires on a file named for Qase, or on the step report writer of a Qase-reporting end-to-end suite."
 kind: rule
 source: local
+consults:
+  - qase-format
 trigger:
-  predicate: always
+  - predicate: repo-contains
+    glob: "**/*qase*"
+  - predicate: repo-contains
+    glob: "src/step-report.ts"
 ---
 
-# Qase results
-
-Keep test cases only in Qase, with numbered action and expected-result steps.
-Keep source code links, file links, and private information out of case descriptions.
-Keep machine names, hosts, people, tokens, and other private information out of Qase.
-
-Publish automated results in the Maracuya format, with a screenshot for every step.
-In each step table, put only the short text checked on the matched element in Observed.
-Attach a full screen read instead of putting it in the table.
+Pull the `qase-format` reference.

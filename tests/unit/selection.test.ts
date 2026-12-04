@@ -110,8 +110,8 @@ describe("profile selection", () => {
 
   test("every configured profile resolves to the Rules it declared before", () => {
     const resolved = new Map(selection.profiles.map((profile) => [profile.name, profile.rules]));
-    expect(resolved.get("default")).toEqual(["comment-discipline", "fix-what-you-see", "prove-it-works", "typescript-best-practices", "agents-md-router", "readme-front-door", "credential-files", "git-hygiene-stash", "say-what-is-left", "mark-who-decided", "assume-low-context", "read-at-a-glance", "draw-a-diagram"]);
-    expect(resolved.get("muse-spark")).toEqual(["comment-discipline", "fix-what-you-see", "guard-the-context-window-slow-output", "prove-it-works", "typescript-best-practices", "agents-md-router", "readme-front-door", "credential-files", "git-hygiene-stash", "say-what-is-left", "mark-who-decided", "assume-low-context", "read-at-a-glance", "draw-a-diagram", "writing-for-people"]);
+    expect(resolved.get("default")).toEqual(["comment-discipline", "fix-what-you-see", "prove-it-works", "typescript-best-practices", "agents-md-router", "readme-front-door", "credential-files", "git-hygiene-stash", "say-what-is-left", "mark-who-decided", "assume-low-context", "read-at-a-glance", "draw-a-diagram", "qase-results", "pr-description"]);
+    expect(resolved.get("muse-spark")).toEqual(["comment-discipline", "fix-what-you-see", "guard-the-context-window-slow-output", "prove-it-works", "typescript-best-practices", "agents-md-router", "readme-front-door", "credential-files", "git-hygiene-stash", "say-what-is-left", "mark-who-decided", "assume-low-context", "read-at-a-glance", "draw-a-diagram", "qase-results", "pr-description", "writing-for-people"]);
     expect(resolved.get("gpt-6")).toEqual([
       "comment-discipline",
       "fix-what-you-see",
@@ -129,6 +129,8 @@ describe("profile selection", () => {
       "assume-low-context",
       "read-at-a-glance",
       "draw-a-diagram",
+      "qase-results",
+      "pr-description",
     ]);
     expect(resolved.get("claude-opus-5-5")).toEqual([
       "comment-discipline",
@@ -145,6 +147,8 @@ describe("profile selection", () => {
       "assume-low-context",
       "read-at-a-glance",
       "draw-a-diagram",
+      "qase-results",
+      "pr-description",
     ]);
     expect(resolved.get("claude-fable-5-2")).toEqual([
       "comment-discipline",
@@ -162,6 +166,8 @@ describe("profile selection", () => {
       "assume-low-context",
       "read-at-a-glance",
       "draw-a-diagram",
+      "qase-results",
+      "pr-description",
     ]);
     expect(resolved.get("claude-haiku-5-5")).toEqual([
       "comment-discipline",
@@ -178,6 +184,8 @@ describe("profile selection", () => {
       "assume-low-context",
       "read-at-a-glance",
       "draw-a-diagram",
+      "qase-results",
+      "pr-description",
     ]);
     expect(resolved.get("ollama-qwen")).toEqual([
       "guard-the-context-window-slow-output",
@@ -191,6 +199,8 @@ describe("profile selection", () => {
       "assume-low-context",
       "read-at-a-glance",
       "draw-a-diagram",
+      "qase-results",
+      "pr-description",
     ]);
     expect(selection.profiles.find((profile) => profile.name === "gpt-6")?.models).toEqual([
       "openai-codex/gpt-6-luna",

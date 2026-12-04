@@ -59,6 +59,22 @@ describe("the checked-in Rules", () => {
     }
   });
 
+  test("`pr-description` is delivered when gh or gh-axi creates or edits a PR, and not when either only views one", () => {
+    for (const command of ['gh pr create --title "Add" --body "..."', 'gh pr edit 1 --body "..."', 'gh-axi pr create --title "Add" --body "..."', 'gh-axi pr edit 1 --body "..."']) {
+      expect(delivered(run(index, [start, promptIn("README.md"), ran(command)]).actions), command).toContain("pr-description");
+    }
+    for (const command of ["gh pr view 1", "gh-axi pr checks 1", "git push"]) {
+      expect(injected(run(index, [start, promptIn("README.md"), ran(command)]).actions), command).not.toContain("pr-description");
+    }
+  });
+
+  test("`qase-results` reaches a repository holding a Qase publisher or a step report writer, and not one without either", () => {
+    for (const marker of ["tests/e2e/herdr-app/qase.ts", "src/step-report.ts"]) {
+      expect(injected(run(index, [start, promptIn("README.md", marker)]).actions), marker).toContain("qase-results");
+    }
+    expect(injected(run(index, [start, promptIn("README.md", "src/a.ts", "library/engineering/rules/qase-results/SKILL.md")]).actions)).not.toContain("qase-results");
+  });
+
   test("`agent-docs` is cut from the default selection, and a project switching it on reaches a SKILL.md wherever it sits, never an AGENTS.md or CLAUDE.md", () => {
     for (const path of SKILL_DOCS) expect(delivered(run(index, [start, wrote(path)]).actions), path).toEqual([]);
     const on = projectOf({ on: ["agent-docs", "writing-for-people"] });
