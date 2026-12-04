@@ -1,9 +1,9 @@
 default_models = ["opus"]
 
 [profiles.default]
-rules = ["comment-discipline", "fix-what-you-see", "prove-it-works", "typescript-best-practices", "agents-md-router", "readme-front-door", "credential-files", "git-hygiene-stash", "say-what-is-left", "mark-who-decided", "assume-low-context", "read-at-a-glance", "draw-a-diagram"]
+rules = ["comment-discipline", "fix-what-you-see", "prove-it-works", "typescript-best-practices", "agents-md-router", "readme-front-door", "credential-files", "git-hygiene-stash", "say-what-is-left", "mark-who-decided", "assume-low-context", "read-at-a-glance", "draw-a-diagram", "qase-results", "pr-description"]
 skills = ["build-and-review-motion", "develop-a-website", "generate-assets", "grilling", "refine-design", "stress-test-content", "teach"]
-references = ["diagram-selection", "effect-patterns", "interface-copy", "mobile-web", "motion", "motion-vocabulary", "plain-sentences", "plain-words", "punctuation", "russian-prose", "technical-writing", "typography", "ui-principles", "unslop", "visitor-job", "writing-for-agents"]
+references = ["diagram-selection", "effect-patterns", "interface-copy", "mobile-web", "motion", "motion-vocabulary", "plain-sentences", "plain-words", "pr-format", "punctuation", "qase-format", "russian-prose", "technical-writing", "typography", "ui-principles", "unslop", "visitor-job", "writing-for-agents"]
 
 [profiles.muse-spark]
 models = ["opencode-go/muse-spark-1.3-contributor"]

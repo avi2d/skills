@@ -39,6 +39,6 @@ function source(glob: string, whole: string): string {
   return out;
 }
 
-export const compileGlob = (glob: string): RegExp => new RegExp(`^${source(glob, glob)}$`);
+export const compileGlob = (glob: string): RegExp => new RegExp(`^${source(glob, glob)}$`, "s");
 
 export const matchesGlob = (glob: string, path: string): boolean => compileGlob(glob).test(path);
