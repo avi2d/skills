@@ -100,7 +100,7 @@
   "tests/lib/harness-settings.ts": 3,
   "tests/unit/budget.test.ts": 3,
   "tests/unit/credential-reads.test.ts": 1,
-  "tests/unit/dispatch-checked-in.test.ts": 5,
+  "tests/unit/dispatch-checked-in.test.ts": 6,
   "tests/unit/gate.test.ts": 1,
   "tests/unit/generator.test.ts": 3,
   "tests/unit/herdr-model-label.test.ts": 34,
