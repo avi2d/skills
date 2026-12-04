@@ -12,4 +12,4 @@ trigger:
     glob: "src/step-report.ts"
 ---
 
-Pull the `qase-format` reference.
+Pull `qase-format`.

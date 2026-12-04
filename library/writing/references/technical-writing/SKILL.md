@@ -23,7 +23,8 @@ This reference holds the shape of a doc file, and the table below sends every ki
 | Text | References |
 | --- | --- |
 | A README or a page under `docs/` | this one, `plain-sentences`, `plain-words`, `punctuation` and `unslop` |
-| A PR description, a commit message or a report | `plain-sentences`, `plain-words`, `punctuation` and `unslop` |
+| A PR description | `pr-format`, `plain-sentences`, `plain-words`, `punctuation` and `unslop` |
+| A commit message or a report | `plain-sentences`, `plain-words`, `punctuation` and `unslop` |
 | English UI strings | the product's own copy guidelines and `interface-copy` |
 | Russian text of any kind above | `russian-prose`, beside the References that kind takes |
 | An `AGENTS.md`, a `CLAUDE.md` or a `SKILL.md` | `writing-for-agents` |

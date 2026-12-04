@@ -12,5 +12,4 @@ trigger:
   matches: "**gh{,-axi} pr {create,edit}**"
 ---
 
-Pull the `pr-format` reference.
-If the PR already exists, edit its body with `gh pr edit` so it has the blocks before reporting it.
+Pull `pr-format`. `gh pr edit` an open PR to match before reporting it.
