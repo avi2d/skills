@@ -47,7 +47,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 821 |  |
 | reference: `punctuation` | 2443 |  |
-| reference: `qase-format` | 1368 |  |
+| reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7367 |  |
 | reference: `typography` | 4942 |  |
@@ -98,7 +98,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 821 |  |
 | reference: `punctuation` | 2443 |  |
-| reference: `qase-format` | 1368 |  |
+| reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7367 |  |
 | reference: `typography` | 4942 |  |
@@ -150,7 +150,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 821 |  |
 | reference: `punctuation` | 2443 |  |
-| reference: `qase-format` | 1368 |  |
+| reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7367 |  |
 | reference: `typography` | 4942 |  |
@@ -200,7 +200,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 821 |  |
 | reference: `punctuation` | 2443 |  |
-| reference: `qase-format` | 1368 |  |
+| reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7367 |  |
 | reference: `typography` | 4942 |  |
@@ -249,7 +249,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 821 |  |
 | reference: `punctuation` | 2443 |  |
-| reference: `qase-format` | 1368 |  |
+| reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7367 |  |
 | reference: `typography` | 4942 |  |
@@ -300,7 +300,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 821 |  |
 | reference: `punctuation` | 2443 |  |
-| reference: `qase-format` | 1368 |  |
+| reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7367 |  |
 | reference: `typography` | 4942 |  |
@@ -350,7 +350,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 821 |  |
 | reference: `punctuation` | 2443 |  |
-| reference: `qase-format` | 1368 |  |
+| reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7367 |  |
 | reference: `typography` | 4942 |  |
@@ -397,7 +397,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 821 |  |
 | reference: `punctuation` | 2443 |  |
-| reference: `qase-format` | 1368 |  |
+| reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7367 |  |
 | reference: `typography` | 4942 |  |
