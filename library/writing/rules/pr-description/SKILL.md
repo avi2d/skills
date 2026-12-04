@@ -13,3 +13,4 @@ trigger:
 ---
 
 Pull the `pr-format` reference.
+If the PR already exists, edit its body with `gh pr edit` so it has the blocks before reporting it.
