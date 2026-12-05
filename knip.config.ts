@@ -12,6 +12,7 @@ export default defineConfig({
     "src/dispatcher/pi-dispatcher.ts",
     "tests/fixtures/eval/scripted-agent.ts",
     "tests/fixtures/herdr-pi-session.ts",
+    "tests/fixtures/pr-format-agent.ts",
     "tests/fixtures/slow-mcp-server.ts",
   ],
 });
