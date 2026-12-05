@@ -87,6 +87,7 @@ trigger:
 ```
 
 The tool name is compared without regard to case, so `bash` also matches Claude Code's `Bash`.
+In pi, a call a codemode script makes, such as `tools.bash` inside a `codemode` call, matches the same way as a direct call.
 A call that lacks the named argument, or passes it as something other than a string, is logged as `broken` for that Rule rather than looking like a Rule that is not applying.
 
 ## Glob syntax
