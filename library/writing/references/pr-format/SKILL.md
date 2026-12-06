@@ -9,7 +9,7 @@ source: local
 Write each of these author headings exactly once, as a Markdown level-two heading, in this order.
 When no-mistakes publishes the PR, its one closed Validation record follows the author headings.
 The publisher owns the record, including its markers, attestation, step results, and evidence.
-When editing the author text, preserve the record unchanged.
+Before reporting an open PR, use `gh pr edit` to make its author headings match these blocks, keeping the Validation record unchanged.
 Do not write or repair the record by hand.
 
 ## Why

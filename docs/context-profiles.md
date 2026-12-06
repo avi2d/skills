@@ -45,7 +45,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
-| reference: `pr-format` | 911 |  |
+| reference: `pr-format` | 1250 |  |
 | reference: `punctuation` | 2443 |  |
 | reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
@@ -96,7 +96,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
-| reference: `pr-format` | 911 |  |
+| reference: `pr-format` | 1250 |  |
 | reference: `punctuation` | 2443 |  |
 | reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
@@ -148,7 +148,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
-| reference: `pr-format` | 911 |  |
+| reference: `pr-format` | 1250 |  |
 | reference: `punctuation` | 2443 |  |
 | reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
@@ -198,7 +198,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
-| reference: `pr-format` | 911 |  |
+| reference: `pr-format` | 1250 |  |
 | reference: `punctuation` | 2443 |  |
 | reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
@@ -247,7 +247,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
-| reference: `pr-format` | 911 |  |
+| reference: `pr-format` | 1250 |  |
 | reference: `punctuation` | 2443 |  |
 | reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
@@ -298,7 +298,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
-| reference: `pr-format` | 911 |  |
+| reference: `pr-format` | 1250 |  |
 | reference: `punctuation` | 2443 |  |
 | reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
@@ -348,7 +348,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
-| reference: `pr-format` | 911 |  |
+| reference: `pr-format` | 1250 |  |
 | reference: `punctuation` | 2443 |  |
 | reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
@@ -395,7 +395,7 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
-| reference: `pr-format` | 911 |  |
+| reference: `pr-format` | 1250 |  |
 | reference: `punctuation` | 2443 |  |
 | reference: `qase-format` | 1480 |  |
 | reference: `russian-prose` | 1858 |  |
