@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import oxlintConfig from "../../oxlint.config";
 import { DEFAULT_GENERATED_ROOT, generatedRoot } from "../../src/generate/bundle";
 import { DISPATCHERS } from "../../src/generate/generate";
+import { TERMINAL_HANDOFF } from "../lib/effect-scope";
 
 test("a generated root override names a test process's own tree or falls back to generated/", () => {
   expect(DEFAULT_GENERATED_ROOT).toBe("generated");
@@ -22,7 +23,7 @@ const decodeOxlint = Schema.decodeUnknownSync(
   }),
 );
 
-test("the oxlint Effect scope leaves out exactly the files a Dispatcher bundles", () => {
+test("the oxlint Effect scope leaves out exactly the files a Dispatcher bundles and the terminal handoff", () => {
   const oxlint = decodeOxlint(oxlintConfig);
   const scoped = oxlint.overrides.find((override) => override.rules?.["effect-channel/no-throw"] !== undefined);
   if (!scoped) expect.unreachable("oxlint.config.ts holds no Effect override");
@@ -30,5 +31,5 @@ test("the oxlint Effect scope leaves out exactly the files a Dispatcher bundles"
   expect(
     scoped.excludeFiles?.filter((glob) => glob.startsWith("src/")).toSorted(),
     "the oxlint Effect scope and src/generate/bundle.ts disagree, so a bundled file is held to Effect or a scoped one escapes it",
-  ).toEqual(bundled);
+  ).toEqual([...bundled, TERMINAL_HANDOFF].toSorted());
 });

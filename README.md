@@ -17,6 +17,7 @@ Use it to keep one set of agent instructions for every harness you run, and to h
 [Verify a skills installation](docs/verify-installation.md) checks what reached your home.
 [Collect Skills installation reports](docs/collect-installation-reports.md) checks what reached several accounts.
 [Watch Skills installation alerts](docs/watch-installation-alerts.md) shows when a finding starts and what clears it.
+[Check what a Skills session loaded](docs/check-session-loads.md) compares what each launch read.
 
 ## Switch a Body on or off
 

@@ -25,9 +25,11 @@ import {
   type Reply,
   type Writes,
 } from "./hook-harness";
-import { readIndex } from "./read-index";
+import { loadedHook } from "./load-hook";
 import { scrub, scrubbedLine, stringsIn, withStrings } from "./redact";
 import { field, textsOf, type Entry } from "./transcript";
+
+const EXECUTING_BUILD = "skills:unbuilt-dispatcher";
 
 const INDEX_PATH = fileURLToPath(new URL("./dispatch.json", import.meta.url));
 
@@ -208,7 +210,7 @@ if (import.meta.main) {
     await answer(payload, async () =>
       carrier
         ? carry(payload, slot)
-        : (refusedRead(name, payload) ?? refusedCommit(name, payload) ?? refusedTests(name, payload) ?? handle(CLAUDE, readIndex(INDEX_PATH, "claude-code"), name, payload)),
+        : (refusedRead(name, payload) ?? refusedCommit(name, payload) ?? refusedTests(name, payload) ?? handle(CLAUDE, loadedHook(INDEX_PATH, "claude-code", name, payload, EXECUTING_BUILD), name, payload)),
     );
     if (name === "UserPromptSubmit" && !carrier) release(payload);
   }

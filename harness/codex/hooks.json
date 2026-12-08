@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.codex/skills-dispatch/index.ts\" SessionStart",
+            "command": "exec bun \"$HOME/.codex/skills-dispatch/index.ts\" SessionStart",
             "timeout": 30
           }
         ]
@@ -48,7 +48,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.codex/skills-dispatch/index.ts\" UserPromptSubmit",
+            "command": "exec bun \"$HOME/.codex/skills-dispatch/index.ts\" UserPromptSubmit",
             "timeout": 30,
             "additionalContextLimit": 0
           }
@@ -61,7 +61,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.codex/skills-dispatch/index.ts\" PreToolUse",
+            "command": "exec bun \"$HOME/.codex/skills-dispatch/index.ts\" PreToolUse",
             "timeout": 30
           }
         ]
@@ -73,7 +73,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.codex/skills-dispatch/index.ts\" PostToolUse",
+            "command": "exec bun \"$HOME/.codex/skills-dispatch/index.ts\" PostToolUse",
             "timeout": 10
           }
         ]
@@ -85,7 +85,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.codex/skills-dispatch/index.ts\" PreCompact",
+            "command": "exec bun \"$HOME/.codex/skills-dispatch/index.ts\" PreCompact",
             "timeout": 30
           }
         ]
@@ -96,7 +96,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.codex/skills-dispatch/index.ts\" Stop",
+            "command": "exec bun \"$HOME/.codex/skills-dispatch/index.ts\" Stop",
             "timeout": 150
           }
         ]
@@ -108,7 +108,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.codex/skills-dispatch/index.ts\" SessionEnd",
+            "command": "exec bun \"$HOME/.codex/skills-dispatch/index.ts\" SessionEnd",
             "timeout": 3
           }
         ]

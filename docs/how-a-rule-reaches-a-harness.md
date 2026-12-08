@@ -74,6 +74,7 @@ A `forbid` spends no context, so it stands unless a project switches the Rule of
 Reading a hook's reply back from a harness's transcript is translation the two hook adapters share, so it is `src/dispatcher/transcript.ts`, bundled into both.
 The rest the two hook adapters share is `src/dispatcher/hook-harness.ts`, also bundled into both, so an adapter hands it a `HookAdapter` holding only what its harness does differently.
 The index check all three adapters share is `src/dispatcher/read-index.ts`.
+What a launch tracked by `skills session run` read is recorded by `src/dispatcher/load-receipt.ts`, as [Check what a Skills session loaded](check-session-loads.md) describes.
 Which shell command goes to the job queue is decided in `src/dispatcher/job-queue.ts`, which reads a command's words through `harness/common/shell-words.ts`, and each adapter hands it the command and applies what it returns, as [Heavy commands go to the job queue](#heavy-commands-go-to-the-job-queue) describes.
 Whether a shell command may start its tests locally is decided in `harness/local-tests/local-tests.ts`, which every bundle carries into all three Dispatchers.
 Whether a call reads a credential file is decided in `src/dispatcher/credential-reads.ts`, and each adapter refuses the call it names, as [A credential file is not read](#a-credential-file-is-not-read) describes.

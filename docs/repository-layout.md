@@ -17,7 +17,7 @@ The repository layout is every top-level path and what it holds.
 | `src/eval/` | what `bun run eval` runs to measure a Rule |
 | `src/context/` | what `bun run context-index` and `bun run context-report` run to read the opening context of stored sessions |
 | `src/docs/`, `src/report/` | what `bun run docs` and `bun run dispatch-report` run |
-| `src/monitor/` | the standalone CLI for verification and report collection |
+| `src/monitor/` | the standalone CLI for verification, report collection and session load receipts |
 | `src/platform/` | the Effect layer, file access, frontmatter field readers and failures the rest of `src/` shares |
 | `tests/` | the suite, run with `bunx checks-test --changed` |
 | `evals/` | the ablation that measures what a Rule or a Reference changes |

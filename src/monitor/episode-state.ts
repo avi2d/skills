@@ -7,13 +7,13 @@ import { sqlite } from "./state-db";
 
 const readPending = fromStored(Pending);
 
-export const updateEpisodes = Effect.fnUntraced(function* (db: Database, signals: readonly Signal[], now: number) {
+export const updateEpisodes = Effect.fnUntraced(function* (db: Database, signals: readonly Signal[], now: number, keepMissing?: Parameters<typeof evaluateEpisodes>[4]) {
   const active = yield* activeEpisodes(db);
   const pending = yield* sqlite(() => {
     db.run("CREATE TABLE IF NOT EXISTS alert_pending (body TEXT NOT NULL)");
     return db.query<{ body: string }, []>("SELECT body FROM alert_pending").all();
   });
-  const evaluated = evaluateEpisodes(active, yield* Effect.forEach(pending, ({ body }) => readPending(body)), signals, now);
+  const evaluated = evaluateEpisodes(active, yield* Effect.forEach(pending, ({ body }) => readPending(body)), signals, now, keepMissing);
   yield* appendTransitions(db, evaluated.transitions, new Date(now).toISOString());
   yield* sqlite(() => {
     db.run("DELETE FROM alert_pending");

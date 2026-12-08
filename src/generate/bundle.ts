@@ -1,4 +1,6 @@
+import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { Config, Effect, Option, type FileSystem } from "effect";
+import { Digest } from "effect/crypto";
 import { FileFailure, UnloadableBundle } from "../platform/failures";
 import { attempt, unlessAbsent } from "../platform/files";
 import { scannerFiles } from "./secret-scanner";
@@ -50,6 +52,8 @@ const CORE_FILES = {
   "src/dispatcher/gate.ts": "gate.ts",
   "src/dispatcher/gate-config.ts": "gate-config.ts",
   "src/dispatcher/read-index.ts": "read-index.ts",
+  "src/dispatcher/load-receipt.ts": "load-receipt.ts",
+  "src/dispatcher/process-stamp.ts": "process-stamp.ts",
   "src/dispatcher/job-queue.ts": "job-queue.ts",
   "src/dispatcher/rerun.ts": "rerun.ts",
   "src/dispatcher/rerun-mutation.ts": "rerun-mutation.ts",
@@ -66,6 +70,7 @@ const HOOK_FILES = {
   "src/dispatcher/hook-bash.ts": "hook-bash.ts",
   ...CORE_FILES,
   "src/dispatcher/hook-harness.ts": "hook-harness.ts",
+  "src/dispatcher/load-hook.ts": "load-hook.ts",
   "src/dispatcher/transcript.ts": "transcript.ts",
 };
 
@@ -170,6 +175,28 @@ function unsuppliedPackage(spec: Bundle, root: string, from: string, text: strin
   );
 }
 
+const placeholder = '"skills:unbuilt-dispatcher"';
+
+export const embeddedBuildOf = (bytes: Uint8Array): string | undefined =>
+  /^const EXECUTING_BUILD = "([0-9a-f]{64})";$/m.exec(new TextDecoder().decode(bytes))?.[1];
+
+const embedBuild = Effect.fnUntraced(function* (files: Map<string, Uint8Array>, root: string) {
+  const entry = `${root}/${ENTRY}`;
+  const bytes = files.get(entry);
+  if (bytes === undefined) return;
+  const source = new TextDecoder().decode(bytes);
+  if (!source.includes(placeholder)) return;
+  const crypto = yield* Digest.Digest;
+  const members = yield* Effect.forEach([...files].toSorted(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), ([path, content]) =>
+    crypto.digestHex(Digest.sha256, content).pipe(
+      Effect.map((hash) => [path.slice(root.length + 1), hash]),
+    ),
+  );
+  const encoder = new TextEncoder();
+  const buildId = yield* crypto.digestHex(Digest.sha256, encoder.encode(JSON.stringify(members)));
+  files.set(entry, encoder.encode(source.replace(placeholder, JSON.stringify(buildId))));
+});
+
 export const bundle = Effect.fnUntraced(function* (
   spec: Bundle,
   repo: string,
@@ -189,5 +216,6 @@ export const bundle = Effect.fnUntraced(function* (
   const out = new Map<string, Uint8Array>();
   for (const { name, bytes } of sources.values()) out.set(`${root}/${name}`, bytes);
   if (spec.scansOutput) for (const [name, bytes] of yield* scannerFiles()) out.set(`${root}/${name}`, bytes);
+  yield* embedBuild(out, root).pipe(Effect.provide(BunCrypto.layerDigest));
   return out;
 });

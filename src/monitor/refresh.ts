@@ -11,6 +11,7 @@ import { manifestId, type Manifest } from "./manifest";
 import { trustedManifest } from "./manifest-cache";
 import { publishReference } from "./trusted-reference";
 import { fetchReport } from "./report-route";
+import { launchAlerts } from "./session-signals";
 import { begin, privateState } from "./state-db";
 import { relation, resolveTarget, sourceKey } from "./target";
 
@@ -63,12 +64,11 @@ const currentTarget = Effect.fnUntraced(function* (db: Database, fleet: Fleet, c
 });
 
 const accountRow = Effect.fnUntraced(function* (
-  db: Database, cache: string, state: string, manifests: ReadonlyMap<string, Manifest | null>, at: string,
+  db: Database, cache: string, manifests: ReadonlyMap<string, Manifest | null>, at: string,
   target: { current: typeof Target.Type | null; lastResolved: typeof Target.Type | null; failedAt: string | null },
   entry: Fleet["accounts"][number],
 ) {
   if ("excluded" in entry) {
-    yield* publishReference(state, { version: "skills.reference.v1", scope: entry.scope, revision: null, manifest: null });
     return { kind: "not_monitored", scope: entry.scope } satisfies Row;
   }
   const pin = entry.pin === undefined ? null : { revision: entry.pin, resolvedAt: at };
@@ -78,16 +78,17 @@ const accountRow = Effect.fnUntraced(function* (
   const id = manifest === null ? null : yield* manifestId(manifest);
   const known = pin ?? target.lastResolved;
   const knownManifest = known === null ? null : manifests.get(known.revision) ?? null;
-  yield* publishReference(state, {
-    version: "skills.reference.v1", scope: entry.scope, revision: known?.revision ?? null, manifest: knownManifest,
-  });
   const observed = yield* collect(db, entry, at);
   const comparison = yield* compare(cache, observed.last, revision, id);
   const lastComparison = known?.revision === revision ? comparison
     : yield* compare(cache, observed.last, known?.revision ?? null, knownManifest === null ? null : yield* manifestId(knownManifest));
   return {
     kind: "enrolled", scope: entry.scope, enrollmentSince: observed.since, last: observed.last, collection: observed.collection,
-    desired: { policy: pin === null ? "ref" : "pin", current, lastResolved: known, failedAt: pin === null ? target.failedAt : null, manifestId: id },
+    desired: {
+      policy: pin === null ? "ref" : "pin", current, lastResolved: known,
+      failedAt: pin === null ? target.failedAt : null, manifestId: id,
+      ...(manifest?.dispatchers === undefined ? {} : { dispatchers: manifest.dispatchers }),
+    },
     comparison, lastComparison, ...(entry.routeGroup === undefined ? {} : { routeGroup: entry.routeGroup }),
   } satisfies Row;
 });
@@ -109,8 +110,22 @@ export const refreshCommand = Effect.scoped(Effect.gen(function* () {
   const manifests = new Map(yield* Effect.forEach(revisions, (revision) => trustedManifest(fleet, cache, state, revision).pipe(
     Effect.map((manifest) => [revision, manifest] as const),
   )));
-  const accounts = yield* Effect.forEach(fleet.accounts, (entry) => accountRow(db, cache, state, manifests, at, target, entry), { concurrency: 4 });
+  const accounts = yield* Effect.forEach(fleet.accounts, (entry) => accountRow(db, cache, manifests, at, target, entry), { concurrency: 4 });
   const now = Date.now();
-  yield* updateEpisodes(db, fleetSignals(accounts, now, fleet.maintenanceUntil === undefined || now >= Date.parse(fleet.maintenanceUntil)), now);
+  const canOpen = fleet.maintenanceUntil === undefined || now >= Date.parse(fleet.maintenanceUntil);
+  const { signals, keepMissing } = launchAlerts(accounts, now, canOpen);
+  yield* updateEpisodes(db, [...fleetSignals(accounts, now, canOpen), ...signals], now, keepMissing);
   yield* commitCycle(db, { committedAt: iso(now), accounts });
+  yield* Effect.forEach(accounts, (row) => {
+    const revision = row.kind === "enrolled" ? row.desired.lastResolved?.revision ?? null : null;
+    const last = row.kind === "enrolled" ? row.last : null;
+    const manifest = revision === null ? null : manifests.get(revision) ?? null;
+    const settled = (last?.report.sessions ?? [])
+      .filter(({ exitedAt, retiredAt }) => exitedAt !== null || retiredAt !== null)
+      .map(({ launchId, exitedAt, retiredAt }) => ({ launchId, exitedAt, retiredAt }));
+    const envelope = { scope: row.scope, revision, manifest };
+    return publishReference(state, settled.length === 0 && manifest?.version !== "skills.manifest.v2"
+      ? { version: "skills.reference.v1", ...envelope }
+      : { version: "skills.reference.v2", ...envelope, settled });
+  });
 }));

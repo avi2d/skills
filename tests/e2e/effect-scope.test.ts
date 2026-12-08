@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
 import { DISPATCHERS } from "../../src/generate/generate";
+import { TERMINAL_HANDOFF } from "../lib/effect-scope";
 import { inLintScratch } from "./lib/lint-scratch";
 
 const repo = new URL("../../", import.meta.url).pathname;
@@ -138,7 +139,7 @@ test("an Effect scope diagnostic fails a src/ file no Dispatcher bundles, and no
   expect(
     held.exclude?.filter((glob) => glob.startsWith("src/")).toSorted(),
     "the language-service scope and src/generate/bundle.ts disagree, so a bundled file is held to Effect or a scoped one escapes it",
-  ).toEqual(bundled.toSorted());
+  ).toEqual([...bundled, TERMINAL_HANDOFF].toSorted());
 
   inScratch((dir) => {
     const reported = byFile(

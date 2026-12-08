@@ -25,7 +25,7 @@ const INDEX: Index = {
 
 const read = (value: unknown): Index => {
   writeFileSync(PATH, JSON.stringify(value));
-  return readIndex(PATH, "claude-code");
+  return readIndex(PATH, "claude-code").index;
 };
 
 const refusal = (value: unknown): string => {

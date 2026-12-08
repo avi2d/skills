@@ -59,6 +59,7 @@ Read the `checkout` and `installed` results separately.
 A result of `current` means the check matched, `stale` means it found a difference, and `unknown` means it could not compare.
 A dirty checkout does not prove an update failed.
 The verifier does not count commits or tell you what a running harness loaded.
+[Check what a Skills session loaded](check-session-loads.md) compares what each launch read.
 
 Match the link, Hub, and merged settings arrays by position in the manifest.
 It checks the managed Hub links and files without counting unrelated entries as drift.

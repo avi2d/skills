@@ -8,12 +8,17 @@ import { realPath, textAt } from "./read-files";
 import { Identity, scopeKey } from "./report-data";
 import { remoteRead } from "./report-route";
 import { replaceRecord } from "./replace-record";
+import { MAX_LAUNCHES, Settlement } from "./session-data";
 
 const limit = 8 * 1024 * 1024;
-const Reference = Schema.Struct({
-  version: Schema.Literal("skills.reference.v1"), scope: Identity,
-  revision: Schema.NullOr(Commit), manifest: Schema.NullOr(Manifest),
-}).check(Schema.makeFilter(({ revision, manifest }) => manifest === null || manifest.commit === revision));
+const envelope = { scope: Identity, revision: Schema.NullOr(Commit), manifest: Schema.NullOr(Manifest) };
+const Reference = Schema.Union([
+  Schema.Struct({ version: Schema.Literal("skills.reference.v1"), ...envelope, settled: Schema.optionalKey(Schema.Never) }),
+  Schema.Struct({
+    version: Schema.Literal("skills.reference.v2"), ...envelope,
+    settled: Schema.Array(Settlement).check(Schema.isMaxLength(MAX_LAUNCHES)),
+  }),
+]).check(Schema.makeFilter(({ revision, manifest }) => manifest === null || manifest.commit === revision));
 type Reference = typeof Reference.Type;
 const parse = Schema.decodeUnknownEffect(Schema.fromJsonString(Reference), { onExcessProperty: "error" });
 const fileIn = (state: string, scope: Identity) => `${state}/references/${scopeKey(scope)}.json`;

@@ -16,6 +16,7 @@ import {
   KIT_PROSE,
   PI_BUNDLE,
   bundle,
+  embeddedBuildOf,
   packageImports,
   runtimeImports,
   sourcePath,
@@ -342,10 +343,19 @@ describe("the Dispatcher bundle", () => {
     for (const spec of [CLAUDE_BUNDLE, CODEX_BUNDLE]) expect(spec.externals ?? []).toEqual([]);
   });
 
-  test("a bundled module is the bytes it was authored with", async () => {
+  test("a bundled module is the bytes it was authored with, bar the build id stamped into the entry", async () => {
     const emitted = await emittedBundle();
     for (const [from, name] of Object.entries(PI_BUNDLE.files)) {
-      expect(emitted.get(`${rootOf(PI_BUNDLE)}/${name}`), from).toEqual(await Bun.file(sourcePath(from, repo)).bytes());
+      const bytes = emitted.get(`${rootOf(PI_BUNDLE)}/${name}`);
+      const authored = await Bun.file(sourcePath(from, repo)).bytes();
+      if (name !== ENTRY) {
+        expect(bytes, from).toEqual(authored);
+        continue;
+      }
+      const stamped = embeddedBuildOf(bytes ?? new Uint8Array());
+      expect(stamped, "the entry carries a 64-hex build id").toMatch(/^[0-9a-f]{64}$/);
+      const restored = new TextDecoder().decode(bytes).replace(`"${stamped}"`, '"skills:unbuilt-dispatcher"');
+      expect(new TextEncoder().encode(restored), "the entry differs from its source in the build id alone").toEqual(authored);
     }
   });
 

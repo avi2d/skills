@@ -1,7 +1,9 @@
 import { Effect, Schema } from "effect";
 import { MalformedRecord } from "../platform/failures";
 import { Commit } from "./checkout";
+import { DispatcherIdentities } from "./manifest";
 import { Identity, Instant, Label, Report } from "./report-data";
+import { sessionStatus } from "./session-status";
 
 export const QUARTER_HOUR_MS = 15 * 60_000;
 const futureSkewMs = 60_000;
@@ -27,6 +29,7 @@ const Desired = Schema.Struct({
   lastResolved: Schema.NullOr(Target),
   failedAt: Schema.NullOr(Instant),
   manifestId: Schema.NullOr(Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/))),
+  dispatchers: Schema.optionalKey(DispatcherIdentities),
 });
 const Row = Schema.Union([
   Schema.Struct({ scope: Identity, kind: Schema.Literal("not_monitored") }),
@@ -93,14 +96,19 @@ const statusRow = (row: Row, now: number) => {
   if (row.kind === "not_monitored") return { ...row, status: "not_monitored" as const, reasonCodes: [] };
   const ageMs = row.last === null ? null : Math.max(0, now - sampleDeadline(row.last) + QUARTER_HOUR_MS);
   const freshness = ageMs === null ? "unobserved" : ageMs < QUARTER_HOUR_MS ? "fresh" : "expired";
-  const { lastComparison, ...account } = row;
+  const { lastComparison, desired, ...account } = row;
+  const { dispatchers, ...target } = desired;
   const comparison = freshness === "fresh" ? row.comparison : unknownComparison;
   const silent = now >= reportDeadline(row);
   const blocked = row.last !== null && freshness === "fresh" && confirmedBlocker(row.last.report);
   const status = rowAssessment(comparison, silent, blocked);
   const reasonCodes = rowReasons(row, comparison, freshness === "fresh", silent, blocked);
+  const last = row.last;
   return {
-    ...account, ageMs, freshness, status, comparison, reasonCodes,
+    ...account, desired: target, ageMs, freshness, status, comparison, reasonCodes,
+    sessions: last === null ? [] : (last.report.sessions ?? []).map((session) => sessionStatus(
+      session, dispatchers, last.report.facts.checkedAt, last.receivedAt, freshness === "fresh",
+    )),
     lastComparison: row.last === null ? null : lastComparison,
   };
 };

@@ -5,7 +5,9 @@ import { Commit } from "./checkout";
 
 const RelativePath = Schema.String.check(Schema.makeFilter((path: string) =>
   !path.includes("\\") && !path.includes("\0") && path.split("/").every((part) => part !== "" && part !== "." && part !== "..")));
-const Sha256 = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
+export const Sha256 = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
+const DispatcherIdentity = Schema.Struct({ buildId: Sha256, indexDigest: Sha256 });
+export const DispatcherIdentities = Schema.Record(Schema.Literals(["pi", "claude-code", "codex"]), DispatcherIdentity);
 const Bytes = Schema.Record(RelativePath, Sha256);
 const Tree = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("file"), digest: Sha256 }),
@@ -23,15 +25,18 @@ const LocalYaml = Schema.Struct({
   home: RelativePath, target: RelativePath, defaultDigest: Sha256, graftedDigest: Sha256,
 });
 
-export const Manifest = Schema.Struct({
-  version: Schema.Literal("skills.manifest.v1"),
+const envelope = {
   commit: Commit,
   links: Schema.Array(Link),
   hub: Hub,
   merged: Schema.Array(Merged),
   graft: Graft,
   localYaml: LocalYaml,
-});
+};
+export const Manifest = Schema.Union([
+  Schema.Struct({ version: Schema.Literal("skills.manifest.v1"), ...envelope, dispatchers: Schema.optionalKey(Schema.Never) }),
+  Schema.Struct({ version: Schema.Literal("skills.manifest.v2"), ...envelope, dispatchers: DispatcherIdentities }),
+]);
 
 export type Manifest = typeof Manifest.Type;
 
@@ -56,7 +61,7 @@ export const manifestId = (manifest: Manifest): Effect.Effect<string, never, Dig
 const parse = Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest), { onExcessProperty: "error" });
 
 export const parseManifest = (text: string): Effect.Effect<Manifest, MalformedRecord> =>
-  parse(text).pipe(Effect.mapError(() => new MalformedRecord({ message: "Expected a skills.manifest.v1 document." })));
+  parse(text).pipe(Effect.mapError(() => new MalformedRecord({ message: "Expected a skills.manifest.v1 or skills.manifest.v2 document." })));
 
 export const managedDigest = (settings: Readonly<Record<string, Schema.Json>>, manage: (key: string) => boolean): Effect.Effect<string, never, Digest.Digest> =>
   digest(canonicalJson(Object.fromEntries(Object.entries(settings).filter(([key]) => manage(key)))));
