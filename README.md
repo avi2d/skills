@@ -15,6 +15,7 @@ Use it to keep one set of agent instructions for every harness you run, and to h
 
 [Install and uninstall skills](docs/install.md) says how to clone, link and unlink the checkout.
 [Verify a skills installation](docs/verify-installation.md) checks what reached your home.
+[Collect Skills installation reports](docs/collect-installation-reports.md) checks what reached several accounts.
 
 ## Switch a Body on or off
 
@@ -74,6 +75,7 @@ To see what fired:
 | `src/eval/` | what `bun run eval` runs to measure a Rule |
 | `src/context/` | what `bun run context-index` and `bun run context-report` run to read the opening context of stored sessions |
 | `src/docs/`, `src/report/` | what `bun run docs` and `bun run dispatch-report` run |
+| `src/monitor/` | the standalone CLI for verification and report collection |
 | `src/platform/` | the Effect layer, file access, frontmatter field readers and failures the rest of `src/` shares |
 | `tests/` | the suite, run with `bunx checks-test --changed` |
 | `evals/` | the ablation that measures what a Rule or a Reference changes |

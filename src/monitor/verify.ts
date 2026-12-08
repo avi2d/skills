@@ -28,11 +28,11 @@ const stableObservation = Effect.fnUntraced(function* <A, R>(read: Effect.Effect
 });
 
 const checkoutAssessment = (head: string | null, revision: string) =>
-  head === null ? { status: "unknown", reason: "revision_unavailable" }
-    : head === revision ? { status: "current", reason: null }
-    : { status: "stale", reason: "revision_mismatch" };
+  head === null ? { status: "unknown", reason: "revision_unavailable" } as const
+    : head === revision ? { status: "current", reason: null } as const
+    : { status: "stale", reason: "revision_mismatch" } as const;
 
-const verify = Effect.fnUntraced(function* (checkout: string, revision: string, manifestFile: string | undefined) {
+export const verify = Effect.fnUntraced(function* (checkout: string, revision: string, manifestFile: string | undefined) {
   const home = yield* configPath("HOME");
   const report = { version: "skills.verify.v1", checkedAt: new Date().toISOString(), revision } as const;
   const before = yield* readablePath(checkout);
@@ -41,8 +41,8 @@ const verify = Effect.fnUntraced(function* (checkout: string, revision: string, 
   if (Option.isNone(before)) {
     return {
       ...report,
-      checkout: { ...unavailableCheckout, status: "unknown", reason: "checkout_unavailable" },
-      installed: null, manifestId: null, installedReason: "checkout_unavailable",
+      checkout: { ...unavailableCheckout, status: "unknown", reason: "checkout_unavailable" } as const,
+      installed: null, manifestId: null, installedReason: "checkout_unavailable" as const,
     };
   }
   const repo = before.value;
@@ -58,12 +58,12 @@ const verify = Effect.fnUntraced(function* (checkout: string, revision: string, 
   const observed = yield* stableObservation(sample, rootsMatch);
   if (observed === null) return {
     ...report,
-    checkout: { ...unavailableCheckout, status: "unknown", reason: "changed_during_check" },
-    installed: null, manifestId: id, installedReason: "changed_during_check",
+    checkout: { ...unavailableCheckout, status: "unknown", reason: "changed_during_check" } as const,
+    installed: null, manifestId: id, installedReason: "changed_during_check" as const,
   };
   return {
     ...report, checkout: { ...observed.git, ...checkoutAssessment(observed.git.head, revision) }, installed: observed.installed, manifestId: id,
-    installedReason: observed.installed !== null ? null : manifest === null ? "manifest_unavailable" : "home_unavailable",
+    installedReason: observed.installed !== null ? null : manifest === null ? "manifest_unavailable" as const : "home_unavailable" as const,
   };
 });
 
