@@ -36,7 +36,6 @@ Use a command that runs the harness in the same process.
 If a wrapper starts a separate process, as the npm Codex launcher does, pass the native executable instead.
 Skills passes through the command's terminal and exit status without changing your harness settings.
 A launch that does not use the wrapper does not register.
-`launchCoverage: "registered_only"` does not mean that every session or worker uses it.
 
 ## Read the evidence
 
@@ -49,6 +48,8 @@ A launch that does not use the wrapper does not register.
   Skills accepts Pi receipts from the launched process and Claude Code and Codex receipts from its direct hooks.
   Receipts from nested harnesses do not count.
   If the launched process starts a new session, the latest receipt changes and the initial receipt stays.
+- Status compares only the latest receipt with the target.
+  If the latest receipt is missing or invalid, the load stays unknown even when an initial receipt exists.
 
 Each receipt contains an opaque session ID, the executing Dispatcher's embedded build ID, and a digest of the exact bytes its index reader validated.
 The collector compares the pair with its trusted manifest, not with the reporter's installed files.

@@ -41,7 +41,7 @@ Use opaque IDs, not names or addresses.
 | Missing reports | 15 minutes after enrollment or the last accepted report. | Skills accepts a new report. |
 | Unavailable desired source or manifest | After 15 minutes without a good result. | Skills resolves the source or builds the manifest again. |
 | Unavailable collector | A peer observes 15 minutes without a new heartbeat. | The peer sees a newer, fresh heartbeat. |
-| Active launch loaded a mismatch | A fresh report confirms that the latest receipt does not match the target. | A fresh report confirms a match for that launch. |
+| Active launch loaded a mismatch | A fresh report confirms that the installed files are current and the latest receipt does not match the target. | A fresh report confirms a match for that launch. |
 | Active launch missing a receipt | A fresh report still has no receipt 15 minutes after the launch started. | A fresh report has a receipt for that launch. |
 
 Matching or unknown evidence resets a pending mismatch timer.
@@ -51,7 +51,7 @@ A checkout mismatch appears in status before it qualifies for an alert.
 A confirmed launch exit closes its episodes as `scope_ended`.
 An unproved exit does not clear them.
 A deliberate launch retirement closes its episodes as `scope_retired`, not as an exit or match.
-Ambiguous session binding neither opens nor recovers a missing-receipt alert.
+While the installed files are behind the target, the installed mismatch owns the alert, and a stale receipt neither opens nor closes a load mismatch.
 [Check what a Skills session loaded](check-session-loads.md) explains what makes a receipt valid.
 
 If your update command refused to run because the checkout was dirty, run `skills report --blocked update_refused_dirty` on that account.

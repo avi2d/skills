@@ -15,16 +15,16 @@ const sameEnd = (a: Settled, b: Settled): boolean =>
   a.launchId === b.launchId && a.exitedAt === b.exitedAt && a.retiredAt === b.retiredAt;
 const terminal = (session: Pick<Session, "exitedAt" | "retiredAt">): boolean => session.exitedAt !== null || session.retiredAt !== null;
 
-const readLaunch = Effect.fnUntraced(function* (root: string, launchId: string, scopeId: string, sample: string) {
+const readLaunch = Effect.fnUntraced(function* (root: string, launchId: string, scopeId: string) {
   const dir = `${root}/${launchId}`;
   const registration = yield* read(`${dir}/launch.json`, Registration);
-  if (registration?.scopeId !== scopeId || registration.launchId !== launchId || registration.startedAt > sample) return null;
-  const { startedAt, profile } = registration;
-  const [exit, retirement, lease, first, last, ambiguous] = yield* Effect.all([
+  const [exit, retirement, lease, first, last] = yield* Effect.all([
     read(`${dir}/exit.json`, Timestamp), read(`${dir}/retired.json`, Timestamp), read(`${dir}/lease.json`, Timestamp),
     read(`${dir}/initial.json`, LoadReceipt), read(`${dir}/latest.json`, LoadReceipt),
-    attempt(dir, (fs) => fs.exists(`${dir}/ambiguous`)).pipe(Effect.orElseSucceed(() => true)),
   ]);
+  const sample = new Date().toISOString();
+  if (registration?.scopeId !== scopeId || registration.launchId !== launchId || registration.startedAt > sample) return null;
+  const { startedAt, profile } = registration;
   const within = (at: string, bound: string) => startedAt <= at && at <= bound;
   const exitedAt = exit !== null && within(exit.observedAt, sample) ? exit.observedAt : null;
   const retiredAt = retirement !== null && within(retirement.observedAt, sample) ? retirement.observedAt : null;
@@ -33,8 +33,7 @@ const readLaunch = Effect.fnUntraced(function* (root: string, launchId: string, 
     ? lease.observedAt : null;
   const valid = (item: typeof LoadReceipt.Type | null) => item?.launchId === launchId && within(item.observedAt, end) ? item : null;
   const initial = first !== null && isInitial(first) ? valid(first) : null;
-  const latest = valid(last) ?? initial;
-  return { launchId, profile, startedAt, liveAt, exitedAt, retiredAt, ambiguous, initial, latest } satisfies Session;
+  return { launchId, profile, startedAt, liveAt, exitedAt, retiredAt, initial, latest: valid(last) } satisfies Session;
 });
 
 const acknowledged = Effect.fnUntraced(function* (root: string, session: Session, settled: readonly Settled[]) {
@@ -52,14 +51,14 @@ const priority = ({ session, collected }: { session: Session; collected: boolean
   !terminal(session) ? 0 : collected ? 2 : 1;
 
 export const readSessions = Effect.fnUntraced(function* (
-  state: string, scopeId: string, sample: string, settled: readonly Settled[] = [],
+  state: string, scopeId: string, settled: readonly Settled[] = [],
 ) {
   const root = `${state}/launches`;
   const listed = yield* attempt(root, (fs) => fs.readDirectory(root)).pipe(unlessAbsent, Effect.option);
   if (Option.isNone(listed)) return undefined;
   const names = Option.getOrElse(listed.value, (): string[] => []);
   const launches = yield* Effect.forEach(names.filter(isLaunch), (id) => Effect.gen(function* () {
-    const session = yield* readLaunch(root, id, scopeId, sample);
+    const session = yield* readLaunch(root, id, scopeId);
     return session === null ? null : { session, collected: yield* acknowledged(root, session, settled) };
   }), { concurrency: 8 });
   const ordered = launches.filter((item) => item !== null).sort((a, b) =>

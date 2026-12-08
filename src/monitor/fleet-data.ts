@@ -106,7 +106,6 @@ const statusRow = (row: Row, now: number) => {
   const last = row.last;
   return {
     ...account, desired: target, ageMs, freshness, status, comparison, reasonCodes,
-    launchCoverage: last?.report.sessions === undefined ? "unknown" as const : "registered_only" as const,
     sessions: last === null ? [] : (last.report.sessions ?? []).map((session) => sessionStatus(
       session, dispatchers, last.report.facts.checkedAt, last.receivedAt, freshness === "fresh",
     )),

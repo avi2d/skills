@@ -29,6 +29,7 @@ const report = Effect.fnUntraced(function* (refusal: typeof Blocker.Type | undef
   const existing = yield* unlessAbsent(textAt(file, REPORT_LIMIT));
   const previous = Option.isSome(existing) ? yield* parseReport(existing.value) : null;
   const reference = yield* fetchReference(config.reference, config.scope, config.checkout);
+  const sessions = yield* readSessions(dir, scopeKey(config.scope), reference?.settled ?? []);
   const facts = yield* verify(config.checkout, reference?.revision ?? null, reference?.manifest ?? undefined);
   const sameScope = previous !== null && scopeKey(previous.scope) === scopeKey(config.scope);
   if (sameScope && Date.parse(facts.checkedAt) <= Date.parse(previous.facts.checkedAt)) {
@@ -38,7 +39,6 @@ const report = Effect.fnUntraced(function* (refusal: typeof Blocker.Type | undef
     return yield* new MalformedRecord({ message: "A dirty update refusal needs a verified dirty checkout." });
   }
   const blocker = refusal ?? (sameScope && facts.checkout.dirty !== false ? previous.blocker : undefined);
-  const sessions = yield* readSessions(dir, scopeKey(config.scope), facts.checkedAt, reference?.settled ?? []);
   yield* replaceExport(file, {
     version: "skills.report.v2",
     scope: config.scope,

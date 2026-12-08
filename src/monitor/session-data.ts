@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, SchemaTransformation } from "effect";
 import { Sha256 } from "./manifest";
 import { Instant, Label } from "./scope-data";
 
@@ -25,11 +25,12 @@ export const Settlement = Schema.Struct(settlement).check(
   Schema.makeFilter(({ exitedAt, retiredAt }) => exitedAt !== null || retiredAt !== null),
 );
 
-const Session = Schema.Struct({
+const sessionFields = {
   ...settlement, profile: Label, startedAt: Instant,
   liveAt: Schema.NullOr(Instant),
-  ambiguous: Schema.Boolean, initial: Schema.NullOr(LoadReceipt), latest: Schema.NullOr(LoadReceipt),
-}).check(Schema.makeFilter((launch) => {
+  initial: Schema.NullOr(LoadReceipt), latest: Schema.NullOr(LoadReceipt),
+};
+const Session = Schema.Struct(sessionFields).check(Schema.makeFilter((launch) => {
   const { launchId, startedAt, liveAt, exitedAt, retiredAt, initial, latest } = launch;
   return (retiredAt === null || startedAt <= retiredAt) && (exitedAt === null || startedAt <= exitedAt) &&
     (liveAt === null || within(liveAt, startedAt, exitedAt)) &&
@@ -39,7 +40,14 @@ const Session = Schema.Struct({
 
 export type Session = typeof Session.Type;
 
-export const SessionReport = Schema.Array(Session).check(
+const ReportedSession = Schema.Struct({ ...sessionFields, ambiguous: Schema.optionalKey(Schema.Boolean) }).pipe(
+  Schema.decodeTo(Session, SchemaTransformation.transform({
+    decode: ({ ambiguous, ...session }) => ambiguous === true ? { ...session, initial: null, latest: null } : session,
+    encode: (session) => session,
+  })),
+);
+
+export const SessionReport = Schema.Array(ReportedSession).check(
   Schema.isMaxLength(MAX_LAUNCHES),
   Schema.makeFilter((sessions) => new Set(sessions.map(({ launchId }) => launchId)).size === sessions.length),
 );

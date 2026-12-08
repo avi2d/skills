@@ -9,10 +9,10 @@ type SessionStatus = ReturnType<typeof sessionStatus>;
 
 const launchScope = (account: string, launchId: string): string => `sessions/${account}/${launchId}`;
 
-const mismatch = (scopeId: string, session: SessionStatus, now: number, canOpen: boolean): Signal => {
+const mismatch = (scopeId: string, session: SessionStatus, installedCurrent: boolean, now: number, canOpen: boolean): Signal => {
   const cause = "load_mismatch";
   if (session.loaded.status === "current") return { scopeId, cause, kind: "clear", resolution: "matched" };
-  if (session.loaded.status === "stale") {
+  if (session.loaded.status === "stale" && installedCurrent) {
     return { scopeId, cause, kind: "bad", sinceIfNew: now, delayMs: 0, canOpen, freshness: null };
   }
   return { scopeId, cause, kind: "uncertain" };
@@ -20,8 +20,7 @@ const mismatch = (scopeId: string, session: SessionStatus, now: number, canOpen:
 
 const missing = (scopeId: string, session: SessionStatus, canOpen: boolean): Signal => {
   const cause = "receipt_missing";
-  if (session.loaded.reasonCodes.includes("ambiguous_session")) return { scopeId, cause, kind: "uncertain" };
-  if (session.sessionId !== null) return { scopeId, cause, kind: "clear", resolution: "cause_cleared" };
+  if (session.loaded.initial !== null || session.loaded.latest !== null) return { scopeId, cause, kind: "clear", resolution: "cause_cleared" };
   return {
     scopeId, cause, kind: "bad", sinceIfNew: Date.parse(session.startedAt),
     delayMs: QUARTER_HOUR_MS, canOpen, freshness: null,
@@ -43,7 +42,7 @@ const sessionSignals = (row: Enrolled, now: number, canOpen: boolean): Signal[] 
         { scopeId, cause: "receipt_missing", kind: "clear", resolution },
       ];
     }
-    return status.liveness === "active" ? [mismatch(scopeId, status, now, canOpen), missing(scopeId, status, canOpen)] : [];
+    return status.liveness === "active" ? [mismatch(scopeId, status, row.comparison.installed === "current", now, canOpen), missing(scopeId, status, canOpen)] : [];
   });
 };
 

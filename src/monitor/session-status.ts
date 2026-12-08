@@ -18,11 +18,7 @@ const livenessOf = ({ exitedAt, liveAt }: Session, checkedAt: string, fresh: boo
   return fresh && liveAt !== null && Date.parse(checkedAt) - Date.parse(liveAt) < LEASE_LIFETIME ? "active" : "unknown";
 };
 
-const ambiguousBinding = ({ ambiguous, initial, latest }: Session): boolean =>
-  ambiguous || (initial !== null && latest !== null && initial.harness !== latest.harness);
-
-const reasons = (ambiguous: boolean, fresh: boolean, liveness: ReturnType<typeof livenessOf>, latest: ReturnType<typeof assessment>) => {
-  if (ambiguous) return ["ambiguous_session"];
+const reasons = (fresh: boolean, liveness: ReturnType<typeof livenessOf>, latest: ReturnType<typeof assessment>) => {
   if (!fresh) return ["report_expired"];
   if (liveness === "unknown") return ["liveness_unknown"];
   if (latest === null) return ["awaiting_receipt"];
@@ -30,7 +26,7 @@ const reasons = (ambiguous: boolean, fresh: boolean, liveness: ReturnType<typeof
   return latest.status === "unknown" ? ["target_unavailable"] : [];
 };
 
-type SessionStatus = Omit<Session, "initial" | "latest" | "ambiguous"> & {
+type SessionStatus = Omit<Session, "initial" | "latest"> & {
   liveness: ReturnType<typeof livenessOf>;
   sessionId: string | null;
   loaded: {
@@ -42,16 +38,15 @@ type SessionStatus = Omit<Session, "initial" | "latest" | "ambiguous"> & {
 };
 
 export function sessionStatus(session: Session, expected: Expected, checkedAt: string, receivedAt: string, fresh: boolean): SessionStatus {
-  const { initial, latest, ambiguous: _ambiguous, ...launch } = session;
+  const { initial, latest, ...launch } = session;
   const liveness = livenessOf(session, checkedAt, fresh);
-  const ambiguous = ambiguousBinding(session);
-  const comparable = session.retiredAt === null && !ambiguous && liveness !== "unknown" && fresh;
-  const compared = assessment(latest ?? initial, expected, comparable, receivedAt);
+  const comparable = session.retiredAt === null && liveness !== "unknown" && fresh;
+  const compared = assessment(latest, expected, comparable, receivedAt);
   return {
-    ...launch, liveness, sessionId: ambiguous ? null : compared?.sessionId ?? null,
+    ...launch, liveness, sessionId: compared?.sessionId ?? null,
     loaded: {
       status: compared?.status ?? "unknown",
-      reasonCodes: session.retiredAt !== null ? ["scope_retired"] : reasons(ambiguous, fresh, liveness, compared),
+      reasonCodes: session.retiredAt !== null ? ["scope_retired"] : reasons(fresh, liveness, compared),
       initial: assessment(initial, expected, comparable, receivedAt),
       latest: compared,
     },

@@ -22,7 +22,7 @@ test("retention never deletes an unacknowledged exit, retirement, or unknown-liv
       if (n < 66) await writeFile(join(dir, "exit.json"), JSON.stringify({ observedAt: sample }));
       if (n === 67) await writeFile(join(dir, "retired.json"), JSON.stringify({ observedAt: sample }));
     }
-    const first = await valueOf(readSessions(root, scopeId, sample));
+    const first = await valueOf(readSessions(root, scopeId));
     expect(first).toHaveLength(64);
     expect(await readdir(launches)).toHaveLength(68);
     expect(first?.find(({ launchId }) => launchId === id(66))).toMatchObject({ exitedAt: null, retiredAt: null });
@@ -31,7 +31,7 @@ test("retention never deletes an unacknowledged exit, retirement, or unknown-liv
 
     const settled = (first ?? []).filter(({ exitedAt, retiredAt }) => exitedAt !== null || retiredAt !== null)
       .map(({ launchId, exitedAt, retiredAt }) => ({ launchId, exitedAt, retiredAt }));
-    const second = await valueOf(readSessions(root, scopeId, sample, settled));
+    const second = await valueOf(readSessions(root, scopeId, settled));
     expect(second).toHaveLength(64);
     expect(await readdir(launches)).toHaveLength(64);
     expect(second?.filter(({ launchId }) => unreported.includes(launchId)).map(({ launchId }) => launchId).sort()).toEqual(unreported.toSorted());
@@ -40,7 +40,7 @@ test("retention never deletes an unacknowledged exit, retirement, or unknown-liv
     const retained = await readdir(launches);
     expect(retained).toContain(id(66));
     expect(retained).toContain(id(67));
-    expect((await valueOf(readSessions(root, scopeId, sample)))?.map(({ launchId }) => launchId)).toEqual(second?.map(({ launchId }) => launchId));
+    expect((await valueOf(readSessions(root, scopeId)))?.map(({ launchId }) => launchId)).toEqual(second?.map(({ launchId }) => launchId));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

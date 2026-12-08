@@ -41,6 +41,29 @@ test("v1 report reads preserve the version and reject v2 fields even in stored o
     .toEqual({ ...report, version: "skills.report.v2", sessions: [] });
 });
 
+test("legacy v2 sessions lose the retired ambiguous flag and its load evidence but keep exit facts, and other keys stay rejected", async () => {
+  const launchId = "1".repeat(32);
+  const receipt = {
+    launchId, sessionId: "2".repeat(64), buildId: "3".repeat(64), indexDigest: "4".repeat(64),
+    harness: "pi", event: "session_start", observedAt: "2025-12-31T23:30:00.000Z",
+  } as const;
+  const session = {
+    launchId, profile: "demo", startedAt: "2025-12-31T23:00:00.000Z", liveAt: null,
+    exitedAt: "2025-12-31T23:45:00.000Z", retiredAt: null, initial: receipt, latest: receipt,
+  };
+  const current = { ...report, version: "skills.report.v2", sessions: [session] } as const;
+  const withSession = (extra: object) => JSON.stringify({ ...current, sessions: [{ ...session, ...extra }] });
+  expect(await valueOf(parseReport(JSON.stringify(current)))).toEqual(current);
+  expect(await valueOf(parseReport(withSession({ ambiguous: false })))).toEqual(current);
+  const discarded = { ...current, sessions: [{ ...session, initial: null, latest: null }] };
+  expect(await valueOf(parseReport(withSession({ ambiguous: true })))).toEqual(discarded);
+  const stored = await valueOf(fromStored(Observation)(JSON.stringify({ report: JSON.parse(withSession({ ambiguous: true })), receivedAt: checkedAt })));
+  expect(stored).toEqual({ report: discarded, receivedAt: checkedAt });
+  expect(JSON.stringify(stored)).not.toContain("ambiguous");
+  expect(await saidBy(parseReport(withSession({ ambiguous: "true" })))).toContain("Expected");
+  expect(await saidBy(parseReport(withSession({ binding: true })))).toContain("Expected");
+});
+
 test("v1 manifests keep their canonical identity through cache and reference reads", async () => {
   const root = await mkdtemp(join(tmpdir(), "skills-wire-"));
   try {

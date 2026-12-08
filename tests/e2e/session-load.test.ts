@@ -93,7 +93,7 @@ for (const harness of ["claude-code", "codex"] as const) {
       const before = await readFile(join(root, "before-nested.json"), "utf8");
       expect(await readFile(join(root, "after-nested.json"), "utf8")).toBe(before);
       const [launch] = await f.report();
-      expect(launch).toMatchObject({ ambiguous: false, initial: JSON.parse(before), latest: { harness } });
+      expect(launch).toMatchObject({ initial: JSON.parse(before), latest: { harness } });
       expect(launch?.latest?.sessionId).not.toBe(launch?.initial?.sessionId);
     } finally {
       await rm(root, { recursive: true, force: true });

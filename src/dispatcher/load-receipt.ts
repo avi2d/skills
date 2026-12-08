@@ -38,13 +38,6 @@ export function recordLoad(nativeId: string, { harness, event, buildId, indexDig
     };
     writeFileSync(temp, JSON.stringify(receipt), { mode: 0o600, flag: "wx" });
     try {
-      const binding = join(dir, "binding.json");
-      keepFirst(temp, binding);
-      const first: unknown = JSON.parse(readFileSync(binding, "utf8"));
-      if (!first || typeof first !== "object" || !("harness" in first) || first.harness !== harness) {
-        writeFileSync(join(dir, "ambiguous"), "", { mode: 0o600 });
-        return;
-      }
       if (initial) keepFirst(temp, join(dir, "initial.json"));
       renameSync(temp, join(dir, "latest.json"));
     } finally {
