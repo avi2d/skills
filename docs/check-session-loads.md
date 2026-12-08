@@ -53,7 +53,37 @@ It does not prove that the model used an instruction or that every module in a m
 Status marks a launch active if a fresh report observed a live lease.
 If the launcher stops renewing its lease without recording exit, a new report marks liveness unknown.
 Status keeps a confirmed exit even when the report expires.
-Reports include up to 64 recent launches for the scope and list unconfirmed exits before confirmed exits.
+Reports include up to 64 launches for the scope.
+Unconfirmed launches come first, followed by terminal evidence the collector has not acknowledged, then acknowledged terminal launches.
+Skills prunes excess confirmed-exited launches only after the collector has committed their terminal evidence.
+Unknown liveness never permits pruning.
+An unavailable reference route delays pruning, not reporting.
+
+## Retire a launch deliberately
+
+1. On the account, run `skills session retire LAUNCH_ID` with the launch ID from its report.
+   Use the same account config and state directory as `skills report`.
+2. Run `skills report` on the account, then `skills refresh` on the collector.
+3. Check that status includes `retiredAt` and that any open launch episodes recovered as `scope_retired`.
+
+Retirement records your decision to stop monitoring that launch.
+It does not stop the command, prove exit, or prove a matching load.
+Repeating the command keeps the original retirement time.
+Retirement evidence stays on the account even when liveness is unknown.
+
+## Upgrade the collector before accounts
+
+1. Upgrade the collector first.
+   Its readers accept strict `skills.report.v1` and `skills.report.v2` reports, including reports already in SQLite.
+   They also accept both manifest versions without changing a v1 manifest's identity.
+2. Upgrade the accounts and regenerate their Dispatchers.
+   Accounts emit `skills.report.v2`, and manifest builds emit `skills.manifest.v2`.
+3. Run `skills report` on each account and `skills refresh` on the collector.
+   Check that each account's collection result is `accepted`.
+
+Trusted references accept v1 and v2 documents and preserve nested manifest versions.
+The collector emits `skills.reference.v2` with terminal acknowledgements only after committing its collection and alert transitions.
+Older readers reject v2 documents, so do not upgrade accounts before the collector.
 
 ## Related topics
 

@@ -14,7 +14,7 @@ export const Episode = Schema.Struct({
 });
 export type Episode = typeof Episode.Type;
 export const Recovered = Schema.Literals([
-  "matched", "cause_cleared", "report_accepted", "target_resolved", "heartbeat_advanced", "scope_ended",
+  "matched", "cause_cleared", "report_accepted", "target_resolved", "heartbeat_advanced", "scope_ended", "scope_retired",
 ]);
 export type Recovered = typeof Recovered.Type;
 export type Transition = { type: "open"; episode: Episode } | {

@@ -20,13 +20,18 @@ export const isInitial = (receipt: typeof LoadReceipt.Type): boolean => receipt.
 
 const within = (at: string, from: string, to: string | null): boolean => from <= at && (to === null || at <= to);
 
+const settlement = { launchId: LaunchId, exitedAt: Schema.NullOr(Instant), retiredAt: Schema.NullOr(Instant) };
+export const Settlement = Schema.Struct(settlement).check(
+  Schema.makeFilter(({ exitedAt, retiredAt }) => exitedAt !== null || retiredAt !== null),
+);
+
 const Session = Schema.Struct({
-  launchId: LaunchId, profile: Label, startedAt: Instant,
-  liveAt: Schema.NullOr(Instant), exitedAt: Schema.NullOr(Instant),
+  ...settlement, profile: Label, startedAt: Instant,
+  liveAt: Schema.NullOr(Instant),
   ambiguous: Schema.Boolean, initial: Schema.NullOr(LoadReceipt), latest: Schema.NullOr(LoadReceipt),
 }).check(Schema.makeFilter((launch) => {
-  const { launchId, startedAt, liveAt, exitedAt, initial, latest } = launch;
-  return (exitedAt === null || startedAt <= exitedAt) &&
+  const { launchId, startedAt, liveAt, exitedAt, retiredAt, initial, latest } = launch;
+  return (retiredAt === null || startedAt <= retiredAt) && (exitedAt === null || startedAt <= exitedAt) &&
     (liveAt === null || within(liveAt, startedAt, exitedAt)) &&
     (initial === null || isInitial(initial)) &&
     [initial, latest].every((item) => item === null || (item.launchId === launchId && within(item.observedAt, startedAt, exitedAt)));

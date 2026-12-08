@@ -77,7 +77,7 @@ const build = Effect.fnUntraced(function* (repo: string, commit: string) {
   const defaultDigest = yield* digest(yield* noMistakesYaml(noMistakesConfigOf(TEMPLATE_HOME)));
   const graftedDigest = yield* digest(yield* noMistakesYaml(noMistakesConfigOf(TEMPLATE_HOME, { claudeConfigDirs: [TEMPLATE_GRAFT] })));
   return {
-    version: "skills.manifest.v1", commit, links, dispatchers: yield* dispatcherIdentities(files, generated), hub: { home: hubHomes, target: hubTarget, members }, merged, graft,
+    version: "skills.manifest.v2", commit, links, dispatchers: yield* dispatcherIdentities(files, generated), hub: { home: hubHomes, target: hubTarget, members }, merged, graft,
     localYaml: { home: yamlHome, target: yamlTarget, defaultDigest, graftedDigest },
   } satisfies Manifest;
 });

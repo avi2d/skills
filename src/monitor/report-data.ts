@@ -36,16 +36,18 @@ const Verify = Schema.Struct({
 
 export const Blocker = Schema.Literal("update_refused_dirty");
 
-export const Report = Schema.Struct({
-  version: Schema.Literal("skills.report.v1"),
+const envelope = {
   scope: Identity,
   epoch: Schema.String.check(Schema.isPattern(/^[0-9a-f]{32}$/)),
   sequence: positiveInt,
   facts: Verify,
   blocker: Schema.optionalKey(Blocker),
-  sessions: Schema.optionalKey(SessionReport),
-}).check(Schema.makeFilter(({ facts, sessions }) => (sessions ?? []).every((session) =>
-  [session.startedAt, session.liveAt, session.exitedAt, session.initial?.observedAt, session.latest?.observedAt]
+};
+export const Report = Schema.Union([
+  Schema.Struct({ version: Schema.Literal("skills.report.v1"), ...envelope, sessions: Schema.optionalKey(Schema.Never) }),
+  Schema.Struct({ version: Schema.Literal("skills.report.v2"), ...envelope, sessions: SessionReport }),
+]).check(Schema.makeFilter(({ facts, sessions }) => (sessions ?? []).every((session) =>
+  [session.startedAt, session.liveAt, session.exitedAt, session.retiredAt, session.initial?.observedAt, session.latest?.observedAt]
     .every((at) => at == null || at <= facts.checkedAt),
 )));
 export type Report = typeof Report.Type;
@@ -53,5 +55,5 @@ export const REPORT_LIMIT = 256 * 1024;
 
 const decodeReport = Schema.decodeUnknownEffect(Schema.fromJsonString(Report), { onExcessProperty: "error" });
 export const parseReport = (text: string): Effect.Effect<Report, MalformedRecord> => decodeReport(text).pipe(
-  Effect.mapError(() => new MalformedRecord({ message: "Expected a skills.report.v1 document." })),
+  Effect.mapError(() => new MalformedRecord({ message: "Expected a skills.report.v1 or skills.report.v2 document." })),
 );

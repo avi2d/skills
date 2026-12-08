@@ -45,13 +45,13 @@ export function sessionStatus(session: Session, expected: Expected, checkedAt: s
   const { initial, latest, ambiguous: _ambiguous, ...launch } = session;
   const liveness = livenessOf(session, checkedAt, fresh);
   const ambiguous = ambiguousBinding(session);
-  const comparable = !ambiguous && liveness !== "unknown" && fresh;
+  const comparable = session.retiredAt === null && !ambiguous && liveness !== "unknown" && fresh;
   const compared = assessment(latest ?? initial, expected, comparable, receivedAt);
   return {
     ...launch, liveness, sessionId: ambiguous ? null : compared?.sessionId ?? null,
     loaded: {
       status: compared?.status ?? "unknown",
-      reasonCodes: reasons(ambiguous, fresh, liveness, compared),
+      reasonCodes: session.retiredAt !== null ? ["scope_retired"] : reasons(ambiguous, fresh, liveness, compared),
       initial: assessment(initial, expected, comparable, receivedAt),
       latest: compared,
     },

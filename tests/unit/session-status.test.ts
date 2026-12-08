@@ -17,7 +17,7 @@ const launchId = "d".repeat(32);
 const sessionId = "e".repeat(64);
 const initial = { ...old, launchId, sessionId, harness: "pi", event: "session_start", observedAt: iso(0) } as const;
 const registered = {
-  launchId, profile: "pi-default", startedAt: iso(0), liveAt: iso(20), exitedAt: null, ambiguous: false, initial: null, latest: null,
+  launchId, profile: "pi-default", startedAt: iso(0), liveAt: iso(20), exitedAt: null, retiredAt: null, ambiguous: false, initial: null, latest: null,
 } satisfies Session;
 
 const row = (session: Session | null, n: number): Row => ({
@@ -29,7 +29,7 @@ const row = (session: Session | null, n: number): Row => ({
   last: {
     receivedAt: iso(n),
     report: {
-      version: "skills.report.v1", scope: { machine: "m", environment: "e", account: "a", install: "i" },
+      version: "skills.report.v2", scope: { machine: "m", environment: "e", account: "a", install: "i" },
       epoch: "f".repeat(32), sequence: n + 1,
       facts: {
         version: "skills.verify.v1", checkedAt: iso(n), revision: null,
@@ -62,6 +62,34 @@ test("a missing receipt does not alert before grace or on an expired lease", () 
   expect(lastEvidence(expired.signals, 15).transitions).toEqual([]);
   const active = signalsAt({ ...registered, liveAt: iso(15) }, 15);
   expect(lastEvidence(active.signals, 15).transitions).toMatchObject([{ type: "open", episode: { cause: "receipt_missing" } }]);
+});
+
+test("ambiguous binding neither opens nor recovers a missing-receipt alert", () => {
+  const missing = signalsAt(registered, 20);
+  const opened = lastEvidence(missing.signals, 20).transitions[0] ?? expect.unreachable("expected a missing receipt");
+  for (const session of [
+    { ...registered, ambiguous: true },
+    { ...registered, ambiguous: true, initial, latest: initial },
+    { ...registered, initial, latest: { ...initial, sessionId: "9".repeat(64) } },
+  ]) {
+    const uncertain = signalsAt(session, 20);
+    expect(lastEvidence(uncertain.signals, 20).transitions).toEqual([]);
+    expect(evaluateEpisodes([opened.episode], [], uncertain.signals, at(20), uncertain.keepMissing).transitions).toEqual([]);
+  }
+});
+
+test("retirement closes both causes without proving exit or a matching load", () => {
+  for (const session of [registered, { ...registered, initial, latest: initial }]) {
+    const opened = lastEvidence(signalsAt(session, 20).signals, 20).transitions[0] ?? expect.unreachable("expected an episode");
+    const retired = { ...session, liveAt: null, retiredAt: iso(21) };
+    const evidence = signalsAt(retired, 21);
+    expect(sessionStatus(retired, dispatchers, iso(21), iso(21), true)).toMatchObject({
+      liveness: "unknown", retiredAt: iso(21), loaded: { status: "unknown", reasonCodes: ["scope_retired"] },
+    });
+    expect(evaluateEpisodes([opened.episode], [], evidence.signals, at(21), evidence.keepMissing).transitions).toEqual([
+      { type: "recovery", resolution: "scope_retired", episode: opened.episode },
+    ]);
+  }
 });
 
 test("an absent launch does not recover a mismatch but a confirmed exit closes that launch", () => {

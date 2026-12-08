@@ -20,6 +20,7 @@ const mismatch = (scopeId: string, session: SessionStatus, now: number, canOpen:
 
 const missing = (scopeId: string, session: SessionStatus, canOpen: boolean): Signal => {
   const cause = "receipt_missing";
+  if (session.loaded.reasonCodes.includes("ambiguous_session")) return { scopeId, cause, kind: "uncertain" };
   if (session.sessionId !== null) return { scopeId, cause, kind: "clear", resolution: "cause_cleared" };
   return {
     scopeId, cause, kind: "bad", sinceIfNew: Date.parse(session.startedAt),
@@ -34,10 +35,13 @@ const sessionSignals = (row: Enrolled, now: number, canOpen: boolean): Signal[] 
   return (last.report.sessions ?? []).flatMap((session): Signal[] => {
     const scopeId = launchScope(account, session.launchId);
     const status = sessionStatus(session, row.desired.dispatchers, last.report.facts.checkedAt, last.receivedAt, true);
-    if (status.liveness === "exited") return [
-      { scopeId, cause: "load_mismatch", kind: "clear", resolution: "scope_ended" },
-      { scopeId, cause: "receipt_missing", kind: "clear", resolution: "scope_ended" },
-    ];
+    if (status.retiredAt !== null || status.liveness === "exited") {
+      const resolution = status.retiredAt !== null ? "scope_retired" : "scope_ended";
+      return [
+        { scopeId, cause: "load_mismatch", kind: "clear", resolution },
+        { scopeId, cause: "receipt_missing", kind: "clear", resolution },
+      ];
+    }
     return status.liveness === "active" ? [mismatch(scopeId, status, now, canOpen), missing(scopeId, status, canOpen)] : [];
   });
 };

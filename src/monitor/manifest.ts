@@ -25,16 +25,18 @@ const LocalYaml = Schema.Struct({
   home: RelativePath, target: RelativePath, defaultDigest: Sha256, graftedDigest: Sha256,
 });
 
-export const Manifest = Schema.Struct({
-  version: Schema.Literal("skills.manifest.v1"),
+const envelope = {
   commit: Commit,
   links: Schema.Array(Link),
   hub: Hub,
   merged: Schema.Array(Merged),
   graft: Graft,
   localYaml: LocalYaml,
-  dispatchers: Schema.optionalKey(DispatcherIdentities),
-});
+};
+export const Manifest = Schema.Union([
+  Schema.Struct({ version: Schema.Literal("skills.manifest.v1"), ...envelope, dispatchers: Schema.optionalKey(Schema.Never) }),
+  Schema.Struct({ version: Schema.Literal("skills.manifest.v2"), ...envelope, dispatchers: DispatcherIdentities }),
+]);
 
 export type Manifest = typeof Manifest.Type;
 
@@ -59,7 +61,7 @@ export const manifestId = (manifest: Manifest): Effect.Effect<string, never, Dig
 const parse = Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest), { onExcessProperty: "error" });
 
 export const parseManifest = (text: string): Effect.Effect<Manifest, MalformedRecord> =>
-  parse(text).pipe(Effect.mapError(() => new MalformedRecord({ message: "Expected a skills.manifest.v1 document." })));
+  parse(text).pipe(Effect.mapError(() => new MalformedRecord({ message: "Expected a skills.manifest.v1 or skills.manifest.v2 document." })));
 
 export const managedDigest = (settings: Readonly<Record<string, Schema.Json>>, manage: (key: string) => boolean): Effect.Effect<string, never, Digest.Digest> =>
   digest(canonicalJson(Object.fromEntries(Object.entries(settings).filter(([key]) => manage(key)))));

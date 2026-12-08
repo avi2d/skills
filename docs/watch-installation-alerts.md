@@ -50,6 +50,8 @@ Removing or excluding a scope closes its episodes as `scope_removed`, not as a p
 A checkout mismatch appears in status before it qualifies for an alert.
 A confirmed launch exit closes its episodes as `scope_ended`.
 An unproved exit does not clear them.
+A deliberate launch retirement closes its episodes as `scope_retired`, not as an exit or match.
+Ambiguous session binding neither opens nor recovers a missing-receipt alert.
 [Check what a Skills session loaded](check-session-loads.md) explains what makes a receipt valid.
 
 If your update command refused to run because the checkout was dirty, run `skills report --blocked update_refused_dirty` on that account.

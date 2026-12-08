@@ -10,7 +10,7 @@ import { statusCommand } from "./status";
 import { verifyCommand } from "./verify";
 import { referenceCommand } from "./trusted-reference";
 
-const usage = "Usage: skills verify --json --checkout DIR --revision COMMIT [--manifest FILE]\n       skills report [--blocked update_refused_dirty]\n       skills export --json\n       skills refresh\n       skills status --json\n       skills alerts --jsonl --after CURSOR\n       skills health --json [--record]\n       skills heartbeat --json\n       skills reference --json --scope MACHINE/ENVIRONMENT/ACCOUNT/INSTALL\n       skills session run --profile ID -- COMMAND [ARG ...]";
+const usage = "Usage: skills verify --json --checkout DIR --revision COMMIT [--manifest FILE]\n       skills report [--blocked update_refused_dirty]\n       skills export --json\n       skills refresh\n       skills status --json\n       skills alerts --jsonl --after CURSOR\n       skills health --json [--record]\n       skills heartbeat --json\n       skills reference --json --scope MACHINE/ENVIRONMENT/ACCOUNT/INSTALL\n       skills session run --profile ID -- COMMAND [ARG ...]\n       skills session retire LAUNCH_ID";
 
 const exact = (args: readonly string[], ...expected: readonly string[]) =>
   args.length === expected.length && expected.every((value, index) => args[index] === value);

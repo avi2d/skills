@@ -38,14 +38,14 @@ const report = Effect.fnUntraced(function* (refusal: typeof Blocker.Type | undef
     return yield* new MalformedRecord({ message: "A dirty update refusal needs a verified dirty checkout." });
   }
   const blocker = refusal ?? (sameScope && facts.checkout.dirty !== false ? previous.blocker : undefined);
-  const sessions = yield* readSessions(dir, scopeKey(config.scope), facts.checkedAt);
+  const sessions = yield* readSessions(dir, scopeKey(config.scope), facts.checkedAt, reference?.settled ?? []);
   yield* replaceExport(file, {
-    version: "skills.report.v1",
+    version: "skills.report.v2",
     scope: config.scope,
     epoch: sameScope ? previous.epoch : crypto.randomUUID().replaceAll("-", ""),
     sequence: sameScope ? previous.sequence + 1 : 1,
     facts,
-    ...(sessions === undefined ? {} : { sessions }),
+    sessions: sessions ?? [],
     ...(blocker === undefined ? {} : { blocker }),
   });
 });
