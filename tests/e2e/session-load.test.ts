@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
@@ -59,6 +60,7 @@ reference = { kind = "file", path = "${root}/absent.json" }
   };
   const exitWithUnwritableRecord = () => $`${process.execPath} --no-env-file ${executable} session run --profile demo -- /bin/sh -c 'mkdir "$SKILLS_LAUNCH_DIR/exit.json" && exit 27'`.quiet().nothrow();
   const launchWithoutHook = () => $`${process.execPath} --no-env-file ${executable} session run --profile demo -- true`.text();
+  const launchHookThrough = (command: string) => $`${process.execPath} --no-env-file ${executable} session run --profile demo -- ${command} ${process.execPath} --no-env-file ${entry} SessionStart < ${new Blob([payload])}`.quiet().nothrow();
   const report = async () => {
     await $`${process.execPath} --no-env-file ${executable} report`.quiet();
     const exported = await $`${process.execPath} --no-env-file ${executable} export --json`.text();
@@ -68,7 +70,7 @@ reference = { kind = "file", path = "${root}/absent.json" }
     expect(exported).not.toContain("process-stamp");
     return decodeReport(exported).sessions ?? [];
   };
-  return { output, start, timeline, exitWithUnwritableRecord, launchWithoutHook, report, launches: join(state, "launches"), index: join(dir, "dispatch.json") };
+  return { output, start, timeline, exitWithUnwritableRecord, launchWithoutHook, launchHookThrough, report, launches: join(state, "launches"), index: join(dir, "dispatch.json") };
 };
 
 test("failure to write an exit record does not replace the child exit code", async () => {
@@ -78,6 +80,62 @@ test("failure to write an exit record does not replace the child exit code", asy
     const result = await f.exitWithUnwritableRecord();
     expect(result.exitCode).toBe(27);
     expect(result.stderr.toString()).toContain("Skills could not record that the command ended.");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+const codexPlatforms: Record<string, { pkg: string; triple: string }> = {
+  "darwin-arm64": { pkg: "@openai/codex-darwin-arm64", triple: "aarch64-apple-darwin" },
+  "darwin-x64": { pkg: "@openai/codex-darwin-x64", triple: "x86_64-apple-darwin" },
+  "linux-arm64": { pkg: "@openai/codex-linux-arm64", triple: "aarch64-unknown-linux-musl" },
+  "linux-x64": { pkg: "@openai/codex-linux-x64", triple: "x86_64-unknown-linux-musl" },
+};
+
+const npmCodexInstall = async (root: string) => {
+  const platform = codexPlatforms[`${process.platform}-${process.arch}`] ?? expect.unreachable("Codex publishes no native package here");
+  const modules = join(root, "codex-install", "lib", "node_modules");
+  const entry = join(modules, "@openai", "codex", "bin", "codex.js");
+  const native = join(modules, platform.pkg, "vendor", platform.triple, "bin", "codex");
+  await mkdir(join(modules, "@openai", "codex", "bin"), { recursive: true });
+  await writeFile(join(modules, "@openai", "codex", "package.json"), JSON.stringify({ name: "@openai/codex", bin: { codex: "bin/codex.js" } }));
+  await writeFile(entry, "#!/bin/sh\nexit 99\n", { mode: 0o755 });
+  await mkdir(join(modules, platform.pkg, "vendor", platform.triple, "bin"), { recursive: true });
+  await writeFile(join(modules, platform.pkg, "package.json"), JSON.stringify({ name: "@openai/codex" }));
+  await writeFile(native, `#!/bin/sh\n${runHook}\n`, { mode: 0o755 });
+  const linked = join(root, "codex-install", "bin", "codex");
+  await mkdir(join(root, "codex-install", "bin"));
+  await symlink("../lib/node_modules/@openai/codex/bin/codex.js", linked);
+  const shim = join(modules, ".bin", "codex");
+  await mkdir(join(modules, ".bin"));
+  await writeFile(shim, "#!/bin/sh\n# aube-bin-shim v2 target=../@openai/codex/bin/codex.js\nexit 99\n", { mode: 0o755 });
+  return { entry, native, linked, shim, platformPackage: join(modules, platform.pkg) };
+};
+
+test("the npm Codex launcher is refused before it registers a launch, and the native Codex it names records a receipt", async () => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), "skills-codex-launcher-"));
+  try {
+    const f = await fixture(root, "codex");
+    await writeFile(f.index, JSON.stringify({ harness: "codex", rules: [], profiles: [], hub: [] }));
+    const install = await npmCodexInstall(root);
+    for (const command of [install.linked, install.shim, install.entry]) {
+      const refused = await f.launchHookThrough(command);
+      expect(refused.exitCode).not.toBe(0);
+      expect(refused.stderr.toString()).toContain(`Pass the native executable instead: ${install.native}\n`);
+      expect(existsSync(f.launches)).toBe(false);
+    }
+    const launched = await f.launchHookThrough(install.native);
+    expect(launched.exitCode).toBe(0);
+    const [session, ...others] = await f.report();
+    expect(others).toEqual([]);
+    const launchId = session?.launchId ?? expect.unreachable("the native launch was not reported");
+    expect(session?.initial).toMatchObject({ harness: "codex", event: "SessionStart" });
+
+    await rm(install.platformPackage, { recursive: true });
+    const unresolved = await f.launchHookThrough(install.shim);
+    expect(unresolved.exitCode).not.toBe(0);
+    expect(unresolved.stderr.toString()).toContain("Pass the native codex executable from the @openai/codex platform package instead.");
+    expect(await readdir(f.launches)).toEqual([launchId]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

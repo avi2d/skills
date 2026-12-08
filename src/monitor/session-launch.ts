@@ -1,5 +1,6 @@
 import { Console, Effect, Option, Schema, type FileSystem, type Path } from "effect";
 import { exitAsChild, startSession } from "./session-process";
+import { codexLauncher } from "./session-wrapper";
 import { MalformedRecord, type FileFailure } from "../platform/failures";
 import { attempt } from "../platform/files";
 import { accountConfig } from "./monitor-config";
@@ -20,7 +21,14 @@ const keepLease = (dir: string) => Effect.forever(
   ),
 );
 
+const refusal = (native: string | null) => "Skills cannot track the npm Codex launcher, because it runs Codex in a separate process. ".concat(
+  native === null ? "Pass the native codex executable from the @openai/codex platform package instead." : `Pass the native executable instead: ${native}`,
+);
+
 const launch = Effect.fnUntraced(function* (profile: string, command: string, args: readonly string[]) {
+  const executable = command.includes("\0") ? null : yield* Effect.sync(() => Bun.which(command));
+  const wrapper = executable === null ? null : yield* codexLauncher(executable);
+  if (wrapper !== null) return yield* new MalformedRecord({ message: refusal(wrapper.native) });
   const account = yield* accountConfig;
   const state = yield* privateState;
   const launchId = crypto.randomUUID().replaceAll("-", "");
@@ -32,7 +40,7 @@ const launch = Effect.fnUntraced(function* (profile: string, command: string, ar
   yield* replaceRecord(`${dir}/native-key`, key);
   yield* record(`${dir}/launch.json`, { launchId, scopeId: scopeKey(account.scope), profile, startedAt: timestamp() });
   const child = yield* Effect.try({
-    try: () => startSession(command, args, dir),
+    try: () => startSession(executable, args, dir),
     catch: () => new MalformedRecord({ message: "Skills could not start the session command." }),
   }).pipe(Effect.tapError(() => record(`${dir}/exit.json`, { observedAt: timestamp() })));
   const started = yield* Effect.gen(function* () {

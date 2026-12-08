@@ -33,7 +33,11 @@ An installation check tells you what is on disk, not what a running session load
 
 Skills registers a fresh launch before it starts the command.
 Use a command that runs the harness in the same process.
-If a wrapper starts a separate process, as the npm Codex launcher does, pass the native executable instead.
+The npm Codex launcher starts Codex in a separate process, so Skills refuses it before registering a launch.
+The refusal names the native executable from the `@openai/codex` platform package when Skills finds it.
+Pass that executable instead.
+Skills recognises the launcher as the package's `bin/codex.js`, a link to it, or a package-manager shim that names it in a target marker.
+Pass the native executable for any other wrapper that starts a separate process.
 Skills passes through the command's terminal and exit status without changing your harness settings.
 A launch that does not use the wrapper does not register.
 
