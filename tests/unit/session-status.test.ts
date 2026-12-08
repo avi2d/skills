@@ -78,9 +78,11 @@ test("a moved target opens no load mismatch until the install is current, and in
   for (const installed of ["stale", "unknown"] as const) {
     expect(lastEvidence(signalsAt(live, 20, installed).signals, 20).transitions).toEqual([]);
   }
-  const opened = lastEvidence(signalsAt(live, 21).signals, 21).transitions[0] ?? expect.unreachable("expected a mismatch once installed");
+  const renewed = (n: number) => ({ ...live, liveAt: iso(n) });
+  const opened = lastEvidence(signalsAt(renewed(21), 21).signals, 21).transitions[0] ?? expect.unreachable("expected a mismatch once installed");
   expect(opened).toMatchObject({ type: "open", episode: { cause: "load_mismatch" } });
-  const drifted = signalsAt(live, 22, "stale");
+  const drifted = signalsAt(renewed(22), 22, "stale");
+  expect(drifted.signals).toContainEqual(expect.objectContaining({ cause: "load_mismatch", kind: "uncertain" }));
   expect(evaluateEpisodes([opened.episode], [], drifted.signals, at(22), drifted.keepMissing).transitions).toEqual([]);
 });
 
