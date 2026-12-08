@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { monitorFixture, monitorScope } from "./lib/monitor-fixture";
@@ -102,6 +102,31 @@ test("a manifest build failure keeps proven Git lag visible and a missing refere
     await f.report();
     const exported: unknown = JSON.parse(await f.call(f.writer, f.account, ["export", "--json"]));
     expect(exported).toMatchObject({ facts: { revision: null, checkout: { status: "unknown" }, installed: null } });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("an upstream outage keeps the last resolved reference published and reports installed findings as dated history", async () => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), "skills-outage-"));
+  try {
+    const f = await monitorFixture(root);
+    await f.refresh();
+    await f.report();
+    await f.refresh();
+    await rename(f.upstream, join(root, "offline"));
+    await f.refresh();
+    await f.report();
+    await f.refresh();
+    expect(await f.status()).toMatchObject({ accounts: [{
+      desired: { current: null, lastResolved: { revision: f.revision }, failedAt: expect.any(String) },
+      comparison: { checkout: "unknown", installed: "unknown" },
+      lastComparison: { checkout: "current", installed: "current" },
+      last: { report: { facts: { revision: f.revision, installed: expect.anything() } } },
+    }] });
+    const reference: unknown = JSON.parse(await f.call(f.reader, "no-config", ["reference", "--json", "--scope", "m-1/e-1/a-1/i-1"]));
+    expect(reference).toMatchObject({ revision: f.revision, manifest: { commit: f.revision } });
+    expect(await f.buildCount()).toBe(1);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

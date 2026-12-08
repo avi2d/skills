@@ -22,8 +22,9 @@ const cycle = (last: Observation) => ({
   committedAt: at(14),
   accounts: [{
     kind: "enrolled", scope, enrollmentSince: at(0), last, collection: "accepted",
-    desired: { policy: "ref", current: null, lastResolved: null, manifestId: null },
+    desired: { policy: "ref", current: null, lastResolved: null, failedAt: null, manifestId: null },
     comparison: { relation: "equal", behind: 0, checkout: "current", installed: "unknown" },
+    lastComparison: { relation: "equal", behind: 0, checkout: "current", installed: "unknown" },
   }],
 } satisfies typeof Cycle.Type);
 

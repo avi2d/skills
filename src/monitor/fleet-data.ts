@@ -25,13 +25,14 @@ const Desired = Schema.Struct({
   policy: Schema.Literals(["pin", "ref"]),
   current: Schema.NullOr(Target),
   lastResolved: Schema.NullOr(Target),
+  failedAt: Schema.NullOr(Instant),
   manifestId: Schema.NullOr(Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/))),
 });
 const Row = Schema.Union([
   Schema.Struct({ scope: Identity, kind: Schema.Literal("not_monitored") }),
   Schema.Struct({
     scope: Identity, kind: Schema.Literal("enrolled"), enrollmentSince: Instant, desired: Desired,
-    last: Schema.NullOr(Observation), comparison: Comparison, collection: RouteResult,
+    last: Schema.NullOr(Observation), comparison: Comparison, lastComparison: Comparison, collection: RouteResult,
   }),
 ]);
 export type Row = typeof Row.Type;
@@ -67,11 +68,11 @@ const statusRow = (row: Row, now: number) => {
     Date.parse(row.last.report.facts.checkedAt), Date.parse(row.last.receivedAt),
   ));
   const freshness = ageMs === null ? "unobserved" : ageMs < REPORT_MAX_AGE_MS ? "fresh" : "expired";
-  const { comparison, ...account } = row;
+  const { comparison, lastComparison, ...account } = row;
   return {
     ...account, ageMs, freshness,
     comparison: freshness === "fresh" ? comparison : unknownComparison,
-    lastComparison: row.last === null ? null : comparison,
+    lastComparison: row.last === null ? null : lastComparison,
   };
 };
 

@@ -114,7 +114,8 @@ It reads the last committed cycle from `fleet.sqlite` in the state directory.
 It does not read enrollment files, fetch a ref, or run SSH.
 
 - Read `desired.current` for the last resolved target.
-  When a refresh cannot reach upstream, it sets `desired.current` to null and keeps the earlier target in `desired.lastResolved`.
+  When a refresh cannot reach upstream, it sets `desired.current` to null, keeps the earlier target in `desired.lastResolved` and records the failed attempt in `desired.failedAt`.
+  The reference each account reads keeps that earlier revision and manifest, so reports during an outage still compare against it.
 - Read `comparison.checkout` and `comparison.installed` separately.
   `comparison.behind` is a count only when the Git cache can prove the relation.
   Installed comparison matches a content ID over all manifest expectations except the commit ID.
@@ -124,7 +125,7 @@ It does not read enrollment files, fetch a ref, or run SSH.
 - Read `ageMs` and `freshness` for the sample's age, measured from `last.report.facts.checkedAt`.
   Skills uses the earlier of sample time and receipt time, so a fast reporter clock cannot make the sample look newer.
   Negative ages clamp to zero.
-  After 15 minutes, comparisons become unknown and `lastComparison` keeps the historical result.
+  After 15 minutes, or while `desired.current` is null, `comparison` is unknown and `lastComparison` keeps the dated result against `desired.lastResolved`.
 
 ## Related topics
 

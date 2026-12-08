@@ -53,15 +53,15 @@ const collect = Effect.fnUntraced(function* (
 const currentTarget = Effect.fnUntraced(function* (db: Database, fleet: Fleet, cache: string) {
   const source = sourceKey(fleet);
   const revision = yield* resolveTarget(fleet, cache);
-  if (revision === null) return { current: null, lastResolved: yield* readTarget(db, source) };
+  if (revision === null) return { current: null, lastResolved: yield* readTarget(db, source), failedAt: iso() };
   const target = { revision, resolvedAt: iso() };
   yield* saveTarget(db, source, target);
-  return { current: target, lastResolved: target };
+  return { current: target, lastResolved: target, failedAt: null };
 });
 
 const accountRow = Effect.fnUntraced(function* (
   db: Database, cache: string, state: string, manifests: ReadonlyMap<string, Manifest | null>, at: string,
-  target: { current: typeof Target.Type | null; lastResolved: typeof Target.Type | null },
+  target: { current: typeof Target.Type | null; lastResolved: typeof Target.Type | null; failedAt: string | null },
   entry: Fleet["accounts"][number],
 ) {
   if ("excluded" in entry) {
@@ -73,12 +73,19 @@ const accountRow = Effect.fnUntraced(function* (
   const revision = current?.revision ?? null;
   const manifest = revision === null ? null : manifests.get(revision) ?? null;
   const id = manifest === null ? null : yield* manifestId(manifest);
-  yield* publishReference(state, { version: "skills.reference.v1", scope: entry.scope, revision, manifest });
+  const known = pin ?? target.lastResolved;
+  const knownManifest = known === null ? null : manifests.get(known.revision) ?? null;
+  yield* publishReference(state, {
+    version: "skills.reference.v1", scope: entry.scope, revision: known?.revision ?? null, manifest: knownManifest,
+  });
   const observed = yield* collect(db, entry, at);
+  const comparison = yield* compare(cache, observed.last, revision, id);
+  const lastComparison = known?.revision === revision ? comparison
+    : yield* compare(cache, observed.last, known?.revision ?? null, knownManifest === null ? null : yield* manifestId(knownManifest));
   return {
     kind: "enrolled", scope: entry.scope, enrollmentSince: observed.since, last: observed.last, collection: observed.collection,
-    desired: { policy: pin === null ? "ref" : "pin", current, lastResolved: pin ?? target.lastResolved, manifestId: id },
-    comparison: yield* compare(cache, observed.last, revision, id),
+    desired: { policy: pin === null ? "ref" : "pin", current, lastResolved: known, failedAt: target.failedAt, manifestId: id },
+    comparison, lastComparison,
   } satisfies Row;
 });
 
@@ -92,8 +99,9 @@ export const refreshCommand = Effect.scoped(Effect.gen(function* () {
   const at = iso();
   const target = fleet.accounts.some((entry) => "route" in entry && entry.pin === undefined)
     ? yield* currentTarget(db, fleet, cache)
-    : { current: null, lastResolved: null };
-  const revisions = new Set(fleet.accounts.flatMap((entry) => "route" in entry ? [entry.pin ?? target.current?.revision].filter((revision) => revision !== undefined) : []));
+    : { current: null, lastResolved: null, failedAt: null };
+  const revisions = new Set(fleet.accounts.flatMap((entry) => "route" in entry
+    ? [entry.pin ?? target.lastResolved?.revision].filter((revision) => revision !== undefined) : []));
   const manifests = new Map(yield* Effect.forEach(revisions, (revision) => trustedManifest(fleet, cache, state, revision).pipe(
     Effect.map((manifest) => [revision, manifest] as const),
   )));
