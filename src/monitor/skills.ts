@@ -1,26 +1,65 @@
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { Effect } from "effect";
 import { main } from "../platform/platform";
+import { alertsCommand } from "./alerts";
 import { exportCommand, reportCommand } from "./account-report";
-import { refreshCommand, statusCommand } from "./refresh";
+import { healthCommand, heartbeatCommand } from "./health";
+import { refreshCommand } from "./refresh";
+import { statusCommand } from "./status";
 import { verifyCommand } from "./verify";
 import { referenceCommand } from "./trusted-reference";
 
-const usage = "Usage: skills verify --json --checkout DIR --revision COMMIT [--manifest FILE]\n       skills report\n       skills export --json\n       skills refresh\n       skills status --json\n       skills reference --json --scope MACHINE/ENVIRONMENT/ACCOUNT/INSTALL";
+const usage = "Usage: skills verify --json --checkout DIR --revision COMMIT [--manifest FILE]\n       skills report [--blocked update_refused_dirty]\n       skills export --json\n       skills refresh\n       skills status --json\n       skills alerts --jsonl --after CURSOR\n       skills health --json [--record]\n       skills heartbeat --json\n       skills reference --json --scope MACHINE/ENVIRONMENT/ACCOUNT/INSTALL";
+
+const exact = (args: readonly string[], ...expected: readonly string[]) =>
+  args.length === expected.length && expected.every((value, index) => args[index] === value);
+
+const verification = Effect.fnUntraced(function* (command: string | undefined, args: readonly string[]) {
+  if (command === "verify") {
+    const flags = args.filter((arg) => arg !== "--json");
+    if (flags.length === args.length - 1) return yield* verifyCommand(flags);
+  }
+  const scope = args[2];
+  if (command === "reference" && scope !== undefined && exact(args, "--json", "--scope", scope)) return yield* referenceCommand(scope);
+  return false;
+});
+
+const reportInvocation = (args: readonly string[]) => {
+  if (exact(args)) return reportCommand();
+  return exact(args, "--blocked", "update_refused_dirty") ? reportCommand("update_refused_dirty") : null;
+};
+
+const healthInvocation = (args: readonly string[]) => {
+  if (exact(args, "--json")) return healthCommand(false);
+  return exact(args, "--json", "--record") ? healthCommand(true) : null;
+};
+
+const monitoring = (command: string, args: readonly string[]) => {
+  switch (command) {
+    case "report": return reportInvocation(args);
+    case "export": return exact(args, "--json") ? exportCommand : null;
+    case "refresh": return exact(args) ? refreshCommand : null;
+    case "status": return exact(args, "--json") ? statusCommand : null;
+    case "alerts":
+      return args[2] !== undefined && exact(args, "--jsonl", "--after", args[2]) ? alertsCommand(args[2]) : null;
+    case "health": return healthInvocation(args);
+    case "heartbeat": return exact(args, "--json") ? heartbeatCommand : null;
+    default: return null;
+  }
+};
 
 const cli = Effect.gen(function* () {
   const [command, ...args] = process.argv.slice(2);
-  if (command === "--help" && args.length === 0) {
+  if (command === "--help" && exact(args)) {
     console.log(usage);
     return;
   }
-  const flags = args.filter((arg) => arg !== "--json");
-  if (command === "verify" && flags.length === args.length - 1 && (yield* verifyCommand(flags))) return;
-  if (command === "reference" && args.length === 3 && args[0] === "--json" && args[1] === "--scope" && args[2] !== undefined && (yield* referenceCommand(args[2]))) return;
-  if (command === "report" && args.length === 0) return yield* reportCommand;
-  if (command === "export" && args.length === 1 && args[0] === "--json") return yield* exportCommand;
-  if (command === "refresh" && args.length === 0) return yield* refreshCommand;
-  if (command === "status" && args.length === 1 && args[0] === "--json") return yield* statusCommand;
+  if (yield* verification(command, args)) return;
+  const program = monitoring(command ?? "", args);
+  if (program !== null) {
+    yield* program;
+    return;
+  }
   console.error(usage);
   process.exitCode = 2;
 });

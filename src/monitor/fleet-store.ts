@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { MalformedRecord } from "../platform/failures";
 import { Cycle, Observation, Target, fromStored } from "./fleet-data";
 import type { Report } from "./report-data";
+import { journalSnapshot } from "./alert-store";
 import { openReadOnly, sqlite } from "./state-db";
 
 const cycleFrom = fromStored(Cycle);
@@ -24,7 +25,8 @@ export const readCycle = Effect.fnUntraced(function* (state: string) {
   const db = yield* openReadOnly(databaseIn(state));
   const row = yield* sqlite(() => db.query<{ body: string }, []>("SELECT body FROM cycle WHERE id = 1").get());
   if (row === null) return yield* new MalformedRecord({ message: "No Skills collection has committed. Run skills refresh." });
-  return yield* cycleFrom(row.body);
+  const cycle = yield* cycleFrom(row.body);
+  return { cycle, journal: yield* journalSnapshot(db) };
 });
 
 export const readTarget = Effect.fnUntraced(function* (db: Database, source: string) {

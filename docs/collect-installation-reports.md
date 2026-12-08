@@ -129,5 +129,6 @@ It does not read enrollment files, fetch a ref, or run SSH.
 
 ## Related topics
 
+- [Watch Skills installation alerts](watch-installation-alerts.md)
 - [Verify a Skills installation](verify-installation.md)
 - [The skills config](config.md)
