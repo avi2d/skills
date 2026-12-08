@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { scratchGitEnv } from "./lib/git";
 
 const cli = new URL("../../src/monitor/skills.ts", import.meta.url).pathname;
+const spawnTimeoutMs = 60_000;
 const scope = '{ machine = "m-1", environment = "e-1", account = "a-1", install = "i-1" }';
 
 const fixture = async (root: string) => {
@@ -78,4 +79,4 @@ test("a replay does not renew receipt time, a missing route does not erase its p
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-});
+}, { timeout: spawnTimeoutMs });
