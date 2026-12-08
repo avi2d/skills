@@ -3,7 +3,7 @@ import { MalformedRecord } from "../platform/failures";
 import { unlessAbsent } from "../platform/files";
 import { accountConfig, stateDir } from "./monitor-config";
 import { realPath, textAt } from "./read-files";
-import { parseReport, REPORT_LIMIT, scopeKey, type Blocker, type Report } from "./report-data";
+import { formatReport, parseReport, REPORT_LIMIT, scopeKey, type Blocker, type Report } from "./report-data";
 import { readSessions } from "./session-spool";
 import { begin, privateState } from "./state-db";
 import { replaceRecord } from "./replace-record";
@@ -13,7 +13,7 @@ import { verify } from "./verify";
 const exportFile = (dir: string) => `${dir}/account-report.json`;
 
 const replaceExport = Effect.fnUntraced(function* (file: string, report: Report) {
-  const body = JSON.stringify(report);
+  const body = yield* formatReport(report);
   if (new TextEncoder().encode(body).length > REPORT_LIMIT) {
     return yield* new MalformedRecord({ message: "The Skills report exceeds its size limit." });
   }
@@ -59,5 +59,5 @@ export const exportCommand = Effect.gen(function* () {
   const file = yield* realPath(exportFile(dir));
   if (Option.isNone(file)) return yield* new MalformedRecord({ message: "No Skills report exists. Run skills report." });
   const data = yield* parseReport(yield* textAt(file.value, REPORT_LIMIT));
-  console.log(JSON.stringify(data));
+  console.log(yield* formatReport(data));
 });

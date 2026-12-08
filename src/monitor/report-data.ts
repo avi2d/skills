@@ -53,7 +53,13 @@ export const Report = Schema.Union([
 export type Report = typeof Report.Type;
 export const REPORT_LIMIT = 256 * 1024;
 
-const decodeReport = Schema.decodeUnknownEffect(Schema.fromJsonString(Report), { onExcessProperty: "error" });
-export const parseReport = (text: string): Effect.Effect<Report, MalformedRecord> => decodeReport(text).pipe(
-  Effect.mapError(() => new MalformedRecord({ message: "Expected a skills.report.v1 or skills.report.v2 document." })),
-);
+const ReportJson = Schema.fromJsonString(Report);
+const parseOptions = { onExcessProperty: "error" } as const;
+const decodeReport = Schema.decodeUnknownEffect(ReportJson, parseOptions);
+const encodeReport = Schema.encodeEffect(ReportJson, parseOptions);
+const reportError = () => new MalformedRecord({ message: "Expected a skills.report.v1 or skills.report.v2 document." });
+
+export const parseReport = (text: string): Effect.Effect<Report, MalformedRecord> =>
+  decodeReport(text).pipe(Effect.mapError(reportError));
+export const formatReport = (report: Report): Effect.Effect<string, MalformedRecord> =>
+  encodeReport(report).pipe(Effect.mapError(reportError));

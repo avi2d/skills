@@ -51,7 +51,8 @@ A checkout mismatch appears in status before it qualifies for an alert.
 A confirmed launch exit closes its episodes as `scope_ended`.
 An unproved exit does not clear them.
 A deliberate launch retirement closes its episodes as `scope_retired`, not as an exit or match.
-While the installed files are behind the target, the installed mismatch owns the alert, and a stale receipt neither opens nor closes a load mismatch.
+A stale receipt opens a load mismatch only when a fresh report confirms the installed files match the target.
+If the installed files stop matching, that does not close an open load mismatch.
 [Check what a Skills session loaded](check-session-loads.md) explains what makes a receipt valid.
 
 If your update command refused to run because the checkout was dirty, run `skills report --blocked update_refused_dirty` on that account.

@@ -1,5 +1,5 @@
 import type { DispatcherIdentities } from "./manifest";
-import { LEASE_LIFETIME, type LoadReceipt, type Session } from "./session-data";
+import { LEASE_LIFETIME, unattributedLoad, type CollectedSession, type LoadReceipt, type Session } from "./session-data";
 
 type Receipt = typeof LoadReceipt.Type;
 type Expected = typeof DispatcherIdentities.Type | undefined;
@@ -18,9 +18,10 @@ const livenessOf = ({ exitedAt, liveAt }: Session, checkedAt: string, fresh: boo
   return fresh && liveAt !== null && Date.parse(checkedAt) - Date.parse(liveAt) < LEASE_LIFETIME ? "active" : "unknown";
 };
 
-const reasons = (fresh: boolean, liveness: ReturnType<typeof livenessOf>, latest: ReturnType<typeof assessment>) => {
+const reasons = (fresh: boolean, liveness: ReturnType<typeof livenessOf>, latest: ReturnType<typeof assessment>, unattributed: boolean) => {
   if (!fresh) return ["report_expired"];
   if (liveness === "unknown") return ["liveness_unknown"];
+  if (unattributed) return ["load_unattributed"];
   if (latest === null) return ["awaiting_receipt"];
   if (latest.status === "stale") return ["load_mismatch"];
   return latest.status === "unknown" ? ["target_unavailable"] : [];
@@ -37,7 +38,7 @@ type SessionStatus = Omit<Session, "initial" | "latest"> & {
   };
 };
 
-export function sessionStatus(session: Session, expected: Expected, checkedAt: string, receivedAt: string, fresh: boolean): SessionStatus {
+export function sessionStatus(session: CollectedSession, expected: Expected, checkedAt: string, receivedAt: string, fresh: boolean): SessionStatus {
   const { initial, latest, ...launch } = session;
   const liveness = livenessOf(session, checkedAt, fresh);
   const comparable = session.retiredAt === null && liveness !== "unknown" && fresh;
@@ -46,7 +47,7 @@ export function sessionStatus(session: Session, expected: Expected, checkedAt: s
     ...launch, liveness, sessionId: compared?.sessionId ?? null,
     loaded: {
       status: compared?.status ?? "unknown",
-      reasonCodes: session.retiredAt !== null ? ["scope_retired"] : reasons(fresh, liveness, compared),
+      reasonCodes: session.retiredAt !== null ? ["scope_retired"] : reasons(fresh, liveness, compared, unattributedLoad in session),
       initial: assessment(initial, expected, comparable, receivedAt),
       latest: compared,
     },

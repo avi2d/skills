@@ -25,25 +25,39 @@ export const Settlement = Schema.Struct(settlement).check(
   Schema.makeFilter(({ exitedAt, retiredAt }) => exitedAt !== null || retiredAt !== null),
 );
 
-const sessionFields = {
+const Session = Schema.Struct({
   ...settlement, profile: Label, startedAt: Instant,
   liveAt: Schema.NullOr(Instant),
   initial: Schema.NullOr(LoadReceipt), latest: Schema.NullOr(LoadReceipt),
-};
-const Session = Schema.Struct(sessionFields).check(Schema.makeFilter((launch) => {
+});
+export type Session = typeof Session.Type;
+
+const validSession = Schema.makeFilter((launch: Session) => {
   const { launchId, startedAt, liveAt, exitedAt, retiredAt, initial, latest } = launch;
   return (retiredAt === null || startedAt <= retiredAt) && (exitedAt === null || startedAt <= exitedAt) &&
     (liveAt === null || within(liveAt, startedAt, exitedAt)) &&
     (initial === null || isInitial(initial)) &&
     [initial, latest].every((item) => item === null || (item.launchId === launchId && within(item.observedAt, startedAt, exitedAt)));
-}));
+});
 
-export type Session = typeof Session.Type;
+export const unattributedLoad = Symbol("unattributedLoad");
+const CollectedSession = Schema.Union([
+  Session,
+  Schema.Struct({ ...Session.fields, initial: Schema.Null, latest: Schema.Null, [unattributedLoad]: Schema.Literal(true) }),
+]).check(validSession);
+export type CollectedSession = typeof CollectedSession.Type;
 
-const ReportedSession = Schema.Struct({ ...sessionFields, ambiguous: Schema.optionalKey(Schema.Boolean) }).pipe(
-  Schema.decodeTo(Session, SchemaTransformation.transform({
-    decode: ({ ambiguous, ...session }) => ambiguous === true ? { ...session, initial: null, latest: null } : session,
-    encode: (session) => session,
+// JSON output omits symbol keys. The SQLite encoder keeps the legacy evidence.
+const ReportedSession = Schema.Struct({ ...Session.fields, ambiguous: Schema.optionalKey(Schema.Boolean) }).pipe(
+  Schema.decodeTo(CollectedSession, SchemaTransformation.transform({
+    decode: ({ ambiguous, ...session }) => ambiguous === true
+      ? { ...session, initial: null, latest: null, [unattributedLoad]: true as const }
+      : session,
+    encode: (session) => {
+      if (!(unattributedLoad in session)) return session;
+      const { [unattributedLoad]: _, ...launch } = session;
+      return { ...launch, ambiguous: true };
+    },
   })),
 );
 

@@ -8,7 +8,8 @@ import { Effect, Schema } from "effect";
 import { fromStored, Observation } from "../../src/monitor/fleet-data";
 import { manifestId, parseManifest, type Manifest } from "../../src/monitor/manifest";
 import { trustedManifest } from "../../src/monitor/manifest-cache";
-import { parseReport, type Report } from "../../src/monitor/report-data";
+import { formatReport, parseReport, type Report } from "../../src/monitor/report-data";
+import { unattributedLoad } from "../../src/monitor/session-data";
 import { fetchReference } from "../../src/monitor/trusted-reference";
 import { saidBy, valueOf } from "../lib/effect";
 
@@ -54,10 +55,14 @@ test("legacy v2 sessions lose the retired ambiguous flag and its load evidence b
   const current = { ...report, version: "skills.report.v2", sessions: [session] } as const;
   const withSession = (extra: object) => JSON.stringify({ ...current, sessions: [{ ...session, ...extra }] });
   expect(await valueOf(parseReport(JSON.stringify(current)))).toEqual(current);
+  expect(JSON.parse(await valueOf(formatReport(current)))).toEqual(current);
   expect(await valueOf(parseReport(withSession({ ambiguous: false })))).toEqual(current);
-  const discarded = { ...current, sessions: [{ ...session, initial: null, latest: null }] };
-  expect(await valueOf(parseReport(withSession({ ambiguous: true })))).toEqual(discarded);
-  const stored = await valueOf(fromStored(Observation)(JSON.stringify({ report: JSON.parse(withSession({ ambiguous: true })), receivedAt: checkedAt })));
+  const discarded = { ...current, sessions: [{ ...session, initial: null, latest: null, [unattributedLoad]: true }] };
+  const legacy = await valueOf(parseReport(withSession({ ambiguous: true })));
+  expect(legacy).toEqual(discarded);
+  const encoded = await valueOf(formatReport(legacy));
+  expect(await valueOf(parseReport(encoded))).toEqual(legacy);
+  const stored = await valueOf(fromStored(Observation)(`{"report":${encoded},"receivedAt":"${checkedAt}"}`));
   expect(stored).toEqual({ report: discarded, receivedAt: checkedAt });
   expect(JSON.stringify(stored)).not.toContain("ambiguous");
   expect(await saidBy(parseReport(withSession({ ambiguous: "true" })))).toContain("Expected");
