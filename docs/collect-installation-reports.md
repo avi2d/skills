@@ -9,7 +9,8 @@ Neither command updates an installation or starts a harness.
 
 ## Before you begin
 
-- The `skills` executable and a trusted manifest, built as [Verify a Skills installation](verify-installation.md) describes.
+- The `skills` executable, built as [Verify a Skills installation](verify-installation.md) describes.
+- The Bun version pinned in each target commit's `.bun-version`, on the collector's `PATH`.
 - An account that can read each enrolled report through a file or a restricted SSH route.
 - Git on the collector, with access to the upstream you trust.
 
@@ -17,20 +18,23 @@ Neither command updates an installation or starts a harness.
 
 1. Create `$XDG_CONFIG_HOME/skills/account.toml`, or `$HOME/.config/skills/account.toml` if `XDG_CONFIG_HOME` is unset.
    Make the file readable only by its owner.
-   Replace the example paths and commit ID.
+   Replace the example paths.
    Use the same opaque scope IDs in the reporter and collector files.
    Do not use hostnames, usernames, or paths as IDs because reports include the IDs.
 
    ```toml
    checkout = "/home/example/src/skills"
-   revision = "0123456789abcdef0123456789abcdef01234567"
-   manifest = "/home/example/.config/skills/approved.json"
+   reference = { kind = "file", path = "/home/example/trusted-reference.json" }
    scope = { machine = "m-01", environment = "e-01", account = "a-01", install = "i-01" }
    ```
 
+1. Enroll the account on the collector and run `skills refresh` before the first report.
+   Give the reporter read access to its scoped reference as described below.
 1. Run `skills report`, then `skills export --json` from the account that ran the linker.
    The export contains the last complete report and does not run a check.
-   Compare its `facts` with a direct `skills verify --json` using the same checkout, revision, and manifest.
+   For a direct comparison, save the reference's `manifest` object as a JSON file outside the checked installation.
+   Run `skills verify --json` with the same `--checkout`, the reference's `revision` as `--revision`, and that file as `--manifest`.
+   Compare its output with the exported `facts`.
    The timestamps can differ because the commands check separately.
 
 1. Schedule `skills report` every five minutes.
@@ -73,14 +77,31 @@ Use distinct state directories if one account reports more than one installation
    Do not use a key that grants a shell.
    A refused route leaves the other accounts visible.
 
-1. Place the trusted manifest under `manifestDir` as `<commit>.json`.
-   Copy the same manifest to the reporter when you change its approved revision.
-   The collector checks the manifest's ID before it uses an installed result.
-   If the manifest is missing or does not match the report, the collector can still compare the checkout revision.
+1. Keep `manifestDir` writable only by the collector's owner.
+   The collector builds a manifest from each exact target commit in an isolated directory, using its pinned Bun version and frozen lockfile.
+   Dependency lifecycle scripts do not run.
+   It caches the result under `manifestDir/skills.manifest.v1/<commit>.json`.
+   Do not populate this cache from an installed checkout.
+   A build failure leaves installed comparison unknown without hiding a proven Git lag.
 
    The collector fetches `refs/heads/main` from the public Skills repo into its own Git cache.
    Set `upstream` and `ref` at the top of `fleet.toml` if you use a different trusted source.
+   This upstream supplies executable build code, so use only a source you trust.
    To keep an account at a fixed revision, set `pin` in its account entry to the full commit ID.
+   If every monitored account has a pin, the collector fetches only missing pinned commits, not the moving ref.
+
+1. Give each reporter read access to its reference, not to the collector's whole state directory.
+   Each refresh writes `references/<machine>/<environment>/<account>/<install>.json` inside the collector's state directory.
+   A file reference must resolve outside the checked installation.
+   Use an operator-controlled path that the checked installation cannot replace.
+   If you stage a reference elsewhere, deliver each complete file atomically through your trusted transport.
+   No account configuration edit is needed when the target moves.
+
+   For a remote collector, set `reference = { kind = "ssh", host = "skills-reference-example" }` in `account.toml`.
+   Pin its host key and use a dedicated key restricted to `skills reference --json --scope m-01/e-01/a-01/i-01` on the collector.
+   Apply the same SSH restrictions as for the report route, including a forced command and no shell.
+   The reference route returns only that scope's target and trusted expectations, never account settings or paths.
+   A missing reference produces unknown facts, not a healthy installation.
 
 1. Run `skills refresh`, then `skills status --json`.
    After the first successful refresh, schedule it on the collector.
@@ -96,9 +117,14 @@ It does not read enrollment files, fetch a ref, or run SSH.
   When a refresh cannot reach upstream, it sets `desired.current` to null and keeps the earlier target in `desired.lastResolved`.
 - Read `comparison.checkout` and `comparison.installed` separately.
   `comparison.behind` is a count only when the Git cache can prove the relation.
+  Installed comparison matches a content ID over all manifest expectations except the commit ID.
+  Identical expectations at different commits can match without claiming the checkout is at the newer commit.
 - Read `collection` for the result of the last attempt and `last.receivedAt` for the last accepted report.
   A replay, bad sample time, or failed route does not move that timestamp.
-  Once a report expires, read its facts as history, not as the account's current state.
+- Read `ageMs` and `freshness` for the sample's age, measured from `last.report.facts.checkedAt`.
+  Skills uses the earlier of sample time and receipt time, so a fast reporter clock cannot make the sample look newer.
+  Negative ages clamp to zero.
+  After 15 minutes, comparisons become unknown and `lastComparison` keeps the historical result.
 
 ## Related topics
 

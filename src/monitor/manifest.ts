@@ -23,7 +23,7 @@ const LocalYaml = Schema.Struct({
   home: RelativePath, target: RelativePath, defaultDigest: Sha256, graftedDigest: Sha256,
 });
 
-const Manifest = Schema.Struct({
+export const Manifest = Schema.Struct({
   version: Schema.Literal("skills.manifest.v1"),
   commit: Commit,
   links: Schema.Array(Link),
@@ -51,7 +51,7 @@ export function canonicalJson(value: Schema.Json): string {
   return JSON.stringify(sort(value));
 }
 
-export const manifestId = (manifest: Manifest): Effect.Effect<string, never, Digest.Digest> => digest(canonicalJson(manifest));
+export const manifestId = (manifest: Manifest): Effect.Effect<string, never, Digest.Digest> => digest(canonicalJson({ ...manifest, commit: null }));
 
 const parse = Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest), { onExcessProperty: "error" });
 

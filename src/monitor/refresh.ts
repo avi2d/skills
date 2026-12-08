@@ -4,14 +4,17 @@ import { acceptReport, publicStatus, type Observation, type RouteResult, type Ro
 import { commitCycle, createTables, databaseIn, readCycle, readObservation, readTarget, saveObservation, saveTarget, seenEpoch } from "./fleet-store";
 import { fleetConfig, stateDir, type Fleet } from "./monitor-config";
 import { scopeKey, type Report } from "./report-data";
+import { manifestId, type Manifest } from "./manifest";
+import { trustedManifest } from "./manifest-cache";
+import { publishReference } from "./trusted-reference";
 import { fetchReport } from "./report-route";
 import { begin, privateState } from "./state-db";
-import { expectedManifestId, relation, resolveTarget, sourceKey } from "./target";
+import { relation, resolveTarget, sourceKey } from "./target";
 
 const iso = (time = Date.now()) => new Date(time).toISOString();
 
-const installedStatus = (facts: Report["facts"] | undefined, revision: string | null, manifestId: string | null) => {
-  if (!facts || revision === null || manifestId === null || facts.revision !== revision || facts.manifestId !== manifestId) return "unknown";
+const installedStatus = (facts: Report["facts"] | undefined, expectedId: string | null) => {
+  if (!facts || expectedId === null || facts.manifestId !== expectedId) return "unknown";
   const current = facts.installed;
   if (current === null) return "unknown";
   const findings = [
@@ -28,7 +31,7 @@ const installedStatus = (facts: Report["facts"] | undefined, revision: string | 
 const compare = Effect.fnUntraced(function* (cache: string, last: Observation | null, target: string | null, manifest: string | null) {
   const head = last?.report.facts.checkout.head ?? null;
   const checkout = head === null || target === null ? "unknown" : head === target ? "current" : "stale";
-  return { ...(yield* relation(cache, head, target)), checkout, installed: installedStatus(last?.report.facts, target, manifest) } as const;
+  return { ...(yield* relation(cache, head, target)), checkout, installed: installedStatus(last?.report.facts, manifest) } as const;
 });
 
 const collect = Effect.fnUntraced(function* (
@@ -57,20 +60,25 @@ const currentTarget = Effect.fnUntraced(function* (db: Database, fleet: Fleet, c
 });
 
 const accountRow = Effect.fnUntraced(function* (
-  db: Database, cache: string, manifestDir: string, at: string,
+  db: Database, cache: string, state: string, manifests: ReadonlyMap<string, Manifest | null>, at: string,
   target: { current: typeof Target.Type | null; lastResolved: typeof Target.Type | null },
   entry: Fleet["accounts"][number],
 ) {
-  if ("excluded" in entry) return { kind: "not_monitored", scope: entry.scope } satisfies Row;
-  const observed = yield* collect(db, entry, at);
+  if ("excluded" in entry) {
+    yield* publishReference(state, { version: "skills.reference.v1", scope: entry.scope, revision: null, manifest: null });
+    return { kind: "not_monitored", scope: entry.scope } satisfies Row;
+  }
   const pin = entry.pin === undefined ? null : { revision: entry.pin, resolvedAt: at };
   const current = pin ?? target.current;
   const revision = current?.revision ?? null;
-  const manifestId = revision === null ? null : yield* expectedManifestId(manifestDir, revision);
+  const manifest = revision === null ? null : manifests.get(revision) ?? null;
+  const id = manifest === null ? null : yield* manifestId(manifest);
+  yield* publishReference(state, { version: "skills.reference.v1", scope: entry.scope, revision, manifest });
+  const observed = yield* collect(db, entry, at);
   return {
     kind: "enrolled", scope: entry.scope, enrollmentSince: observed.since, last: observed.last, collection: observed.collection,
-    desired: { policy: pin === null ? "ref" : "pin", current, lastResolved: pin ?? target.lastResolved, manifestId },
-    comparison: yield* compare(cache, observed.last, revision, manifestId),
+    desired: { policy: pin === null ? "ref" : "pin", current, lastResolved: pin ?? target.lastResolved, manifestId: id },
+    comparison: yield* compare(cache, observed.last, revision, id),
   } satisfies Row;
 });
 
@@ -85,7 +93,11 @@ export const refreshCommand = Effect.scoped(Effect.gen(function* () {
   const target = fleet.accounts.some((entry) => "route" in entry && entry.pin === undefined)
     ? yield* currentTarget(db, fleet, cache)
     : { current: null, lastResolved: null };
-  const accounts = yield* Effect.forEach(fleet.accounts, (entry) => accountRow(db, cache, fleet.manifestDir, at, target, entry), { concurrency: 4 });
+  const revisions = new Set(fleet.accounts.flatMap((entry) => "route" in entry ? [entry.pin ?? target.current?.revision].filter((revision) => revision !== undefined) : []));
+  const manifests = new Map(yield* Effect.forEach(revisions, (revision) => trustedManifest(fleet, cache, state, revision).pipe(
+    Effect.map((manifest) => [revision, manifest] as const),
+  )));
+  const accounts = yield* Effect.forEach(fleet.accounts, (entry) => accountRow(db, cache, state, manifests, at, target, entry), { concurrency: 4 });
   yield* commitCycle(db, { committedAt: iso(), accounts });
 }));
 

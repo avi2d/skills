@@ -63,7 +63,9 @@ const unknownComparison = { relation: "unknown", behind: null, checkout: "unknow
 
 const statusRow = (row: Row, now: number) => {
   if (row.kind === "not_monitored") return row;
-  const ageMs = row.last === null ? null : Math.max(0, now - Date.parse(row.last.receivedAt));
+  const ageMs = row.last === null ? null : Math.max(0, now - Math.min(
+    Date.parse(row.last.report.facts.checkedAt), Date.parse(row.last.receivedAt),
+  ));
   const freshness = ageMs === null ? "unobserved" : ageMs < REPORT_MAX_AGE_MS ? "fresh" : "expired";
   const { comparison, ...account } = row;
   return {

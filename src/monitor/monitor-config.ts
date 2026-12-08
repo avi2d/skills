@@ -9,13 +9,11 @@ const Alias = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0
 const Ref = Schema.String.check(Schema.isPattern(/^refs\/heads\/[a-zA-Z0-9][a-zA-Z0-9._/-]*$/));
 const Https = Schema.String.check(Schema.isPattern(/^https:\/\/[a-zA-Z0-9.-]+(?::[0-9]+)?\/[a-zA-Z0-9._/-]+$/));
 
-const Account = Schema.Struct({
-  scope: Identity, checkout: Absolute, revision: Commit, manifest: Schema.optionalKey(Absolute),
-});
-const Route = Schema.Union([
+export const Route = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("file"), path: Absolute }),
   Schema.Struct({ kind: Schema.Literal("ssh"), host: Alias }),
 ]);
+const Account = Schema.Struct({ scope: Identity, checkout: Absolute, reference: Route });
 const Enrollment = Schema.Union([
   Schema.Struct({ scope: Identity, route: Route, pin: Schema.optionalKey(Commit) }),
   Schema.Struct({ scope: Identity, excluded: Schema.Literal(true) }),

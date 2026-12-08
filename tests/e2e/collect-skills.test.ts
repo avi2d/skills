@@ -24,7 +24,7 @@ const fixture = async (root: string) => {
   await $`git clone -q --no-local ${upstream} ${checkout}`;
   await $`git -c user.name=Fixture -c user.email=fixture@example.test commit --allow-empty -qm approved`.cwd(upstream);
   const revision = (await $`git rev-parse HEAD`.cwd(upstream).text()).trim();
-  await writeFile(account, `scope = ${scope}\ncheckout = "${checkout}"\nrevision = "${revision}"\n`, { mode: 0o600 });
+  await writeFile(account, `scope = ${scope}\ncheckout = "${checkout}"\nreference = { kind = "file", path = "${reader}/references/m-1/e-1/a-1/i-1.json" }\n`, { mode: 0o600 });
   await writeFile(fleet, `upstream = "${upstream}"
 manifestDir = "${root}"
 [[accounts]]
@@ -43,6 +43,7 @@ test("a replay does not renew receipt time, a missing route does not erase its p
   const root = await mkdtemp(join(await realpath(tmpdir()), "skills-collect-"));
   try {
     const { checkout, upstream, writer, reader, account, fleet, revision, call } = await fixture(root);
+    await call(reader, fleet, ["refresh"]);
     await call(writer, account, ["report"]);
     const text = await call(writer, account, ["export", "--json"]);
     const direct: unknown = JSON.parse(await call(writer, account, ["verify", "--json", "--checkout", checkout, "--revision", revision]));
@@ -59,7 +60,7 @@ test("a replay does not renew receipt time, a missing route does not erase its p
       comparison: { relation: "behind", behind: 1, checkout: "stale", installed: "unknown" },
     };
     const first = await status();
-    expect(first).toMatchObject({ accounts: [observed, { collection: "route_unavailable", last: null }] });
+    expect(first).toMatchObject({ accounts: [observed, { kind: "enrolled", collection: "route_unavailable", last: null, freshness: "unobserved", comparison: { installed: "unknown", checkout: "unknown" } }] });
 
     await call(reader, fleet, ["refresh"]);
     const replay = await status();

@@ -1,7 +1,7 @@
 import { Config, Effect, Equal, Option, Path } from "effect";
 import { parseCommit, readCheckout, unavailableCheckout } from "./checkout";
 import { readInstalled } from "./installed";
-import { manifestId, parseManifest } from "./manifest";
+import { manifestId, parseManifest, type Manifest } from "./manifest";
 import { realPath, textAt } from "./read-files";
 
 const readablePath = (value: string) => realPath(value).pipe(Effect.option, Effect.map(Option.flatten));
@@ -27,12 +27,12 @@ const stableObservation = Effect.fnUntraced(function* <A, R>(read: Effect.Effect
   return null;
 });
 
-const checkoutAssessment = (head: string | null, revision: string) =>
-  head === null ? { status: "unknown", reason: "revision_unavailable" } as const
+const checkoutAssessment = (head: string | null, revision: string | null) =>
+  head === null || revision === null ? { status: "unknown", reason: "revision_unavailable" } as const
     : head === revision ? { status: "current", reason: null } as const
     : { status: "stale", reason: "revision_mismatch" } as const;
 
-export const verify = Effect.fnUntraced(function* (checkout: string, revision: string, manifestFile: string | undefined) {
+export const verify = Effect.fnUntraced(function* (checkout: string, revision: string | null, baseline: string | Manifest | undefined) {
   const home = yield* configPath("HOME");
   const report = { version: "skills.verify.v1", checkedAt: new Date().toISOString(), revision } as const;
   const before = yield* readablePath(checkout);
@@ -46,7 +46,9 @@ export const verify = Effect.fnUntraced(function* (checkout: string, revision: s
     };
   }
   const repo = before.value;
-  const manifest = manifestFile === undefined ? null : yield* readBaseline(manifestFile, repo, revision);
+  const manifest = revision === null || baseline === undefined ? null
+    : typeof baseline === "string" ? yield* readBaseline(baseline, repo, revision)
+    : baseline.commit === revision ? baseline : null;
   const id = manifest === null ? null : yield* manifestId(manifest);
   const rootsMatch = Effect.andThen(stillAt(checkout, repo), (matches) =>
     matches && Option.isSome(homeRoot) ? stillAt(home, homeRoot.value) : Effect.succeed(matches),

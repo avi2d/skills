@@ -28,7 +28,7 @@ const Installed = Schema.Struct({
 const Verify = Schema.Struct({
   version: Schema.Literal("skills.verify.v1"),
   checkedAt: Instant,
-  revision: Commit,
+  revision: Schema.NullOr(Commit),
   checkout: Schema.Struct({
     head: Schema.NullOr(Commit), detached: Schema.NullOr(Schema.Boolean), dirty: Schema.NullOr(Schema.Boolean),
     status: Schema.Literals(["current", "stale", "unknown"]),

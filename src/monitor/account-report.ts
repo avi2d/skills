@@ -1,10 +1,12 @@
 import { Effect, Option } from "effect";
 import { MalformedRecord } from "../platform/failures";
-import { attempt, unlessAbsent } from "../platform/files";
+import { unlessAbsent } from "../platform/files";
 import { accountConfig, stateDir } from "./monitor-config";
 import { realPath, textAt } from "./read-files";
 import { parseReport, REPORT_LIMIT, scopeKey, type Report } from "./report-data";
 import { begin, privateState } from "./state-db";
+import { replaceRecord } from "./replace-record";
+import { fetchReference } from "./trusted-reference";
 import { verify } from "./verify";
 
 const exportFile = (dir: string) => `${dir}/account-report.json`;
@@ -14,11 +16,7 @@ const replaceExport = Effect.fnUntraced(function* (file: string, report: Report)
   if (new TextEncoder().encode(body).length > REPORT_LIMIT) {
     return yield* new MalformedRecord({ message: "The Skills report exceeds its size limit." });
   }
-  const temp = `${file}.${crypto.randomUUID()}`;
-  yield* attempt(temp, (fs) => fs.writeFileString(temp, `${body}\n`, { mode: 0o600, flag: "wx" })).pipe(
-    Effect.andThen(attempt(file, (fs) => fs.rename(temp, file))),
-    Effect.ensuring(attempt(temp, (fs) => fs.remove(temp, { force: true })).pipe(Effect.orDie)),
-  );
+  yield* replaceRecord(file, body);
 });
 
 const report = Effect.gen(function* () {
@@ -29,7 +27,8 @@ const report = Effect.gen(function* () {
   const file = exportFile(dir);
   const existing = yield* unlessAbsent(textAt(file, REPORT_LIMIT));
   const previous = Option.isSome(existing) ? yield* parseReport(existing.value) : null;
-  const facts = yield* verify(config.checkout, config.revision, config.manifest);
+  const reference = yield* fetchReference(config.reference, config.scope, config.checkout);
+  const facts = yield* verify(config.checkout, reference?.revision ?? null, reference?.manifest ?? undefined);
   const sameScope = previous !== null && scopeKey(previous.scope) === scopeKey(config.scope);
   if (sameScope && Date.parse(facts.checkedAt) <= Date.parse(previous.facts.checkedAt)) {
     return yield* new MalformedRecord({ message: "The report clock did not advance." });
