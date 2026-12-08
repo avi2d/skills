@@ -1,11 +1,14 @@
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { scratchGitEnv } from "./lib/git";
+import { bundleSkillsCli } from "./lib/skills-cli";
 
-const cli = new URL("../../src/monitor/skills.ts", import.meta.url).pathname;
-const spawnTimeoutMs = 60_000;
+let cli: Awaited<ReturnType<typeof bundleSkillsCli>> | undefined;
+
+beforeAll(async () => { cli = await bundleSkillsCli(); });
+afterAll(() => cli?.close());
 const scope = '{ machine = "m-1", environment = "e-1", account = "a-1", install = "i-1" }';
 
 const fixture = async (root: string) => {
@@ -35,48 +38,72 @@ route = { kind = "file", path = "${writer}/account-report.json" }
 scope = { machine = "m-2", environment = "e-1", account = "a-1", install = "i-1" }
 route = { kind = "file", path = "${root}/absent.json" }
 `, { mode: 0o600 });
+  if (cli === undefined) throw new Error("The Skills CLI bundle is unavailable.");
+  const entrypoint = cli.file;
   const call = (dir: string, file: string, args: readonly string[]) =>
-    $`${process.execPath} --no-env-file ${cli} ${args}`.env({ ...env, SKILLS_MONITOR_STATE: dir, SKILLS_MONITOR_CONFIG: file }).text();
-  return { checkout, upstream, writer, reader, account, fleet, revision, call };
+    $`${process.execPath} --no-env-file ${entrypoint} ${args}`.env({ ...env, SKILLS_MONITOR_STATE: dir, SKILLS_MONITOR_CONFIG: file }).text();
+  const refresh = () => call(reader, fleet, ["refresh"]);
+  const report = () => call(writer, account, ["report"]);
+  const status = async (): Promise<unknown> => JSON.parse(await call(reader, "no-config", ["status", "--json"]));
+  return { checkout, upstream, writer, account, revision, call, refresh, report, status };
 };
 
-test("a replay does not renew receipt time, a missing route does not erase its peer, and a failed upstream cannot be replaced by the installed HEAD", async () => {
+const withFixture = (check: (setup: Awaited<ReturnType<typeof fixture>>, root: string) => Promise<void>) => async () => {
   const root = await mkdtemp(join(await realpath(tmpdir()), "skills-collect-"));
   try {
-    const { checkout, upstream, writer, reader, account, fleet, revision, call } = await fixture(root);
-    await call(reader, fleet, ["refresh"]);
-    await call(writer, account, ["report"]);
-    const text = await call(writer, account, ["export", "--json"]);
-    const direct: unknown = JSON.parse(await call(writer, account, ["verify", "--json", "--checkout", checkout, "--revision", revision]));
-    expect(text).not.toContain(root);
-    expect(JSON.parse(text)).toMatchObject({
-      sequence: 1, facts: expect.objectContaining({ ...(typeof direct === "object" && direct), checkedAt: expect.any(String) }),
-    });
-
-    await call(reader, fleet, ["refresh"]);
-    const status = async (): Promise<unknown> => JSON.parse(await call(reader, "no-config", ["status", "--json"]));
-    const observed = {
-      collection: "accepted", freshness: "fresh",
-      desired: { current: { revision } },
-      comparison: { relation: "behind", behind: 1, checkout: "stale", installed: "unknown" },
-    };
-    const first = await status();
-    expect(first).toMatchObject({ accounts: [observed, { kind: "enrolled", collection: "route_unavailable", last: null, freshness: "unobserved", comparison: { installed: "unknown", checkout: "unknown" } }] });
-
-    await call(reader, fleet, ["refresh"]);
-    const replay = await status();
-    expect(replay).toMatchObject({ accounts: [{ ...observed, collection: "replay" }, { collection: "route_unavailable" }] });
-    const last = (value: unknown): unknown => typeof value === "object" && value !== null && "accounts" in value &&
-      Array.isArray(value.accounts) ? value.accounts.map((row: unknown) => typeof row === "object" && row !== null && "last" in row ? row.last : null) : null;
-    expect(last(replay)).toEqual(last(first));
-
-    await rename(upstream, join(root, "offline"));
-    await call(reader, fleet, ["refresh"]);
-    expect(await status()).toMatchObject({ accounts: [
-      { desired: { current: null, lastResolved: { revision } }, comparison: { checkout: "unknown", behind: null } },
-      { collection: "route_unavailable" },
-    ] });
+    await check(await fixture(root), root);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-}, { timeout: spawnTimeoutMs });
+};
+
+const observations = (status: unknown): unknown =>
+  typeof status === "object" && status !== null && "accounts" in status && Array.isArray(status.accounts)
+    ? status.accounts.map((row: unknown) => typeof row === "object" && row !== null && "last" in row ? row.last : null)
+    : null;
+
+test("export matches direct verification rather than exposing the account's checkout path", withFixture(async (f, root) => {
+  await f.refresh();
+  await f.report();
+  const text = await f.call(f.writer, f.account, ["export", "--json"]);
+  const direct: unknown = JSON.parse(await f.call(f.writer, f.account, ["verify", "--json", "--checkout", f.checkout, "--revision", f.revision]));
+  expect(text).not.toContain(root);
+  expect(JSON.parse(text)).toMatchObject({
+    sequence: 1, facts: expect.objectContaining({ ...(typeof direct === "object" && direct), checkedAt: expect.any(String) }),
+  });
+}));
+
+test("refresh accepts a report even when its peer route is missing", withFixture(async (f) => {
+  await f.report();
+  await f.refresh();
+  expect(await f.status()).toMatchObject({ accounts: [
+    {
+      collection: "accepted", freshness: "fresh", desired: { current: { revision: f.revision } },
+      comparison: { relation: "behind", behind: 1, checkout: "stale", installed: "unknown" },
+    },
+    { kind: "enrolled", collection: "route_unavailable", last: null, freshness: "unobserved", comparison: { installed: "unknown", checkout: "unknown" } },
+  ] });
+}));
+
+test("refresh does not renew the receipt time of a replayed report", withFixture(async (f) => {
+  await f.report();
+  await f.refresh();
+  const first = await f.status();
+  expect(first).toMatchObject({ accounts: [{ collection: "accepted", last: { receivedAt: expect.any(String) } }, { last: null }] });
+
+  await f.refresh();
+  const replay = await f.status();
+  expect(replay).toMatchObject({ accounts: [{ collection: "replay" }, { collection: "route_unavailable" }] });
+  expect(observations(replay)).toEqual(observations(first));
+}));
+
+test("refresh does not substitute the installed HEAD when a local upstream disappears", withFixture(async (f, root) => {
+  await f.report();
+  await f.refresh();
+  await rename(f.upstream, join(root, "offline"));
+  await f.refresh();
+  expect(await f.status()).toMatchObject({ accounts: [
+    { desired: { current: null, lastResolved: { revision: f.revision } }, comparison: { checkout: "unknown", behind: null } },
+    { collection: "route_unavailable" },
+  ] });
+}));
