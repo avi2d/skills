@@ -1,8 +1,11 @@
 import type { Database } from "bun:sqlite";
 import { Effect } from "effect";
-import { acceptReport, publicStatus, type Observation, type RouteResult, type Row, type Target } from "./fleet-data";
-import { commitCycle, createTables, databaseIn, readCycle, readObservation, readTarget, saveObservation, saveTarget, seenEpoch } from "./fleet-store";
-import { fleetConfig, stateDir, type Fleet } from "./monitor-config";
+import { createJournal } from "./alert-store";
+import { updateEpisodes } from "./episode-state";
+import { fleetSignals } from "./fleet-signals";
+import { acceptReport, type Observation, type RouteResult, type Row, type Target } from "./fleet-data";
+import { commitCycle, createTables, databaseIn, readObservation, readTarget, saveObservation, saveTarget, seenEpoch } from "./fleet-store";
+import { fleetConfig, type Fleet } from "./monitor-config";
 import { scopeKey, type Report } from "./report-data";
 import { manifestId, type Manifest } from "./manifest";
 import { trustedManifest } from "./manifest-cache";
@@ -84,8 +87,8 @@ const accountRow = Effect.fnUntraced(function* (
     : yield* compare(cache, observed.last, known?.revision ?? null, knownManifest === null ? null : yield* manifestId(knownManifest));
   return {
     kind: "enrolled", scope: entry.scope, enrollmentSince: observed.since, last: observed.last, collection: observed.collection,
-    desired: { policy: pin === null ? "ref" : "pin", current, lastResolved: known, failedAt: target.failedAt, manifestId: id },
-    comparison, lastComparison,
+    desired: { policy: pin === null ? "ref" : "pin", current, lastResolved: known, failedAt: pin === null ? target.failedAt : null, manifestId: id },
+    comparison, lastComparison, ...(entry.routeGroup === undefined ? {} : { routeGroup: entry.routeGroup }),
   } satisfies Row;
 });
 
@@ -95,6 +98,7 @@ export const refreshCommand = Effect.scoped(Effect.gen(function* () {
   const db = yield* begin(databaseIn(state));
   if (db === null) return;
   yield* createTables(db);
+  yield* createJournal(db, { id: fleet.producerId ?? "collector", role: "collector" });
   const cache = `${state}/upstream.git`;
   const at = iso();
   const target = fleet.accounts.some((entry) => "route" in entry && entry.pin === undefined)
@@ -106,10 +110,7 @@ export const refreshCommand = Effect.scoped(Effect.gen(function* () {
     Effect.map((manifest) => [revision, manifest] as const),
   )));
   const accounts = yield* Effect.forEach(fleet.accounts, (entry) => accountRow(db, cache, state, manifests, at, target, entry), { concurrency: 4 });
-  yield* commitCycle(db, { committedAt: iso(), accounts });
-}));
-
-export const statusCommand = Effect.scoped(Effect.gen(function* () {
-  const cycle = yield* readCycle(yield* stateDir);
-  console.log(JSON.stringify(publicStatus(cycle, Date.now())));
+  const now = Date.now();
+  yield* updateEpisodes(db, fleetSignals(accounts, now, fleet.maintenanceUntil === undefined || now >= Date.parse(fleet.maintenanceUntil)), now);
+  yield* commitCycle(db, { committedAt: iso(now), accounts });
 }));

@@ -41,4 +41,5 @@ export const begin = Effect.fnUntraced(function* (file: string) {
   }).pipe(Effect.catchTag("SqliteBusy", () => Effect.succeed(null)));
 });
 
-export const openReadOnly = (file: string): Effect.Effect<Database, MalformedRecord, Scope.Scope> => open(file, true);
+export const openReadOnly = (file: string): Effect.Effect<Database, MalformedRecord, Scope.Scope> =>
+  open(file, true).pipe(Effect.tap((db) => sqlite(() => db.run("BEGIN"))));

@@ -3,7 +3,7 @@ import { MalformedRecord } from "../platform/failures";
 import { unlessAbsent } from "../platform/files";
 import { accountConfig, stateDir } from "./monitor-config";
 import { realPath, textAt } from "./read-files";
-import { parseReport, REPORT_LIMIT, scopeKey, type Report } from "./report-data";
+import { parseReport, REPORT_LIMIT, scopeKey, type Blocker, type Report } from "./report-data";
 import { begin, privateState } from "./state-db";
 import { replaceRecord } from "./replace-record";
 import { fetchReference } from "./trusted-reference";
@@ -19,7 +19,7 @@ const replaceExport = Effect.fnUntraced(function* (file: string, report: Report)
   yield* replaceRecord(file, body);
 });
 
-const report = Effect.gen(function* () {
+const report = Effect.fnUntraced(function* (refusal: typeof Blocker.Type | undefined) {
   const config = yield* accountConfig;
   const dir = yield* privateState;
   const lock = yield* begin(`${dir}/report-writer.sqlite`);
@@ -33,16 +33,23 @@ const report = Effect.gen(function* () {
   if (sameScope && Date.parse(facts.checkedAt) <= Date.parse(previous.facts.checkedAt)) {
     return yield* new MalformedRecord({ message: "The report clock did not advance." });
   }
+  if (refusal !== undefined && facts.checkout.dirty !== true) {
+    return yield* new MalformedRecord({ message: "A dirty update refusal needs a verified dirty checkout." });
+  }
+  const blocker = refusal ?? (sameScope && facts.checkout.dirty !== false ? previous.blocker : undefined);
   yield* replaceExport(file, {
     version: "skills.report.v1",
     scope: config.scope,
     epoch: sameScope ? previous.epoch : crypto.randomUUID().replaceAll("-", ""),
     sequence: sameScope ? previous.sequence + 1 : 1,
     facts,
+    ...(blocker === undefined ? {} : { blocker }),
   });
 });
 
-export const reportCommand = Effect.scoped(report);
+export const reportCommand = Effect.fnUntraced(function* (refusal?: typeof Blocker.Type) {
+  yield* Effect.scoped(report(refusal));
+});
 
 export const exportCommand = Effect.gen(function* () {
   const dir = yield* stateDir;

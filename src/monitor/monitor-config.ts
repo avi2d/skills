@@ -2,7 +2,7 @@ import { Config, Effect, Option, Path, Schema } from "effect";
 import { MalformedRecord } from "../platform/failures";
 import { Commit } from "./checkout";
 import { textAt } from "./read-files";
-import { Identity, scopeKey } from "./report-data";
+import { Identity, Instant, Label, scopeKey } from "./report-data";
 
 const Absolute = Schema.String.check(Schema.makeFilter((path) => path.startsWith("/") && !["\0", "\r", "\n"].some((character) => path.includes(character))));
 const Alias = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/));
@@ -15,16 +15,24 @@ export const Route = Schema.Union([
 ]);
 const Account = Schema.Struct({ scope: Identity, checkout: Absolute, reference: Route });
 const Enrollment = Schema.Union([
-  Schema.Struct({ scope: Identity, route: Route, pin: Schema.optionalKey(Commit) }),
+  Schema.Struct({
+    scope: Identity, route: Route, pin: Schema.optionalKey(Commit), routeGroup: Schema.optionalKey(Label),
+  }),
   Schema.Struct({ scope: Identity, excluded: Schema.Literal(true) }),
 ]);
 const Fleet = Schema.Struct({
   upstream: Schema.optionalKey(Schema.Union([Https, Absolute])),
   ref: Schema.optionalKey(Ref),
   manifestDir: Absolute,
+  producerId: Schema.optionalKey(Label),
+  maintenanceUntil: Schema.optionalKey(Instant),
   accounts: Schema.Array(Enrollment).check(Schema.isMaxLength(128)),
 }).check(Schema.makeFilter(({ accounts }) => new Set(accounts.map(({ scope }) => scopeKey(scope))).size === accounts.length));
 export type Fleet = typeof Fleet.Type;
+
+const Health = Schema.Struct({ collectorId: Label, producerId: Label, route: Route }).check(
+  Schema.makeFilter(({ collectorId, producerId }) => collectorId !== producerId),
+);
 
 const configPath = (name: string) => Config.String(name).pipe(Effect.option, Effect.map(Option.getOrNull));
 export const stateDir = Effect.gen(function* () {
@@ -53,3 +61,4 @@ const readDocument = Effect.fnUntraced(function* <A>(name: string, decode: (inpu
 
 export const accountConfig = readDocument("account.toml", Schema.decodeUnknownEffect(Account, { onExcessProperty: "error" }));
 export const fleetConfig = readDocument("fleet.toml", Schema.decodeUnknownEffect(Fleet, { onExcessProperty: "error" }));
+export const healthConfig = readDocument("health.toml", Schema.decodeUnknownEffect(Health, { onExcessProperty: "error" }));

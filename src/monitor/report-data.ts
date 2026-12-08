@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { MalformedRecord } from "../platform/failures";
 import { Commit } from "./checkout";
 
-const Label = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,47}$/));
+export const Label = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,47}$/));
 export const Identity = Schema.Struct({ machine: Label, environment: Label, account: Label, install: Label });
 export type Identity = typeof Identity.Type;
 export const scopeKey = ({ machine, environment, account, install }: Identity): string => [machine, environment, account, install].join("/");
@@ -39,12 +39,15 @@ const Verify = Schema.Struct({
   manifestId: Schema.NullOr(Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/))),
 });
 
+export const Blocker = Schema.Literal("update_refused_dirty");
+
 export const Report = Schema.Struct({
   version: Schema.Literal("skills.report.v1"),
   scope: Identity,
   epoch: Schema.String.check(Schema.isPattern(/^[0-9a-f]{32}$/)),
   sequence: positiveInt,
   facts: Verify,
+  blocker: Schema.optionalKey(Blocker),
 });
 export type Report = typeof Report.Type;
 export const REPORT_LIMIT = 256 * 1024;

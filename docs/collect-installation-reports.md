@@ -111,7 +111,8 @@ Use distinct state directories if one account reports more than one installation
 
 Run `skills status --json` on the collector.
 It reads the last committed cycle from `fleet.sqlite` in the state directory.
-It does not read enrollment files, fetch a ref, or run SSH.
+Before a state file exists, it reads enrollment and shows the accounts without observations.
+It never fetches a ref or runs SSH.
 
 - Read `desired.current` for the last resolved target.
   When a refresh cannot reach upstream, it sets `desired.current` to null, keeps the earlier target in `desired.lastResolved` and records the failed attempt in `desired.failedAt`.
@@ -129,5 +130,6 @@ It does not read enrollment files, fetch a ref, or run SSH.
 
 ## Related topics
 
+- [Watch Skills installation alerts](watch-installation-alerts.md)
 - [Verify a Skills installation](verify-installation.md)
 - [The skills config](config.md)
