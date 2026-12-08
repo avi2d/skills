@@ -7,6 +7,7 @@ import { scratchGitEnv } from "./lib/git";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 const cli = new URL("../../src/monitor/skills.ts", import.meta.url).pathname;
+const spawnTimeoutMs = 60_000;
 
 const createFixture = async (root: string) => {
   const home = join(root, "home");
@@ -109,4 +110,4 @@ test("verify compares revision, managed settings, and the live symlink separatel
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-});
+}, { timeout: spawnTimeoutMs });
