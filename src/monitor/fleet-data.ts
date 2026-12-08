@@ -9,7 +9,7 @@ export const Observation = Schema.Struct({ report: Report, receivedAt: Instant }
 export type Observation = typeof Observation.Type;
 
 export const RouteResult = Schema.Literals([
-  "accepted", "replay", "sample_out_of_range", "route_unavailable", "invalid_report", "identity_mismatch", "unobserved",
+  "accepted", "replay", "sample_out_of_range", "route_unavailable", "invalid_report", "identity_mismatch",
 ]);
 const assessment = Schema.Literals(["current", "stale", "unknown"]);
 const Comparison = Schema.Struct({
@@ -105,10 +105,10 @@ const statusRow = (row: Row, now: number) => {
   };
 };
 
-export function publicStatus(cycle: Omit<typeof Cycle.Type, "committedAt"> & { committedAt: string | null }, now: number): {
+export function publicStatus(cycle: typeof Cycle.Type, now: number): {
   version: "skills.status.v1";
   asOf: string;
-  committedAt: string | null;
+  committedAt: string;
   accounts: Array<ReturnType<typeof statusRow>>;
 } {
   return {
