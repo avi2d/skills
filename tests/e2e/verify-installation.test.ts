@@ -8,46 +8,51 @@ import { scratchGitEnv } from "./lib/git";
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 const cli = new URL("../../src/monitor/skills.ts", import.meta.url).pathname;
 
+const createFixture = async (root: string) => {
+  const home = join(root, "home");
+  const checkout = join(root, "checkout");
+  const config = join(home, "private-config.json");
+  const managedLink = join(home, "contract");
+  const settings = join(home, "settings.json");
+  const reference = join(root, "manifest.json");
+  const checkoutContract = join(checkout, "contract");
+  const index = join(checkout, ".git/index");
+  const checkoutDispatcher = join(checkout, "dispatcher");
+  const dispatcherLink = join(home, "dispatcher");
+  const dispatchIndex = join(checkoutDispatcher, "dispatch.json");
+  await mkdir(home);
+  await mkdir(checkout);
+  await mkdir(checkoutDispatcher);
+  await writeFile(checkoutContract, "approved contract\n");
+  await writeFile(join(checkoutDispatcher, "index.ts"), "export {};\n");
+  await writeFile(dispatchIndex, '{"rules":[]}');
+  await symlink(checkoutContract, managedLink);
+  await symlink(checkoutDispatcher, dispatcherLink);
+  await writeFile(settings, '{"managed":true}');
+  const env = { ...scratchGitEnv, HOME: home, XDG_CONFIG_HOME: home, SKILLS_CONFIG: config, TMPDIR: root, BUN_TMPDIR: root };
+  const $ = new Bun.$.Shell().env(env);
+  await $`git init -q --object-format=sha1`.cwd(checkout);
+  await $`git add contract dispatcher`.cwd(checkout);
+  await $`git -c user.name=Fixture -c user.email=fixture@example.test commit -qm approved`.cwd(checkout);
+  const revision = (await $`git rev-parse HEAD`.cwd(checkout).text()).trim();
+  await writeFile(reference, JSON.stringify({
+    version: "skills.manifest.v1", commit: revision,
+    links: [
+      { home: "contract", target: "contract", bytes: { kind: "file", digest: sha256("approved contract\n") } },
+      { home: "dispatcher", target: "dispatcher", bytes: { kind: "tree", files: { "index.ts": sha256("export {};\n"), "dispatch.json": sha256('{"rules":[]}') } } },
+    ],
+    hub: { home: [], target: "hub", members: [] },
+    merged: [{ home: "settings.json", ownKeys: ["personal"], digest: sha256('{"managed":true}') }],
+    graft: { keys: [], digest: sha256("{}") },
+    localYaml: { home: "unused", target: "unused", defaultDigest: sha256(""), graftedDigest: sha256("") },
+  }));
+  return { home, checkout, managedLink, settings, reference, checkoutContract, index, checkoutDispatcher, dispatcherLink, dispatchIndex, $, revision };
+};
+
 test("verify compares revision, managed settings, and the live symlink separately, instead of reporting a clean install or repairing it", async () => {
   const root = await mkdtemp(join(await realpath(tmpdir()), "skills-verify-"));
   try {
-    const home = join(root, "home");
-    const checkout = join(root, "checkout");
-    const config = join(home, "private-config.json");
-    const managedLink = join(home, "contract");
-    const settings = join(home, "settings.json");
-    const reference = join(root, "manifest.json");
-    const checkoutContract = join(checkout, "contract");
-    const index = join(checkout, ".git/index");
-    const checkoutDispatcher = join(checkout, "dispatcher");
-    const dispatcherLink = join(home, "dispatcher");
-    const dispatchIndex = join(checkoutDispatcher, "dispatch.json");
-    await mkdir(home);
-    await mkdir(checkout);
-    await mkdir(checkoutDispatcher);
-    await writeFile(checkoutContract, "approved contract\n");
-    await writeFile(join(checkoutDispatcher, "index.ts"), "export {};\n");
-    await writeFile(dispatchIndex, '{"rules":[]}');
-    await symlink(checkoutContract, managedLink);
-    await symlink(checkoutDispatcher, dispatcherLink);
-    await writeFile(settings, '{"managed":true}');
-    const env = { ...scratchGitEnv, HOME: home, XDG_CONFIG_HOME: home, SKILLS_CONFIG: config, TMPDIR: root, BUN_TMPDIR: root };
-    const $ = new Bun.$.Shell().env(env);
-    await $`git init -q --object-format=sha1`.cwd(checkout);
-    await $`git add contract dispatcher`.cwd(checkout);
-    await $`git -c user.name=Fixture -c user.email=fixture@example.test commit -qm approved`.cwd(checkout);
-    const revision = (await $`git rev-parse HEAD`.cwd(checkout).text()).trim();
-    await writeFile(reference, JSON.stringify({
-      version: "skills.manifest.v1", commit: revision,
-      links: [
-        { home: "contract", target: "contract", bytes: { kind: "file", digest: sha256("approved contract\n") } },
-        { home: "dispatcher", target: "dispatcher", bytes: { kind: "tree", files: { "index.ts": sha256("export {};\n"), "dispatch.json": sha256('{"rules":[]}') } } },
-      ],
-      hub: { home: [], target: "hub", members: [] },
-      merged: [{ home: "settings.json", ownKeys: ["personal"], digest: sha256('{"managed":true}') }],
-      graft: { keys: [], digest: sha256("{}") },
-      localYaml: { home: "unused", target: "unused", defaultDigest: sha256(""), graftedDigest: sha256("") },
-    }));
+    const { home, checkout, managedLink, settings, reference, checkoutContract, index, checkoutDispatcher, dispatcherLink, dispatchIndex, $, revision } = await createFixture(root);
 
     const reads = async (manifest: string): Promise<unknown> => {
       const snapshot = () => Promise.all([readFile(index), readFile(settings), readlink(managedLink), readFile(checkoutContract)]);
