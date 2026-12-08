@@ -1,5 +1,4 @@
 import { Effect, Equal, Option, Path } from "effect";
-import { ENTRY, INDEX } from "../generate/bundle";
 import { claudeSettingsIn } from "../generate/link";
 import { readUserConfig } from "../generate/user-config";
 import { ABSENT, type FileFailure } from "../platform/failures";
@@ -37,13 +36,7 @@ const inspectLink = Effect.fnUntraced(function* (repo: string, home: string, lin
   const contents = linkState.status !== "current" ? indeterminateTarget
     : link.bytes.kind === "file" ? yield* bytesMatch(dest, link.bytes.digest)
     : yield* treeMatches(dest, link.bytes.files);
-  const entryDigest = link.bytes.kind === "tree" ? link.bytes.files[ENTRY] : undefined;
-  const indexDigest = link.bytes.kind === "tree" ? link.bytes.files[INDEX] : undefined;
-  const dispatcher = entryDigest !== undefined && indexDigest !== undefined ? {
-    entry: linkState.status === "current" ? yield* bytesMatch(`${dest}/${ENTRY}`, entryDigest) : indeterminateTarget,
-    index: linkState.status === "current" ? yield* bytesMatch(`${dest}/${INDEX}`, indexDigest) : indeterminateTarget,
-  } : undefined;
-  return { link: linkState, contents, ...(dispatcher === undefined ? {} : { dispatcher }) };
+  return { link: linkState, contents };
 });
 
 const memberLink = Effect.fnUntraced(function* (repo: string, dir: string, member: Manifest["hub"]["members"][number]) {

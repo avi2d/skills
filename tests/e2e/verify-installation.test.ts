@@ -19,20 +19,30 @@ test("verify compares revision, managed settings, and the live symlink separatel
     const reference = join(root, "manifest.json");
     const checkoutContract = join(checkout, "contract");
     const index = join(checkout, ".git/index");
+    const checkoutDispatcher = join(checkout, "dispatcher");
+    const dispatcherLink = join(home, "dispatcher");
+    const dispatchIndex = join(checkoutDispatcher, "dispatch.json");
     await mkdir(home);
     await mkdir(checkout);
+    await mkdir(checkoutDispatcher);
     await writeFile(checkoutContract, "approved contract\n");
+    await writeFile(join(checkoutDispatcher, "index.ts"), "export {};\n");
+    await writeFile(dispatchIndex, '{"rules":[]}');
     await symlink(checkoutContract, managedLink);
+    await symlink(checkoutDispatcher, dispatcherLink);
     await writeFile(settings, '{"managed":true}');
     const env = { ...scratchGitEnv, HOME: home, XDG_CONFIG_HOME: home, SKILLS_CONFIG: config, TMPDIR: root, BUN_TMPDIR: root };
     const $ = new Bun.$.Shell().env(env);
     await $`git init -q --object-format=sha1`.cwd(checkout);
-    await $`git add contract`.cwd(checkout);
+    await $`git add contract dispatcher`.cwd(checkout);
     await $`git -c user.name=Fixture -c user.email=fixture@example.test commit -qm approved`.cwd(checkout);
     const revision = (await $`git rev-parse HEAD`.cwd(checkout).text()).trim();
     await writeFile(reference, JSON.stringify({
       version: "skills.manifest.v1", commit: revision,
-      links: [{ home: "contract", target: "contract", bytes: { kind: "file", digest: sha256("approved contract\n") } }],
+      links: [
+        { home: "contract", target: "contract", bytes: { kind: "file", digest: sha256("approved contract\n") } },
+        { home: "dispatcher", target: "dispatcher", bytes: { kind: "tree", files: { "index.ts": sha256("export {};\n"), "dispatch.json": sha256('{"rules":[]}') } } },
+      ],
       hub: { home: [], target: "hub", members: [] },
       merged: [{ home: "settings.json", ownKeys: ["personal"], digest: sha256('{"managed":true}') }],
       graft: { keys: [], digest: sha256("{}") },
@@ -51,7 +61,10 @@ test("verify compares revision, managed settings, and the live symlink separatel
 
     const clean = {
       checkout: { status: "current", dirty: false },
-      installed: { links: [{ link: { status: "current" }, contents: { status: "current" } }], merged: [{ status: "current" }] },
+      installed: {
+        links: [{ link: { status: "current" }, contents: { status: "current" } }, { link: { status: "current" }, contents: { status: "current" } }],
+        merged: [{ status: "current" }],
+      },
     };
     expect(await reads(reference)).toMatchObject(clean);
     await writeFile(settings, '{"personal":"private-value","managed":true}');
@@ -65,10 +78,21 @@ test("verify compares revision, managed settings, and the live symlink separatel
     await unlink(managedLink);
     await symlink(join(home, "missing"), managedLink);
     expect(await reads(reference)).toMatchObject({
-      ...clean, installed: { ...clean.installed, links: [{ link: { status: "stale", reason: "wrong_target" } }] },
+      ...clean, installed: { ...clean.installed, links: [{ link: { status: "stale", reason: "wrong_target" } }, clean.installed.links[1]] },
     });
     await unlink(managedLink);
     await symlink(checkoutContract, managedLink);
+
+    await unlink(dispatcherLink);
+    expect(await reads(reference)).toMatchObject({
+      ...clean, installed: { ...clean.installed, links: [clean.installed.links[0], { link: { status: "stale", reason: "missing" } }] },
+    });
+    await symlink(checkoutDispatcher, dispatcherLink);
+    await writeFile(dispatchIndex, '{"rules":["changed"]}');
+    expect(await reads(reference)).toMatchObject({
+      ...clean, installed: { ...clean.installed, links: [clean.installed.links[0], { link: { status: "current" }, contents: { status: "stale", reason: "bytes_mismatch" } }] },
+    });
+    await writeFile(dispatchIndex, '{"rules":[]}');
 
     await $`git -c user.name=Fixture -c user.email=fixture@example.test commit --allow-empty -qm later`.cwd(checkout);
     const differentHead = { status: "stale", reason: "revision_mismatch", dirty: false };

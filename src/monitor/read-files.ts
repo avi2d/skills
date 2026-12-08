@@ -43,7 +43,7 @@ export const treeDigests = Effect.fnUntraced(function* (
 });
 
 export const linkedTo = Effect.fnUntraced(function* (path: string, target: string) {
-  const entry = yield* unlessAbsent(entryAt(path));
-  if (Option.isNone(entry) || entry.value.kind !== "link") return false;
+  const entry = yield* entryAt(path);
+  if (entry.kind !== "link") return false;
   return Option.exists(yield* realPath(path), (resolved) => resolved === target);
 });

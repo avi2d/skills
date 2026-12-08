@@ -61,7 +61,6 @@ A dirty checkout does not prove an update failed.
 The verifier does not count commits or tell you what a running harness loaded.
 
 Match the link, Hub, and merged settings arrays by position in the manifest.
-The verifier checks each Dispatcher's entry and index separately.
 It checks the managed Hub links and files without counting unrelated entries as drift.
 It ignores keys the linker leaves to pi or to each Claude Code profile.
 Match the `grafts` array by position in `claudeConfigDirs` in [the skills config](config.md).

@@ -16,7 +16,7 @@
     "lint": "oxlint && checks-lint",
     "typecheck": "tsc --noEmit && effect-tsgo diagnostics --project tsconfig.json --format text --strict",
     "link": "bun run src/generate/link.ts",
-    "skills:build": "bun build --compile --no-env-file src/monitor/skills.ts",
+    "skills:build": "bun build --compile --no-env-file --no-compile-autoload-dotenv --no-compile-autoload-bunfig src/monitor/skills.ts",
     "skills:manifest": "bun --no-env-file src/monitor/build-manifest.ts",
     "check-pi-settings": "bun run src/generate/check-pi-settings.ts",
     "docs": "bun run src/docs/docs.ts",
