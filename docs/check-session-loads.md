@@ -82,8 +82,11 @@ Retirement evidence stays on the account even when liveness is unknown.
    Check that each account's collection result is `accepted`.
 
 Trusted references accept v1 and v2 documents and preserve nested manifest versions.
-The collector emits `skills.reference.v2` with terminal acknowledgements only after committing its collection and alert transitions.
-Older readers reject v2 documents, so do not upgrade accounts before the collector.
+The collector sends a v1 reference if the manifest is v1 or absent and there are no acknowledgements to send.
+A v2 reference carries the v2 manifest, terminal acknowledgements, or both.
+Old accounts cannot read a v2 reference.
+Keep an old account pinned to a v1 manifest until you upgrade it.
+A retry keeps the last committed terminal acknowledgements without treating the old report as a new observation.
 
 ## Related topics
 

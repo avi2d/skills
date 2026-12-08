@@ -30,11 +30,12 @@ const missing = (scopeId: string, session: SessionStatus, canOpen: boolean): Sig
 
 const sessionSignals = (row: Enrolled, now: number, canOpen: boolean): Signal[] => {
   const last = row.last;
-  if (last === null || row.collection !== "accepted" || now >= sampleDeadline(last)) return [];
+  if (last === null || row.collection !== "accepted") return [];
+  const fresh = now < sampleDeadline(last);
   const account = scopeKey(row.scope);
   return (last.report.sessions ?? []).flatMap((session): Signal[] => {
     const scopeId = launchScope(account, session.launchId);
-    const status = sessionStatus(session, row.desired.dispatchers, last.report.facts.checkedAt, last.receivedAt, true);
+    const status = sessionStatus(session, row.desired.dispatchers, last.report.facts.checkedAt, last.receivedAt, fresh);
     if (status.retiredAt !== null || status.liveness === "exited") {
       const resolution = status.retiredAt !== null ? "scope_retired" : "scope_ended";
       return [

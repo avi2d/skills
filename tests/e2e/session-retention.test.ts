@@ -12,7 +12,7 @@ const reference = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
 })));
 const report = Schema.decodeUnknownSync(Schema.fromJsonString(Report));
 
-test("an exit omitted by the cap reaches the collector before any old evidence is pruned", async () => {
+test("a replay does not erase terminal acknowledgements before the next account report", async () => {
   const root = await mkdtemp(join(tmpdir(), "skills-terminal-"));
   try {
     const f = await monitorFixture(root);
@@ -36,6 +36,8 @@ test("an exit omitted by the cap reaches the collector before any old evidence i
     await f.refresh();
     const acknowledged = reference(await readFile(f.reference, "utf8"));
     expect(acknowledged.settled.map(({ launchId }) => launchId).sort()).toEqual(first.map(({ launchId }) => launchId).sort());
+    await f.refresh();
+    expect(reference(await readFile(f.reference, "utf8"))).toEqual(acknowledged);
     await f.report();
     const second = report(await readFile(join(f.writer, "account-report.json"), "utf8")).sessions ?? [];
     const before = new Set(first.map(({ launchId }) => launchId));

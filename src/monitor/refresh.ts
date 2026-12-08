@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { createJournal } from "./alert-store";
 import { updateEpisodes } from "./episode-state";
 import { fleetSignals } from "./fleet-signals";
-import { acceptReport, type Observation, type RouteResult, type Row, sampleDeadline, type Target } from "./fleet-data";
+import { acceptReport, type Observation, type RouteResult, type Row, type Target } from "./fleet-data";
 import { commitCycle, createTables, databaseIn, readObservation, readTarget, saveObservation, saveTarget, seenEpoch } from "./fleet-store";
 import { fleetConfig, type Fleet } from "./monitor-config";
 import { scopeKey, type Report } from "./report-data";
@@ -118,13 +118,14 @@ export const refreshCommand = Effect.scoped(Effect.gen(function* () {
   yield* commitCycle(db, { committedAt: iso(now), accounts });
   yield* Effect.forEach(accounts, (row) => {
     const revision = row.kind === "enrolled" ? row.desired.lastResolved?.revision ?? null : null;
-    const last = row.kind === "enrolled" && row.collection === "accepted" ? row.last : null;
-    return publishReference(state, {
-      version: "skills.reference.v2", scope: row.scope, revision,
-      manifest: revision === null ? null : manifests.get(revision) ?? null,
-      settled: last === null || now >= sampleDeadline(last) ? [] : (last.report.sessions ?? [])
-        .filter(({ exitedAt, retiredAt }) => exitedAt !== null || retiredAt !== null)
-        .map(({ launchId, exitedAt, retiredAt }) => ({ launchId, exitedAt, retiredAt })),
-    });
+    const last = row.kind === "enrolled" ? row.last : null;
+    const manifest = revision === null ? null : manifests.get(revision) ?? null;
+    const settled = (last?.report.sessions ?? [])
+      .filter(({ exitedAt, retiredAt }) => exitedAt !== null || retiredAt !== null)
+      .map(({ launchId, exitedAt, retiredAt }) => ({ launchId, exitedAt, retiredAt }));
+    const envelope = { scope: row.scope, revision, manifest };
+    return publishReference(state, settled.length === 0 && manifest?.version !== "skills.manifest.v2"
+      ? { version: "skills.reference.v1", ...envelope }
+      : { version: "skills.reference.v2", ...envelope, settled });
   });
 }));

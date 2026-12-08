@@ -47,7 +47,7 @@ test("moving main keeps identical installed expectations current but detects cha
   }
 }, 30_000);
 
-test("an old pin stays current without resolving a missing moving ref, while missing reports stay enrolled and exclusions stay explicit", async () => {
+test("a v1 pin does not get a v2 reference it cannot read, and needs no moving ref", async () => {
   const root = await mkdtemp(join(await realpath(tmpdir()), "skills-pins-"));
   try {
     const f = await monitorFixture(root);
@@ -73,7 +73,11 @@ excluded = true
       { kind: "not_monitored", scope: { machine: "m-3" } },
     ] });
     const reference: unknown = JSON.parse(await f.call(f.reader, "no-config", ["reference", "--json", "--scope", "m-2/e-1/a-1/i-1"]));
-    expect(reference).toMatchObject({ scope: { machine: "m-2" }, revision: f.revision });
+    expect(reference).toMatchObject({
+      version: "skills.reference.v1", scope: { machine: "m-2" }, revision: f.revision,
+      manifest: { version: "skills.manifest.v1", commit: f.revision },
+    });
+    expect(reference).not.toHaveProperty("settled");
     expect(await f.buildCount()).toBe(1);
   } finally {
     await rm(root, { recursive: true, force: true });
