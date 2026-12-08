@@ -95,7 +95,8 @@ test("verify compares revision, managed settings, and the live symlink separatel
     await symlink(checkoutDispatcher, dispatcherLink);
     await writeFile(dispatchIndex, '{"rules":["changed"]}');
     expect(await reads(reference)).toMatchObject({
-      ...clean, installed: { ...clean.installed, links: [clean.installed.links[0], { link: { status: "current" }, contents: { status: "stale", reason: "bytes_mismatch" } }] },
+      ...clean, checkout: { status: "current", dirty: true },
+      installed: { ...clean.installed, links: [clean.installed.links[0], { link: { status: "current" }, contents: { status: "stale", reason: "bytes_mismatch" } }] },
     });
     await writeFile(dispatchIndex, '{"rules":[]}');
 
