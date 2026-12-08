@@ -40,6 +40,8 @@ export default defineConfig({
       "src/dispatcher/transcript.ts",
       "src/dispatcher/types.ts",
       "src/dispatcher/verdict.ts",
+      // The launcher hands the terminal to the session and exits as the session did, a signal included, which Effect's spawner reports as a failure.
+      "src/monitor/session-process.ts",
     ],
   },
   ignorePatterns: ["repos/**", "generated/**", "node_modules/**"],

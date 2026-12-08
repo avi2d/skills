@@ -1,5 +1,5 @@
 import { Effect, Option, Schema, type FileSystem, type Path } from "effect";
-import { exitAsChild, startSession } from "../../harness/common/session-process";
+import { exitAsChild, startSession } from "./session-process";
 import { MalformedRecord, type FileFailure } from "../platform/failures";
 import { attempt } from "../platform/files";
 import { accountConfig } from "./monitor-config";
@@ -10,7 +10,7 @@ import { LaunchId, Registration, Timestamp } from "./session-data";
 import { privateState } from "./state-db";
 
 const usage = "Usage: skills session run --profile ID -- COMMAND [ARG ...]\n       skills session retire LAUNCH_ID";
-const profileId = Schema.decodeUnknownEffect(Label);
+const profileId = Schema.decodeEffect(Label);
 const record = (file: string, value: object) => replaceRecord(file, JSON.stringify(value));
 const timestamp = () => new Date().toISOString();
 
@@ -44,7 +44,7 @@ const launch = Effect.fnUntraced(function* (profile: string, command: string, ar
 });
 
 const retire = Effect.fnUntraced(function* (id: string) {
-  const launchId = yield* Schema.decodeUnknownEffect(LaunchId)(id).pipe(
+  const launchId = yield* Schema.decodeEffect(LaunchId)(id).pipe(
     Effect.mapError(() => new MalformedRecord({ message: usage })),
   );
   const account = yield* accountConfig;

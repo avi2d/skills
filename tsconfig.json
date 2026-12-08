@@ -61,7 +61,8 @@
               "src/dispatcher/tool-call-fired.ts",
               "src/dispatcher/transcript.ts",
               "src/dispatcher/types.ts",
-              "src/dispatcher/verdict.ts"
+              "src/dispatcher/verdict.ts",
+              "src/monitor/session-process.ts"
             ],
             "options": {
               "diagnosticSeverity": {

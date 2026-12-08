@@ -30,7 +30,7 @@ reference = { kind = "file", path = "${root}/absent" }
     expect(launches).toHaveLength(2);
     for (const id of launches) {
       const dir = join(state, "launches", id);
-      const exited = Schema.decodeUnknownSync(Schema.fromJsonString(Timestamp))(await readFile(join(dir, "exit.json"), "utf8"));
+      const exited = Schema.decodeSync(Schema.fromJsonString(Timestamp))(await readFile(join(dir, "exit.json"), "utf8"));
       expect(Date.parse(exited.observedAt)).toBeFinite();
       await valueOf(onAccount(sessionCommand(["retire", id])));
       expect(JSON.parse(await readFile(join(dir, "exit.json"), "utf8"))).toEqual(exited);
