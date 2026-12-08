@@ -61,7 +61,7 @@ export function acceptReport(candidate: Report, previous: Observation | null, ep
   return sample <= Date.parse(previous.report.facts.checkedAt) ? "replay" : "accepted";
 }
 
-export const unknownComparison = { relation: "unknown", behind: null, checkout: "unknown", installed: "unknown" } as const;
+const unknownComparison = { relation: "unknown", behind: null, checkout: "unknown", installed: "unknown" } as const;
 
 export const sampleDeadline = (last: Observation): number =>
   Math.min(Date.parse(last.report.facts.checkedAt), Date.parse(last.receivedAt)) + QUARTER_HOUR_MS;

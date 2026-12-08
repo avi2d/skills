@@ -54,7 +54,8 @@ The normal reporter carries the cause forward until it verifies a clean checkout
 The command does not update or repair the checkout.
 
 If several report routes share a transport that can fail, set the same opaque `routeGroup` on their entries in `fleet.toml`.
-If all reads in the group fail at the route and a report deadline passes, Skills opens one route alert instead of new alerts for each silent account.
+If all reads in the group fail at the route and a report deadline passes, Skills opens one route alert.
+It opens no separate alert for each silent account.
 Status labels the silent accounts with `suppressedBy`.
 If the route works for another account in the group, Skills can alert on silence at the account level.
 

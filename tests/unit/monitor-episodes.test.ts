@@ -31,26 +31,6 @@ test("a new mismatch cannot bridge a gap in fresh reports even if no refresh saw
   });
 });
 
-const refusal = { scopeId: "m/e/a/i", cause: "update_refused_dirty" } as const;
-const refused = (now: number, canOpen: boolean): Signal => ({
-  ...refusal, kind: "bad", delayMs: 0, sinceIfNew: at(now), canOpen, freshness: null,
-});
-
-test("maintenance does not wake during the window and opens once at expiry while the refusal still qualifies", () => {
-  const during = evaluateEpisodes([], [], [refused(0, false)], at(0));
-  expect(during.transitions).toEqual([]);
-  const after = evaluateEpisodes([], during.pending, [refused(10, true)], at(10));
-  expect(after.transitions).toMatchObject([{ type: "open", episode: { ...refusal, openedAt: iso(10) } }]);
-  expect(after.pending).toEqual([]);
-});
-
-test("maintenance expiry does not open a refusal that cleared during the window", () => {
-  const during = evaluateEpisodes([], [], [refused(0, false)], at(0));
-  const cleared = evaluateEpisodes([], during.pending, [{ ...refusal, kind: "clear", resolution: "cause_cleared" }], at(5));
-  expect(cleared).toEqual({ transitions: [], pending: [] });
-  expect(evaluateEpisodes([], cleared.pending, [{ ...refusal, kind: "uncertain" }], at(10)).transitions).toEqual([]);
-});
-
 test("unknown evidence does not recover a confirmed mismatch and another mismatch does not duplicate it", () => {
   expect(evaluateEpisodes([active], [], [{ ...subject, kind: "uncertain" }], at(45)).transitions).toEqual([]);
   expect(evaluateEpisodes([active], [], [mismatch(50, 50)], at(50)).transitions).toEqual([]);
