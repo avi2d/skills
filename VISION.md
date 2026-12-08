@@ -2,7 +2,7 @@
 
 `skills` exists so that an instruction fires every time its work comes up, in every harness, from one copy.
 It serves the person who runs agents on pi, Claude Code and Codex and keeps one set of instructions for all of them, and the agents that receive each Rule when its trigger matches instead of remembering to load it.
-It owns exactly one thing: the Bodies under `library/` and the generator that builds them into a Hub and one Dispatcher per harness.
+It owns instruction delivery: the Bodies under `library/`, their Hub and Dispatchers, and the checks that show what reached each harness.
 
 ## Fired by trigger, never left to memory
 
@@ -32,8 +32,10 @@ It stays close to native tools and lets each repository configure its own comman
 ## Scope
 
 skills is the instruction library, not shared CI plumbing: its own CI is the workflow set that `@avi2dg/checks` writes.
-It carries no Workflows and holds no path into another repository: its edge is `$HOME`, where it links its Hub, Dispatchers and Contracts.
+It carries no Workflows and holds no path into another repository.
+It links its Hub, Dispatchers, and Contracts into `$HOME` and checks that delivery against an agreed revision.
+The check does not update a checkout, change a harness setting, or restart a session.
 `generated/` and `repos/` are written by commands and never committed.
 
-A change aligns when it delivers an instruction closer to the moment its work comes up, removes a Body nothing invokes, turns a decidable clause into a check, measures a Rule, or keeps the bundle dependency-free.
+A change aligns when it delivers an instruction closer to the moment its work comes up, removes a Body nothing invokes, turns a decidable clause into a check, measures a Rule, keeps the bundle dependency-free, or verifies instruction delivery.
 A change should be resisted when it leaves a Rule for a model to remember, forks an instruction per harness, states in prose what a program could decide, commits `generated/` or `repos/`, carries a Workflow, or reaches past `$HOME` into another repository.

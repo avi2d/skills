@@ -14,6 +14,7 @@ Use it to keep one set of agent instructions for every harness you run, and to h
 ## Install
 
 [Install and uninstall skills](docs/install.md) says how to clone, link and unlink the checkout.
+[Verify a skills installation](docs/verify-installation.md) checks what reached your home.
 
 ## Switch a Body on or off
 
