@@ -53,6 +53,7 @@ const CORE_FILES = {
   "src/dispatcher/gate-config.ts": "gate-config.ts",
   "src/dispatcher/read-index.ts": "read-index.ts",
   "src/dispatcher/load-receipt.ts": "load-receipt.ts",
+  "src/dispatcher/process-stamp.ts": "process-stamp.ts",
   "src/dispatcher/job-queue.ts": "job-queue.ts",
   "src/dispatcher/rerun.ts": "rerun.ts",
   "src/dispatcher/rerun-mutation.ts": "rerun-mutation.ts",

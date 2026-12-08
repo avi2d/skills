@@ -67,7 +67,7 @@ describe("the prompt hooks the settings run", () => {
 
   test("the Dispatcher's prompt hook runs once per part the Dispatcher can hand out, numbered from the second", () => {
     const expected = Array.from({ length: PROMPT_HOOKS }, (_, i) =>
-      `bun "$HOME/.claude/skills-dispatch/index.ts" UserPromptSubmit${i === 0 ? "" : `/${i + 1}`}`,
+      `exec bun "$HOME/.claude/skills-dispatch/index.ts" UserPromptSubmit${i === 0 ? "" : `/${i + 1}`}`,
     );
     expect(prompted.map((hook) => hook.command), "a part with no hook to carry it never reaches the model").toEqual(expected);
   });

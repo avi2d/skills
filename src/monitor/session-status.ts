@@ -19,7 +19,7 @@ const livenessOf = ({ exitedAt, liveAt }: Session, checkedAt: string, fresh: boo
 };
 
 const ambiguousBinding = ({ ambiguous, initial, latest }: Session): boolean =>
-  ambiguous || (initial !== null && latest !== null && (initial.sessionId !== latest.sessionId || initial.harness !== latest.harness));
+  ambiguous || (initial !== null && latest !== null && initial.harness !== latest.harness);
 
 const reasons = (ambiguous: boolean, fresh: boolean, liveness: ReturnType<typeof livenessOf>, latest: ReturnType<typeof assessment>) => {
   if (ambiguous) return ["ambiguous_session"];

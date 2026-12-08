@@ -78,7 +78,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" SessionStart",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" SessionStart",
             "timeout": 10
           }
         ]
@@ -100,7 +100,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" UserPromptSubmit",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" UserPromptSubmit",
             "timeout": 15
           }
         ]
@@ -110,7 +110,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" UserPromptSubmit/2",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" UserPromptSubmit/2",
             "timeout": 20
           }
         ]
@@ -120,7 +120,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" UserPromptSubmit/3",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" UserPromptSubmit/3",
             "timeout": 20
           }
         ]
@@ -132,7 +132,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" PreToolUse",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" PreToolUse",
             "timeout": 10
           }
         ]
@@ -144,7 +144,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" PostToolUse",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" PostToolUse",
             "timeout": 10
           }
         ]
@@ -154,7 +154,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" PostToolUse",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" PostToolUse",
             "timeout": 10
           }
         ]
@@ -176,7 +176,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" PostToolUse",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" PostToolUse",
             "timeout": 10
           }
         ]
@@ -188,7 +188,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" PreCompact",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" PreCompact",
             "timeout": 10
           }
         ]
@@ -200,7 +200,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" PostModelSwitch",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" PostModelSwitch",
             "timeout": 10
           }
         ]
@@ -212,7 +212,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" Stop",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" Stop",
             "timeout": 150
           }
         ]
@@ -224,7 +224,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$HOME/.claude/skills-dispatch/index.ts\" SessionEnd",
+            "command": "exec bun \"$HOME/.claude/skills-dispatch/index.ts\" SessionEnd",
             "timeout": 10
           }
         ]

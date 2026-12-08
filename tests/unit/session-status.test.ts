@@ -44,10 +44,12 @@ const row = (session: Session | null, n: number): Row => ({
 const signalsAt = (session: Session | null, n: number) => launchAlerts([row(session, n)], at(n), true);
 const lastEvidence = (signals: readonly Signal[], n: number) => evaluateEpisodes([], [], signals, at(n));
 
-test("a Pi reload does not replace the initial mismatch or give an ambiguous launch credit", () => {
-  const session = { ...registered, initial, latest: { ...initial, ...wanted, event: "reload", observedAt: iso(20) } } satisfies Session;
+test("a Pi reload under a new session ID does not replace or invalidate the initial mismatch", () => {
+  const nextId = "9".repeat(64);
+  const session = { ...registered, initial, latest: { ...initial, ...wanted, sessionId: nextId, event: "reload", observedAt: iso(20) } } satisfies Session;
   expect(sessionStatus(session, dispatchers, iso(20), iso(20), true)).toMatchObject({
-    liveness: "active", loaded: { status: "current", initial: { status: "stale" }, latest: { event: "reload", status: "current" } },
+    sessionId: nextId, liveness: "active",
+    loaded: { status: "current", initial: { sessionId, status: "stale" }, latest: { event: "reload", status: "current" } },
   });
   expect(sessionStatus({ ...session, ambiguous: true }, dispatchers, iso(20), iso(20), true)).toMatchObject({
     sessionId: null, loaded: { status: "unknown", reasonCodes: ["ambiguous_session"] },
@@ -70,7 +72,7 @@ test("ambiguous binding neither opens nor recovers a missing-receipt alert", () 
   for (const session of [
     { ...registered, ambiguous: true },
     { ...registered, ambiguous: true, initial, latest: initial },
-    { ...registered, initial, latest: { ...initial, sessionId: "9".repeat(64) } },
+    { ...registered, initial, latest: { ...initial, harness: "codex" as const, event: "SessionStart" as const } },
   ]) {
     const uncertain = signalsAt(session, 20);
     expect(lastEvidence(uncertain.signals, 20).transitions).toEqual([]);

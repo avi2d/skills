@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { linkSync, lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import type { Harness } from "./harness";
+import { processStamp } from "./process-stamp";
 
 const hex256 = /^[0-9a-f]{64}$/;
 const launchPattern = /^[0-9a-f]{32}$/;
@@ -24,6 +25,9 @@ export function recordLoad(nativeId: string, { harness, event, buildId, indexDig
   try {
     const info = lstatSync(dir);
     if (!info.isDirectory() || info.uid !== process.getuid?.() || (info.mode & 0o077) !== 0) return;
+    const pid = harness === "pi" ? process.pid : process.ppid;
+    const expected = readFileSync(join(dir, "process-stamp"), "utf8").trim();
+    if (!expected.startsWith(`${pid}:`) || processStamp(pid) !== expected) return;
     const key = readFileSync(join(dir, "native-key"), "utf8").trim();
     if (!hex256.test(key)) return;
     const temp = join(dir, randomUUID());
@@ -37,8 +41,7 @@ export function recordLoad(nativeId: string, { harness, event, buildId, indexDig
       const binding = join(dir, "binding.json");
       keepFirst(temp, binding);
       const first: unknown = JSON.parse(readFileSync(binding, "utf8"));
-      if (!first || typeof first !== "object" || !("sessionId" in first) || !("harness" in first) ||
-        first.sessionId !== receipt.sessionId || first.harness !== harness) {
+      if (!first || typeof first !== "object" || !("harness" in first) || first.harness !== harness) {
         writeFileSync(join(dir, "ambiguous"), "", { mode: 0o600 });
         return;
       }

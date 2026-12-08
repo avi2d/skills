@@ -17,6 +17,15 @@ afterAll(() => cli?.close());
 const repo = new URL("../../", import.meta.url).pathname;
 const decodeReport = Schema.decodeUnknownSync(Schema.fromJsonString(Report));
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+const runHook = '"$@"; exit $?';
+const sessionTimeline = `
+set -eu
+"$1" --no-env-file "$2" SessionStart < "$3"
+/bin/cp "$SKILLS_LAUNCH_DIR/latest.json" "$5/before-nested.json"
+/bin/sh -c '"$@"; exit $?' nested "$1" --no-env-file "$2" SessionStart < "$4"
+/bin/cp "$SKILLS_LAUNCH_DIR/latest.json" "$5/after-nested.json"
+"$1" --no-env-file "$2" SessionStart < "$4"
+`;
 
 const fixture = async (root: string, harness: "claude-code" | "codex") => {
   if (!cli) throw new Error("The Skills CLI bundle is unavailable.");
@@ -37,23 +46,60 @@ reference = { kind = "file", path = "${root}/absent.json" }
   };
   const $ = new Bun.$.Shell().env(env);
   const entry = join(dir, "index.ts");
-  const payload = JSON.stringify({
-    session_id: "shared-native-id", hook_event_name: "SessionStart", source: "startup", cwd: home,
-  });
+  const sessionStart = { hook_event_name: "SessionStart", source: "startup", cwd: home };
+  const payload = JSON.stringify({ ...sessionStart, session_id: "shared-native-id" });
   const output = () => $`${process.execPath} --no-env-file ${entry} SessionStart < ${new Blob([payload])}`.text();
-  const start = () => $`${process.execPath} --no-env-file ${executable} session run --profile demo -- ${process.execPath} --no-env-file ${entry} SessionStart < ${new Blob([payload])}`.text();
+  const start = () => $`${process.execPath} --no-env-file ${executable} session run --profile demo -- /bin/sh -c ${runHook} harness ${process.execPath} --no-env-file ${entry} SessionStart < ${new Blob([payload])}`.text();
+  const timeline = async () => {
+    const startup = join(root, "startup.json");
+    const next = join(root, "new-session.json");
+    await writeFile(startup, payload);
+    await writeFile(next, JSON.stringify({ ...sessionStart, session_id: "another-native-id" }));
+    await $`${process.execPath} --no-env-file ${executable} session run --profile demo -- /bin/sh -c ${sessionTimeline} harness ${process.execPath} ${entry} ${startup} ${next} ${root}`.quiet();
+  };
+  const exitWithUnwritableRecord = () => $`${process.execPath} --no-env-file ${executable} session run --profile demo -- /bin/sh -c 'mkdir "$SKILLS_LAUNCH_DIR/exit.json" && exit 27'`.quiet().nothrow();
   const launchWithoutHook = () => $`${process.execPath} --no-env-file ${executable} session run --profile demo -- true`.text();
   const report = async () => {
     await $`${process.execPath} --no-env-file ${executable} report`.quiet();
     const exported = await $`${process.execPath} --no-env-file ${executable} export --json`.text();
     expect(exported).not.toContain(root);
     expect(exported).not.toContain("shared-native-id");
+    expect(exported).not.toContain("another-native-id");
+    expect(exported).not.toContain("process-stamp");
     return decodeReport(exported).sessions ?? [];
   };
-  return { output, start, launchWithoutHook, report, launches: join(state, "launches"), index: join(dir, "dispatch.json") };
+  return { output, start, timeline, exitWithUnwritableRecord, launchWithoutHook, report, launches: join(state, "launches"), index: join(dir, "dispatch.json") };
 };
 
+test("failure to write an exit record does not replace the child exit code", async () => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), "skills-session-exit-"));
+  try {
+    const f = await fixture(root, "codex");
+    const result = await f.exitWithUnwritableRecord();
+    expect(result.exitCode).toBe(27);
+    expect(result.stderr.toString()).toContain("Skills could not record that the command ended.");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 for (const harness of ["claude-code", "codex"] as const) {
+  test(`${harness} ignores a nested hook but accepts a new session from the same launched process`, async () => {
+    const root = await mkdtemp(join(await realpath(tmpdir()), "skills-nested-session-"));
+    try {
+      const f = await fixture(root, harness);
+      await writeFile(f.index, JSON.stringify({ harness, rules: [], profiles: [], hub: [] }));
+      await f.timeline();
+      const before = await readFile(join(root, "before-nested.json"), "utf8");
+      expect(await readFile(join(root, "after-nested.json"), "utf8")).toBe(before);
+      const [launch] = await f.report();
+      expect(launch).toMatchObject({ ambiguous: false, initial: JSON.parse(before), latest: { harness } });
+      expect(launch?.latest?.sessionId).not.toBe(launch?.initial?.sessionId);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test(`${harness} reports the index read by each launch instead of the current file or a replay from another launch`, async () => {
     const root = await mkdtemp(join(await realpath(tmpdir()), "skills-session-"));
     try {

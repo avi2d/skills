@@ -10,6 +10,7 @@ An installation check tells you what is on disk, not what a running session load
 
 - Skills built and an account configured as [Collect Skills installation reports](collect-installation-reports.md) describes.
 - Dispatchers generated and linked as [Install and uninstall skills](install.md) describes.
+- For Claude Code and Codex, `bun` on the hook shell's `PATH`.
 - For Codex, the Dispatcher hooks enabled and trusted in the harness.
 
 ## Start a tracked session
@@ -21,7 +22,7 @@ An installation check tells you what is on disk, not what a running session load
    ```sh
    skills session run --profile pi-main -- pi
    skills session run --profile claude-main -- claude
-   skills session run --profile codex-main -- codex
+   skills session run --profile codex-main -- /path/to/native/codex
    ```
 
 2. On the account, run `skills report` and then `skills export --json`.
@@ -31,7 +32,9 @@ An installation check tells you what is on disk, not what a running session load
    Compare `loaded.initial` with `loaded.latest`.
 
 Skills registers a fresh launch before it starts the command.
-It passes through the command's terminal and exit status without changing your harness settings.
+Use a command that runs the harness in the same process.
+If a wrapper starts a separate process, as the npm Codex launcher does, pass the native executable instead.
+Skills passes through the command's terminal and exit status without changing your harness settings.
 A launch that does not use the wrapper does not register.
 `launchCoverage: "registered_only"` does not mean that every session or worker uses it.
 
@@ -42,8 +45,10 @@ A launch that does not use the wrapper does not register.
 - Claude Code and Codex name the hook that read the index.
   When a later hook reads a different index, the initial receipt stays the same.
   The latest receipt does not predict what the next hook will read.
-- If the hook is disabled, untrusted, or cannot read the index, it cannot prove a load.
-  If one launch hands the Dispatcher more than one native session ID, the load comparison is unknown.
+- If a hook is disabled, untrusted, or cannot read the index, it cannot prove a load.
+  Skills accepts Pi receipts from the launched process and Claude Code and Codex receipts from its direct hooks.
+  Receipts from nested harnesses do not count.
+  If the launched process starts a new session, the latest receipt changes and the initial receipt stays.
 
 Each receipt contains an opaque session ID, the executing Dispatcher's embedded build ID, and a digest of the exact bytes its index reader validated.
 The collector compares the pair with its trusted manifest, not with the reporter's installed files.

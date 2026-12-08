@@ -1,4 +1,4 @@
-import { Effect, Option, Schema, type FileSystem, type Path } from "effect";
+import { Console, Effect, Option, Schema, type FileSystem, type Path } from "effect";
 import { exitAsChild, startSession } from "./session-process";
 import { MalformedRecord, type FileFailure } from "../platform/failures";
 import { attempt } from "../platform/files";
@@ -35,10 +35,20 @@ const launch = Effect.fnUntraced(function* (profile: string, command: string, ar
     try: () => startSession(command, args, dir),
     catch: () => new MalformedRecord({ message: "Skills could not start the session command." }),
   }).pipe(Effect.tapError(() => record(`${dir}/exit.json`, { observedAt: timestamp() })));
-  const started = yield* Effect.promise(() => child.started);
+  const started = yield* Effect.gen(function* () {
+    if (!(yield* Effect.promise(() => child.started))) return false;
+    const stamp = yield* Effect.sync(child.stamp);
+    if (stamp === null) yield* Console.error("Skills could not identify the started process.");
+    else yield* replaceRecord(`${dir}/process-stamp`, stamp).pipe(
+      Effect.catchTag("FileFailure", () => Console.error("Skills could not record the started process.")),
+    );
+    return true;
+  }).pipe(Effect.ensuring(Effect.sync(child.release)));
   if (started) yield* Effect.forkScoped(keepLease(dir));
   const exit = yield* Effect.promise(() => child.finished);
-  if (exit !== null || !started) yield* record(`${dir}/exit.json`, { observedAt: timestamp() });
+  yield* record(`${dir}/exit.json`, { observedAt: timestamp() }).pipe(
+    Effect.catchTag("FileFailure", () => Console.error("Skills could not record that the command ended.")),
+  );
   if (exit === null) return yield* new MalformedRecord({ message: "Skills could not start the session command." });
   return exit;
 });
