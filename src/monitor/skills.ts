@@ -1,15 +1,16 @@
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
-import { Effect } from "effect";
-import { main } from "../platform/platform";
+import { Cause, Effect, Exit } from "effect";
+import { main, platform } from "../platform/platform";
 import { alertsCommand } from "./alerts";
 import { exportCommand, reportCommand } from "./account-report";
 import { healthCommand, heartbeatCommand } from "./health";
 import { refreshCommand } from "./refresh";
+import { sessionCommand } from "./session-launch";
 import { statusCommand } from "./status";
 import { verifyCommand } from "./verify";
 import { referenceCommand } from "./trusted-reference";
 
-const usage = "Usage: skills verify --json --checkout DIR --revision COMMIT [--manifest FILE]\n       skills report [--blocked update_refused_dirty]\n       skills export --json\n       skills refresh\n       skills status --json\n       skills alerts --jsonl --after CURSOR\n       skills health --json [--record]\n       skills heartbeat --json\n       skills reference --json --scope MACHINE/ENVIRONMENT/ACCOUNT/INSTALL";
+const usage = "Usage: skills verify --json --checkout DIR --revision COMMIT [--manifest FILE]\n       skills report [--blocked update_refused_dirty]\n       skills export --json\n       skills refresh\n       skills status --json\n       skills alerts --jsonl --after CURSOR\n       skills health --json [--record]\n       skills heartbeat --json\n       skills reference --json --scope MACHINE/ENVIRONMENT/ACCOUNT/INSTALL\n       skills session run --profile ID -- COMMAND [ARG ...]";
 
 const exact = (args: readonly string[], ...expected: readonly string[]) =>
   args.length === expected.length && expected.every((value, index) => args[index] === value);
@@ -64,4 +65,14 @@ const cli = Effect.gen(function* () {
   process.exitCode = 2;
 });
 
-if (import.meta.main) main(cli.pipe(Effect.provide(BunCrypto.layerDigest)));
+if (import.meta.main) {
+  if (process.argv[2] === "session") {
+    const exit = await Effect.runPromiseExit(sessionCommand(process.argv.slice(3)).pipe(Effect.provide(platform)));
+    if (Exit.isFailure(exit)) {
+      console.error(Cause.pretty(exit.cause));
+      process.exitCode = 1;
+    }
+  } else {
+    main(cli.pipe(Effect.provide(BunCrypto.layerDigest)));
+  }
+}

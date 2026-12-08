@@ -41,11 +41,16 @@ Use opaque IDs, not names or addresses.
 | Missing reports | 15 minutes after enrollment or the last accepted report. | Skills accepts a new report. |
 | Unavailable desired source or manifest | After 15 minutes without a good result. | Skills resolves the source or builds the manifest again. |
 | Unavailable collector | A peer observes 15 minutes without a new heartbeat. | The peer sees a newer, fresh heartbeat. |
+| Active launch loaded a mismatch | A fresh report confirms that the latest receipt does not match the target. | A fresh report confirms a match for that launch. |
+| Active launch missing a receipt | A fresh report still has no receipt 15 minutes after the launch started. | A fresh report has a receipt for that launch. |
 
 Matching or unknown evidence resets a pending mismatch timer.
 Silence, replay, or an unavailable target does not close an open mismatch.
 Removing or excluding a scope closes its episodes as `scope_removed`, not as a proved fix.
 A checkout mismatch appears in status before it qualifies for an alert.
+A confirmed launch exit closes its episodes as `scope_ended`.
+An unproved exit does not clear them.
+[Check what a Skills session loaded](check-session-loads.md) explains what makes a receipt valid.
 
 If your update command refused to run because the checkout was dirty, run `skills report --blocked update_refused_dirty` on that account.
 Run it only after a confirmed refusal.

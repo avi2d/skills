@@ -1,17 +1,12 @@
 import { Effect, Schema } from "effect";
 import { MalformedRecord } from "../platform/failures";
 import { Commit } from "./checkout";
+import { SessionReport } from "./session-data";
+import { Identity, Instant } from "./scope-data";
 
-export const Label = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,47}$/));
-export const Identity = Schema.Struct({ machine: Label, environment: Label, account: Label, install: Label });
-export type Identity = typeof Identity.Type;
-export const scopeKey = ({ machine, environment, account, install }: Identity): string => [machine, environment, account, install].join("/");
+export { Identity, Instant, Label, scopeKey } from "./scope-data";
 
 const positiveInt = Schema.Int.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER));
-export const Instant = Schema.String.check(Schema.makeFilter((value) => {
-  const time = Date.parse(value);
-  return Number.isFinite(time) && new Date(time).toISOString() === value;
-}));
 const Finding = Schema.Union([
   Schema.Struct({ status: Schema.Literal("current") }),
   Schema.Struct({ status: Schema.Literal("stale"), reason: Schema.Literals(["missing", "wrong_target", "bytes_mismatch", "settings_mismatch", "hub_membership_mismatch"]) }),
@@ -48,7 +43,11 @@ export const Report = Schema.Struct({
   sequence: positiveInt,
   facts: Verify,
   blocker: Schema.optionalKey(Blocker),
-});
+  sessions: Schema.optionalKey(SessionReport),
+}).check(Schema.makeFilter(({ facts, sessions }) => (sessions ?? []).every((session) =>
+  [session.startedAt, session.liveAt, session.exitedAt, session.initial?.observedAt, session.latest?.observedAt]
+    .every((at) => at == null || at <= facts.checkedAt),
+)));
 export type Report = typeof Report.Type;
 export const REPORT_LIMIT = 256 * 1024;
 

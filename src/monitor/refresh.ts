@@ -11,6 +11,7 @@ import { manifestId, type Manifest } from "./manifest";
 import { trustedManifest } from "./manifest-cache";
 import { publishReference } from "./trusted-reference";
 import { fetchReport } from "./report-route";
+import { launchAlerts } from "./session-signals";
 import { begin, privateState } from "./state-db";
 import { relation, resolveTarget, sourceKey } from "./target";
 
@@ -87,7 +88,11 @@ const accountRow = Effect.fnUntraced(function* (
     : yield* compare(cache, observed.last, known?.revision ?? null, knownManifest === null ? null : yield* manifestId(knownManifest));
   return {
     kind: "enrolled", scope: entry.scope, enrollmentSince: observed.since, last: observed.last, collection: observed.collection,
-    desired: { policy: pin === null ? "ref" : "pin", current, lastResolved: known, failedAt: pin === null ? target.failedAt : null, manifestId: id },
+    desired: {
+      policy: pin === null ? "ref" : "pin", current, lastResolved: known,
+      failedAt: pin === null ? target.failedAt : null, manifestId: id,
+      ...(manifest?.dispatchers === undefined ? {} : { dispatchers: manifest.dispatchers }),
+    },
     comparison, lastComparison, ...(entry.routeGroup === undefined ? {} : { routeGroup: entry.routeGroup }),
   } satisfies Row;
 });
@@ -111,6 +116,8 @@ export const refreshCommand = Effect.scoped(Effect.gen(function* () {
   )));
   const accounts = yield* Effect.forEach(fleet.accounts, (entry) => accountRow(db, cache, state, manifests, at, target, entry), { concurrency: 4 });
   const now = Date.now();
-  yield* updateEpisodes(db, fleetSignals(accounts, now, fleet.maintenanceUntil === undefined || now >= Date.parse(fleet.maintenanceUntil)), now);
+  const canOpen = fleet.maintenanceUntil === undefined || now >= Date.parse(fleet.maintenanceUntil);
+  const { signals, keepMissing } = launchAlerts(accounts, now, canOpen);
+  yield* updateEpisodes(db, [...fleetSignals(accounts, now, canOpen), ...signals], now, keepMissing);
   yield* commitCycle(db, { committedAt: iso(now), accounts });
 }));

@@ -20,6 +20,8 @@ export default defineConfig({
       "src/dispatcher/hook-bash.ts",
       "src/dispatcher/hook-harness.ts",
       "src/dispatcher/job-queue.ts",
+      "src/dispatcher/load-hook.ts",
+      "src/dispatcher/load-receipt.ts",
       "src/dispatcher/model-scope.ts",
       "src/dispatcher/pi-bash.ts",
       "src/dispatcher/pi-dispatcher.ts",

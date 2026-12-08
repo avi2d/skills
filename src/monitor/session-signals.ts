@@ -1,0 +1,56 @@
+import type { Episode } from "./alert-data";
+import type { Signal } from "./episode-policy";
+import { QUARTER_HOUR_MS, sampleDeadline, type Row } from "./fleet-data";
+import { scopeKey } from "./report-data";
+import { sessionStatus } from "./session-status";
+
+type Enrolled = Extract<Row, { kind: "enrolled" }>;
+type SessionStatus = ReturnType<typeof sessionStatus>;
+
+const launchScope = (account: string, launchId: string): string => `sessions/${account}/${launchId}`;
+
+const mismatch = (scopeId: string, session: SessionStatus, now: number, canOpen: boolean): Signal => {
+  const cause = "load_mismatch";
+  if (session.loaded.status === "current") return { scopeId, cause, kind: "clear", resolution: "matched" };
+  if (session.loaded.status === "stale") {
+    return { scopeId, cause, kind: "bad", sinceIfNew: now, delayMs: 0, canOpen, freshness: null };
+  }
+  return { scopeId, cause, kind: "uncertain" };
+};
+
+const missing = (scopeId: string, session: SessionStatus, canOpen: boolean): Signal => {
+  const cause = "receipt_missing";
+  if (session.sessionId !== null) return { scopeId, cause, kind: "clear", resolution: "cause_cleared" };
+  return {
+    scopeId, cause, kind: "bad", sinceIfNew: Date.parse(session.startedAt),
+    delayMs: QUARTER_HOUR_MS, canOpen, freshness: null,
+  };
+};
+
+const sessionSignals = (row: Enrolled, now: number, canOpen: boolean): Signal[] => {
+  const last = row.last;
+  if (last === null || row.collection !== "accepted" || now >= sampleDeadline(last)) return [];
+  const account = scopeKey(row.scope);
+  return (last.report.sessions ?? []).flatMap((session): Signal[] => {
+    const scopeId = launchScope(account, session.launchId);
+    const status = sessionStatus(session, row.desired.dispatchers, last.report.facts.checkedAt, last.receivedAt, true);
+    if (status.liveness === "exited") return [
+      { scopeId, cause: "load_mismatch", kind: "clear", resolution: "scope_ended" },
+      { scopeId, cause: "receipt_missing", kind: "clear", resolution: "scope_ended" },
+    ];
+    return status.liveness === "active" ? [mismatch(scopeId, status, now, canOpen), missing(scopeId, status, canOpen)] : [];
+  });
+};
+
+export function launchAlerts(rows: readonly Row[], now: number, canOpen: boolean): {
+  signals: Signal[];
+  keepMissing: (episode: Episode) => boolean;
+} {
+  const enrolled = rows.filter((row) => row.kind === "enrolled");
+  const accounts = new Set(enrolled.map((row) => scopeKey(row.scope)));
+  return {
+    signals: enrolled.flatMap((row) => sessionSignals(row, now, canOpen)),
+    keepMissing: ({ cause, scopeId }) => (cause === "load_mismatch" || cause === "receipt_missing") &&
+      accounts.has(scopeId.slice("sessions/".length, scopeId.lastIndexOf("/"))),
+  };
+}

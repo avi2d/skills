@@ -34,7 +34,10 @@ const decision = (signal: Extract<Signal, { kind: "bad" }>, before: Pending | un
   return { type: "pending", item: { scopeId, cause, since, validUntil: signal.freshness === null ? null : iso(signal.freshness.validUntil) } } as const;
 };
 
-export function evaluateEpisodes(active: readonly Episode[], pending: readonly Pending[], signals: readonly Signal[], now: number): {
+export function evaluateEpisodes(
+  active: readonly Episode[], pending: readonly Pending[], signals: readonly Signal[], now: number,
+  keepMissing: (episode: Episode) => boolean = () => false,
+): {
   transitions: Transition[]; pending: Pending[];
 } {
   const transitions: Transition[] = [];
@@ -53,6 +56,8 @@ export function evaluateEpisodes(active: readonly Episode[], pending: readonly P
       else transitions.push(nextStep);
     }
   }
-  for (const episode of open.values()) transitions.push({ type: "recovery", episode, resolution: "scope_removed" });
+  for (const episode of open.values()) {
+    if (!keepMissing(episode)) transitions.push({ type: "recovery", episode, resolution: "scope_removed" });
+  }
   return { transitions, pending: next };
 }

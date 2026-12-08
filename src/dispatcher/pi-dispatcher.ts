@@ -37,6 +37,7 @@ import type { Change, ClaudeEdit } from "./forbid";
 import { bashCall, finishedBash } from "./pi-bash";
 import { readProject } from "./project";
 import { readIndex } from "./read-index";
+import { recordLoad } from "./load-receipt";
 import { redaction } from "./pi-redact";
 import { scrubbedLine } from "./redact";
 import { cappedNote, repoFiles, standing, type Listed } from "./repo-walk";
@@ -46,6 +47,7 @@ const INDEX_PATH = fileURLToPath(new URL("./dispatch.json", import.meta.url));
 const BUNDLE_DIR = dirname(fileURLToPath(import.meta.url));
 
 const BUILD_ID = buildId(BUNDLE_DIR);
+const EXECUTING_BUILD = "skills:unbuilt-dispatcher";
 
 const STATE = join(process.env.XDG_STATE_HOME ?? join(HOME, ".local", "state"), "skills");
 
@@ -69,7 +71,7 @@ type DispatcherBase = {
 };
 
 type Dispatcher =
-  | (DispatcherBase & { readonly status: "loaded"; readonly index: Index })
+  | (DispatcherBase & { readonly status: "loaded"; readonly index: Index; readonly indexDigest: string })
   | (DispatcherBase & { readonly status: "broken"; readonly reason: string });
 
 function note(dispatcher: Dispatcher, line: string): void {
@@ -167,6 +169,12 @@ function onSessionStart(dispatcher: Dispatcher, event: SessionStartEvent, ctx: E
       return;
     case "loaded": {
       dispatcher.state = START;
+      if (process.env.SKILLS_LAUNCH_DIR) {
+        recordLoad(ctx.sessionManager.getSessionId(), {
+          harness: "pi", event: event.reason === "reload" ? "reload" : "session_start",
+          buildId: EXECUTING_BUILD, indexDigest: dispatcher.indexDigest, initial: event.reason === "startup",
+        });
+      }
       const holding = dispatcher.pi.getActiveTools();
       step(dispatcher, { type: "session-start", carrying: event.reason === "reload", holding, ...model(ctx) }, ctx.ui);
       return;
@@ -343,7 +351,7 @@ function loaded(pi: ExtensionAPI): Dispatcher {
     bashStarted: new Map(),
   };
   try {
-    return { ...base, status: "loaded", index: readIndex(INDEX_PATH, "pi") };
+    return { ...base, status: "loaded", ...readIndex(INDEX_PATH, "pi") };
   } catch (e) {
     return { ...base, status: "broken", reason: because(e) };
   }

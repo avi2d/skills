@@ -1,7 +1,7 @@
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
-import { ConfigProvider, Effect, Option, Path } from "effect";
-import { DEFAULT_GENERATED_ROOT, readGeneratedRoot } from "../generate/bundle";
-import { active, emitted } from "../generate/generate";
+import { ConfigProvider, Effect, Option, Path, Schema } from "effect";
+import { DEFAULT_GENERATED_ROOT, embeddedBuildOf, ENTRY, INDEX, readGeneratedRoot } from "../generate/bundle";
+import { active, DISPATCHERS, emitted } from "../generate/generate";
 import { hub, hubUnder } from "../generate/hub";
 import { linksUnder, MERGED, CLAUDE_CONFIG_GRAFT } from "../generate/link";
 import { noMistakesConfigOf, noMistakesConfigUnder, noMistakesYaml } from "../generate/no-mistakes-config";
@@ -10,8 +10,24 @@ import { FileFailure } from "../platform/failures";
 import { entryAt } from "../platform/files";
 import { main } from "../platform/platform";
 import { parseCommit, readCheckout } from "./checkout";
-import { canonicalJson, decodeSettings, digest, managedDigest, TEMPLATE_HOME, TEMPLATE_GRAFT, type Manifest } from "./manifest";
+import { canonicalJson, decodeSettings, digest, DispatcherIdentities, managedDigest, TEMPLATE_HOME, TEMPLATE_GRAFT, type Manifest } from "./manifest";
 import { fileDigest, realPath, textAt, treeDigests } from "./read-files";
+
+const dispatcherIdentities = Effect.fnUntraced(function* (files: ReadonlyMap<string, Uint8Array>, generated: string) {
+  const pairs = yield* Effect.forEach(DISPATCHERS, ({ harness, bundle }) => Effect.gen(function* () {
+    const dir = `${generated}/${bundle.dir}`;
+    const entry = files.get(`${dir}/${ENTRY}`);
+    const index = files.get(`${dir}/${INDEX}`);
+    const buildId = entry === undefined ? undefined : embeddedBuildOf(entry);
+    if (buildId === undefined || index === undefined) {
+      return yield* new FileFailure({ path: dir, message: "The generated Dispatcher lacks a load identity." });
+    }
+    return [harness, { buildId, indexDigest: yield* digest(index) }] as const;
+  }));
+  return yield* Schema.decodeUnknownEffect(DispatcherIdentities)(Object.fromEntries(pairs)).pipe(
+    Effect.mapError(() => new FileFailure({ path: generated, message: "Expected one load identity per Dispatcher." })),
+  );
+});
 
 const build = Effect.fnUntraced(function* (repo: string, commit: string) {
   const generated = yield* readGeneratedRoot;
@@ -61,7 +77,7 @@ const build = Effect.fnUntraced(function* (repo: string, commit: string) {
   const defaultDigest = yield* digest(yield* noMistakesYaml(noMistakesConfigOf(TEMPLATE_HOME)));
   const graftedDigest = yield* digest(yield* noMistakesYaml(noMistakesConfigOf(TEMPLATE_HOME, { claudeConfigDirs: [TEMPLATE_GRAFT] })));
   return {
-    version: "skills.manifest.v1", commit, links, hub: { home: hubHomes, target: hubTarget, members }, merged, graft,
+    version: "skills.manifest.v1", commit, links, dispatchers: yield* dispatcherIdentities(files, generated), hub: { home: hubHomes, target: hubTarget, members }, merged, graft,
     localYaml: { home: yamlHome, target: yamlTarget, defaultDigest, graftedDigest },
   } satisfies Manifest;
 });

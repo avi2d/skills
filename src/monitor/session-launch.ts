@@ -1,0 +1,51 @@
+import { Effect, Schema, type FileSystem, type Path } from "effect";
+import { exitAsChild, startSession } from "../../harness/common/session-process";
+import { MalformedRecord, type FileFailure } from "../platform/failures";
+import { attempt } from "../platform/files";
+import { accountConfig } from "./monitor-config";
+import { replaceRecord } from "./replace-record";
+import { Label, scopeKey } from "./report-data";
+import { privateState } from "./state-db";
+
+const usage = "Usage: skills session run --profile ID -- COMMAND [ARG ...]";
+const profileId = Schema.decodeUnknownEffect(Label);
+const record = (file: string, value: object) => replaceRecord(file, JSON.stringify(value));
+const timestamp = () => new Date().toISOString();
+
+const keepLease = (dir: string) => Effect.forever(
+  Effect.suspend(() => record(`${dir}/lease.json`, { observedAt: timestamp() })).pipe(
+    Effect.catchTag("FileFailure", () => Effect.void), Effect.andThen(Effect.sleep("5 seconds")),
+  ),
+);
+
+const launch = Effect.fnUntraced(function* (profile: string, command: string, args: readonly string[]) {
+  const account = yield* accountConfig;
+  const state = yield* privateState;
+  const launchId = crypto.randomUUID().replaceAll("-", "");
+  const parent = `${state}/launches`;
+  const dir = `${parent}/${launchId}`;
+  yield* attempt(parent, (fs) => fs.makeDirectory(parent, { recursive: true, mode: 0o700 }));
+  yield* attempt(dir, (fs) => fs.makeDirectory(dir, { mode: 0o700 }));
+  const key = crypto.randomUUID().concat(crypto.randomUUID()).replaceAll("-", "");
+  yield* replaceRecord(`${dir}/native-key`, key);
+  yield* record(`${dir}/launch.json`, { launchId, scopeId: scopeKey(account.scope), profile, startedAt: timestamp() });
+  const child = yield* Effect.try({
+    try: () => startSession(command, args, dir),
+    catch: () => new MalformedRecord({ message: "Skills could not start the session command." }),
+  });
+  if (yield* Effect.promise(() => child.started)) yield* Effect.forkScoped(keepLease(dir));
+  const exit = yield* Effect.promise(() => child.finished);
+  if (exit === null) return yield* new MalformedRecord({ message: "Skills could not start the session command." });
+  yield* record(`${dir}/exit.json`, { observedAt: timestamp() }).pipe(Effect.catchTag("FileFailure", () => Effect.void));
+  return exit;
+});
+
+export const sessionCommand = (args: readonly string[]): Effect.Effect<void, FileFailure | MalformedRecord, FileSystem.FileSystem | Path.Path> => Effect.gen(function* () {
+  const [action, flag, label, separator, command, ...rest] = args;
+  if (action !== "run" || flag !== "--profile" || separator !== "--" || !command || !label) {
+    return yield* new MalformedRecord({ message: usage });
+  }
+  const profile = yield* profileId(label).pipe(Effect.mapError(() => new MalformedRecord({ message: usage })));
+  const exit = yield* Effect.scoped(launch(profile, command, rest));
+  exitAsChild(exit);
+});

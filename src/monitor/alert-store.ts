@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { Effect, Schema } from "effect";
 import { MalformedRecord } from "../platform/failures";
-import { Episode, Producer, alertKey, cursor, parseCursor, type Transition } from "./alert-data";
+import { Episode, Producer, Recovered, alertKey, cursor, parseCursor, type Transition } from "./alert-data";
 import { fromStored } from "./fleet-data";
 import { Instant } from "./report-data";
 import { sqlite } from "./state-db";
@@ -14,7 +14,7 @@ const Event = Schema.Struct({
     Schema.Struct({ type: Schema.Literal("open"), resolution: Schema.Null }),
     Schema.Struct({
       type: Schema.Literal("recovery"),
-      resolution: Schema.Literals(["matched", "cause_cleared", "report_accepted", "target_resolved", "heartbeat_advanced", "scope_removed"]),
+      resolution: Schema.Union([Recovered, Schema.Literal("scope_removed")]),
     }),
   ]),
 });

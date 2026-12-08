@@ -1,0 +1,40 @@
+import { Schema } from "effect";
+import { Sha256 } from "./manifest";
+import { Instant, Label } from "./scope-data";
+
+export const LaunchId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{32}$/));
+export const Registration = Schema.Struct({ launchId: LaunchId, scopeId: Schema.String, profile: Label, startedAt: Instant });
+export const Timestamp = Schema.Struct({ observedAt: Instant });
+export const MAX_LAUNCHES = 64;
+export const LEASE_LIFETIME = 30_000;
+
+const envelope = { launchId: LaunchId, sessionId: Sha256, observedAt: Instant, buildId: Sha256, indexDigest: Sha256 };
+const piEvent = Schema.Literals(["session_start", "reload"]);
+const hookEvent = Schema.Literals(["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PreCompact", "Stop", "SessionEnd", "PostModelSwitch"]);
+export const LoadReceipt = Schema.Union([
+  Schema.Struct({ ...envelope, harness: Schema.Literal("pi"), event: piEvent }),
+  Schema.Struct({ ...envelope, harness: Schema.Literals(["claude-code", "codex"]), event: hookEvent }),
+]);
+
+export const isInitial = (receipt: typeof LoadReceipt.Type): boolean => receipt.event === "session_start" || receipt.event === "SessionStart";
+
+const within = (at: string, from: string, to: string | null): boolean => from <= at && (to === null || at <= to);
+
+const Session = Schema.Struct({
+  launchId: LaunchId, profile: Label, startedAt: Instant,
+  liveAt: Schema.NullOr(Instant), exitedAt: Schema.NullOr(Instant),
+  ambiguous: Schema.Boolean, initial: Schema.NullOr(LoadReceipt), latest: Schema.NullOr(LoadReceipt),
+}).check(Schema.makeFilter((launch) => {
+  const { launchId, startedAt, liveAt, exitedAt, initial, latest } = launch;
+  return (exitedAt === null || startedAt <= exitedAt) &&
+    (liveAt === null || within(liveAt, startedAt, exitedAt)) &&
+    (initial === null || isInitial(initial)) &&
+    [initial, latest].every((item) => item === null || (item.launchId === launchId && within(item.observedAt, startedAt, exitedAt)));
+}));
+
+export type Session = typeof Session.Type;
+
+export const SessionReport = Schema.Array(Session).check(
+  Schema.isMaxLength(MAX_LAUNCHES),
+  Schema.makeFilter((sessions) => new Set(sessions.map(({ launchId }) => launchId)).size === sessions.length),
+);

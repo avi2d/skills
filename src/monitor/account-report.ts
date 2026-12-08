@@ -4,6 +4,7 @@ import { unlessAbsent } from "../platform/files";
 import { accountConfig, stateDir } from "./monitor-config";
 import { realPath, textAt } from "./read-files";
 import { parseReport, REPORT_LIMIT, scopeKey, type Blocker, type Report } from "./report-data";
+import { readSessions } from "./session-spool";
 import { begin, privateState } from "./state-db";
 import { replaceRecord } from "./replace-record";
 import { fetchReference } from "./trusted-reference";
@@ -37,12 +38,14 @@ const report = Effect.fnUntraced(function* (refusal: typeof Blocker.Type | undef
     return yield* new MalformedRecord({ message: "A dirty update refusal needs a verified dirty checkout." });
   }
   const blocker = refusal ?? (sameScope && facts.checkout.dirty !== false ? previous.blocker : undefined);
+  const sessions = yield* readSessions(dir, scopeKey(config.scope), facts.checkedAt);
   yield* replaceExport(file, {
     version: "skills.report.v1",
     scope: config.scope,
     epoch: sameScope ? previous.epoch : crypto.randomUUID().replaceAll("-", ""),
     sequence: sameScope ? previous.sequence + 1 : 1,
     facts,
+    ...(sessions === undefined ? {} : { sessions }),
     ...(blocker === undefined ? {} : { blocker }),
   });
 });

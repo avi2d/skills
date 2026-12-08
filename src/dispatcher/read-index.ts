@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Index, IndexedProfile, IndexedRule } from "./dispatch";
 import { isRecord } from "./run-state";
@@ -26,8 +27,9 @@ const isIndexedProfile = (value: unknown): value is IndexedProfile =>
 const isHubBody = (value: unknown): value is Index["hub"][number] =>
   isRecord(value) && typeof value.name === "string" && typeof value.skill === "string";
 
-export function readIndex(path: string, expected: Harness): Index {
-  const parsed = JSON.parse(readFileSync(path, "utf8"));
+export function readIndex(path: string, expected: Harness): { index: Index; indexDigest: string } {
+  const bytes = readFileSync(path);
+  const parsed: unknown = JSON.parse(bytes.toString("utf8"));
   if (!isRecord(parsed)) throw new Error(`${path} does not hold an index`);
   const { harness, rules, profiles, hub } = parsed;
   if (harness !== expected) {
@@ -42,5 +44,5 @@ export function readIndex(path: string, expected: Harness): Index {
   if (!Array.isArray(hub) || !hub.every(isHubBody)) {
     throw new Error(`${path} holds Hub bodies this Dispatcher does not recognise: regenerate it`);
   }
-  return { harness: expected, rules, profiles, hub };
+  return { index: { harness: expected, rules, profiles, hub }, indexDigest: createHash("sha256").update(bytes).digest("hex") };
 }

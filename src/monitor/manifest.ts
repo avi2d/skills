@@ -5,7 +5,9 @@ import { Commit } from "./checkout";
 
 const RelativePath = Schema.String.check(Schema.makeFilter((path: string) =>
   !path.includes("\\") && !path.includes("\0") && path.split("/").every((part) => part !== "" && part !== "." && part !== "..")));
-const Sha256 = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
+export const Sha256 = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
+const DispatcherIdentity = Schema.Struct({ buildId: Sha256, indexDigest: Sha256 });
+export const DispatcherIdentities = Schema.Record(Schema.Literals(["pi", "claude-code", "codex"]), DispatcherIdentity);
 const Bytes = Schema.Record(RelativePath, Sha256);
 const Tree = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("file"), digest: Sha256 }),
@@ -31,6 +33,7 @@ export const Manifest = Schema.Struct({
   merged: Schema.Array(Merged),
   graft: Graft,
   localYaml: LocalYaml,
+  dispatchers: Schema.optionalKey(DispatcherIdentities),
 });
 
 export type Manifest = typeof Manifest.Type;
