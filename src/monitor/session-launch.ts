@@ -1,4 +1,4 @@
-import { Effect, Schema, type FileSystem, type Path } from "effect";
+import { Effect, Option, Schema, type FileSystem, type Path } from "effect";
 import { exitAsChild, startSession } from "../../harness/common/session-process";
 import { MalformedRecord, type FileFailure } from "../platform/failures";
 import { attempt } from "../platform/files";
@@ -60,7 +60,7 @@ const retire = Effect.fnUntraced(function* (id: string) {
   const existing = yield* textAt(file, 4096).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(Timestamp))), Effect.option,
   );
-  if (existing._tag === "None") yield* record(file, { observedAt: timestamp() });
+  if (Option.isNone(existing)) yield* record(file, { observedAt: timestamp() });
 });
 
 export const sessionCommand = (args: readonly string[]): Effect.Effect<void, FileFailure | MalformedRecord, FileSystem.FileSystem | Path.Path> => Effect.gen(function* () {
