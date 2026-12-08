@@ -1,6 +1,5 @@
 {
   ".no-mistakes.yaml": 1,
-  "README.md": 1,
   "bun.lock": 2,
   "docs/adr/0004-the-repo-installs-itself-and-the-contract-stays-hand-written.md": 14,
   "docs/adr/0007-the-herdr-port-lands-on-the-fork-and-the-refactors-are-offered-upstream.md": 7,
@@ -58,6 +57,7 @@
   "docs/how-a-rule-reaches-a-harness.md": 7,
   "docs/install.md": 9,
   "docs/links.md": 9,
+  "docs/repository-layout.md": 1,
   "docs/troubleshooting.md": 1,
   "docs/why.md": 1,
   "harness/claude-code/settings.json": 5,
