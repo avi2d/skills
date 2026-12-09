@@ -1,5 +1,7 @@
 import type { AssistantMessage } from "@earendil-works/pi-ai";
-import type { SessionBeforeCompactResult } from "@earendil-works/pi-coding-agent";
+import type { SessionBeforeCompactEvent, SessionBeforeCompactResult } from "@earendil-works/pi-coding-agent";
+
+export type BranchEntries = SessionBeforeCompactEvent["branchEntries"];
 
 export type FileOps = {
   readonly read: ReadonlySet<string>;
