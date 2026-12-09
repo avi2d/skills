@@ -532,6 +532,14 @@ describe("haiku-compaction", () => {
     expect(prefix).not.toContain("output hidden");
   });
 
+  test("an initial summary keeps only open items with a finished-work line", () => {
+    const initial = historyPromptOf("chat", undefined, undefined);
+    expect(initial).not.toContain("### Done");
+    expect(initial).not.toContain("[x]");
+    expect(initial).toContain("## Finished");
+    expect(initial).toContain("2-5 thousand characters");
+  });
+
   test("an update rebuilds from open items instead of preserving done ones", () => {
     const update = historyPromptOf("chat", "OLD", undefined);
     expect(update).not.toContain("### Done");
