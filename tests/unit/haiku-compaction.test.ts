@@ -532,6 +532,13 @@ describe("haiku-compaction", () => {
     expect(prefix).not.toContain("output hidden");
   });
 
+  test("a gpt-6.2 session summarizes with Haiku while gpt-6-sol still compacts on its own", () => {
+    expect(summarizedByHaiku({ provider: "openai", id: "gpt-6.2-sol" })).toBe(true);
+    expect(summarizedByHaiku({ provider: "openai-codex", id: "gpt-6.2-astra" })).toBe(true);
+    expect(summarizedByHaiku({ provider: "openai", id: "gpt-6.9-terra" })).toBe(true);
+    expect(summarizedByHaiku({ provider: "openai", id: "gpt-6-sol" })).toBe(false);
+  });
+
   test("an initial summary keeps only open items with a finished-work line", () => {
     const initial = historyPromptOf("chat", undefined, undefined);
     expect(initial).not.toContain("### Done");
