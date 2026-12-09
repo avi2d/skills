@@ -48,7 +48,7 @@ function fileSectionOf(tag: string, files: readonly string[]): string[] {
   if (files.length === 0) return [];
   const listed = newestOf(files);
   const omitted = files.length - listed.length;
-  const lines = omitted > 0 ? [...listed, `(${omitted} older files not listed)`] : listed;
+  const lines = omitted > 0 ? [...listed, `(${omitted} more files not listed)`] : listed;
   return [`<${tag}>\n${lines.join("\n")}\n</${tag}>`];
 }
 
@@ -63,20 +63,6 @@ export const HAIKU_PROVIDER = "claude-bridge";
 export const HAIKU_MODEL = "claude-haiku-5-5";
 
 export const MUSE_FAMILY = { provider: "opencode-go", idPrefix: "muse-spark" } as const;
-
-const SUMMARIZED_BY_HAIKU = [{ provider: "claude-bridge", idPrefix: "" }, MUSE_FAMILY] as const;
-
-const OPENAI_PROVIDERS = new Set<string>(["openai", "openai-codex"]);
-
-const OPENAI_MODEL_IDS = new Set<string>(["gpt-6.1-sol", "gpt-6-astra", "gpt-6.1-terra", "gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra"]);
-
-export function summarizedByHaiku(model: SessionModel | undefined): boolean {
-  if (typeof model?.provider !== "string") return false;
-  const id: unknown = model.id;
-  if (typeof id !== "string") return false;
-  if (OPENAI_PROVIDERS.has(model.provider)) return OPENAI_MODEL_IDS.has(id);
-  return SUMMARIZED_BY_HAIKU.some((family) => model.provider === family.provider && id.startsWith(family.idPrefix));
-}
 
 export function isMuseSession(model: SessionModel | undefined): boolean {
   if (typeof model?.provider !== "string") return false;
@@ -234,7 +220,6 @@ export async function summarizeSession(
   ctx: Context,
   enabled: boolean,
 ): Promise<SessionBeforeCompactResult | undefined> {
-  if (!summarizedByHaiku(ctx.model)) return undefined;
   if (!enabled) return undefined;
   const haiku = ctx.modelRegistry.find(HAIKU_PROVIDER, HAIKU_MODEL);
   if (!haiku || event.signal.aborted) return undefined;
