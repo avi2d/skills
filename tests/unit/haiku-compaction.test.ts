@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import extension from "../../harness/pi/extensions/haiku-compaction";
@@ -8,7 +9,6 @@ import {
   SUMMARIZATION_SYSTEM_PROMPT,
   combineUsage,
   conversationOf,
-  cumulativeFileOps,
   fileListsOf,
   historyPromptOf,
   mergeSplitSummary,
@@ -424,26 +424,28 @@ describe("haiku-compaction", () => {
     });
   });
 
-  test("carries files from an earlier Haiku compaction", async () => {
+  test("a second compaction does not carry the first span's file list", async () => {
     const { registry } = registryOf(async () => responseOf("## Goal\nDone."));
     const event = eventOf(
       [userOf("new work")],
       { fileOps: { read: new Set(["c.ts"]), written: new Set<string>(), edited: new Set<string>() } },
-      [priorHookOf(["a.ts"], ["b.ts"])],
-    );
-    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
-    expect(result?.compaction?.details).toEqual({ readFiles: ["a.ts", "c.ts"], modifiedFiles: ["b.ts"] });
-    expect(result?.compaction?.summary).toContain("a.ts");
-    expect(result?.compaction?.summary).toContain("c.ts");
-    expect(result?.compaction?.summary).toContain("b.ts");
-  });
-
-  test("merges every earlier Haiku compaction", () => {
-    const merged = cumulativeFileOps(
-      { read: new Set(["c.ts"]), written: new Set<string>(), edited: new Set<string>() },
       [priorHookOf(["a.ts"], ["b.ts"]), priorHookOf(["d.ts"], ["e.ts"])],
     );
-    expect(fileListsOf(merged)).toEqual({ readFiles: ["a.ts", "c.ts", "d.ts"], modifiedFiles: ["b.ts", "e.ts"] });
+    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
+    expect(result?.compaction?.details).toEqual({ readFiles: ["c.ts"], modifiedFiles: [] });
+    expect(result?.compaction?.summary).toBe("## Goal\nDone.\n\n<read-files>\nc.ts\n</read-files>");
+  });
+
+  test("a span of many files lists the 20 newest with a count of the rest instead of every file", async () => {
+    const names = Array.from({ length: 25 }, (_, index) => `f${String(index).padStart(2, "0")}.ts`);
+    const { registry } = registryOf(async () => responseOf("S"));
+    const event = eventOf([userOf("read everything")], { fileOps: { read: new Set(names), written: new Set<string>(), edited: new Set(names.slice(0, 3)) } });
+    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
+    const unmodified = names.slice(3);
+    expect(result?.compaction?.details).toEqual({ readFiles: unmodified.slice(2), modifiedFiles: names.slice(0, 3) });
+    expect(result?.compaction?.summary).toBe(
+      `S\n\n<read-files>\n${unmodified.slice(2).join("\n")}\n(2 older files not listed)\n</read-files>\n\n<modified-files>\nf00.ts\nf01.ts\nf02.ts\n</modified-files>`,
+    );
   });
 
   test("a finished turn's tool output reaches Haiku as a stub with its size, not the output itself", async () => {
@@ -536,17 +538,32 @@ describe("haiku-compaction", () => {
     expect(prefix).not.toContain("output hidden");
   });
 
-  test("a long session compacts under a small output budget", async () => {
+  test("every Haiku call has room for a 5,000-character Cyrillic summary yet stays far below the session reserve", async () => {
+    const cyrillicTokensFor5000Chars = 2500;
     const { registry, calls } = registryOf(async () => responseOf("## Goal\nShort."));
-    await settled(eventOf([userOf("do the thing")]), { model: OPUS, modelRegistry: registry }, true);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.[2].maxTokens).toBeLessThanOrEqual(2000);
+    await settled(
+      eventOf([userOf("earlier")], { isSplitTurn: true, turnPrefixMessages: [userOf("current")] }),
+      { model: OPUS, modelRegistry: registry },
+      true,
+    );
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call[2].maxTokens).toBeGreaterThanOrEqual(cyrillicTokensFor5000Chars);
+      expect(call[2].maxTokens).toBeLessThanOrEqual(2 * cyrillicTokensFor5000Chars);
+    }
   });
 
-  test("a gpt-6.2 session summarizes with Haiku while gpt-6-sol still compacts on its own", () => {
-    expect(summarizedByHaiku({ provider: "openai", id: "gpt-6.2-sol" })).toBe(true);
-    expect(summarizedByHaiku({ provider: "openai-codex", id: "gpt-6.2-astra" })).toBe(true);
-    expect(summarizedByHaiku({ provider: "openai", id: "gpt-6.9-terra" })).toBe(true);
+  test("routes each OpenAI model the settings reserve for to Haiku and leaves an unlisted gpt-6.N id alone", () => {
+    const settings: unknown = JSON.parse(readFileSync("harness/pi/settings.json", "utf8"));
+    const overrides: unknown = typeof settings === "object" && settings !== null ? Reflect.get(Reflect.get(settings, "compaction") ?? {}, "modelOverrides") : undefined;
+    const reserved = Object.keys(typeof overrides === "object" && overrides !== null ? overrides : {})
+      .map((key) => key.split("/"))
+      .filter(([provider]) => provider === "openai" || provider === "openai-codex");
+    expect(reserved.map(([, id]) => id)).toContain("gpt-6.2-sol");
+    expect(reserved.map(([, id]) => id)).toContain("gpt-6.2-astra");
+    for (const [provider, id] of reserved) expect(summarizedByHaiku({ provider: provider ?? "", id }), `${provider}/${id}`).toBe(true);
+    expect(summarizedByHaiku({ provider: "openai", id: "gpt-6.9-terra" })).toBe(false);
+    expect(summarizedByHaiku({ provider: "openai", id: "gpt-6.2-terra" })).toBe(false);
     expect(summarizedByHaiku({ provider: "openai", id: "gpt-6-sol" })).toBe(false);
   });
 

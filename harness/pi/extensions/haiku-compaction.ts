@@ -4,7 +4,6 @@ import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { SessionBeforeCompactEvent, SessionBeforeCompactResult } from "@earendil-works/pi-coding-agent";
 
 import type {
-  BranchEntries,
   Context,
   FileOps,
   Pi,
@@ -19,7 +18,6 @@ export { historyPromptOf, SUMMARIZATION_SYSTEM_PROMPT, turnPrefixPromptOf } from
 export { historyConversationOf } from "./haiku-compaction/tool-output";
 
 export type {
-  BranchEntries,
   Context,
   FileOps,
   Pi,
@@ -30,48 +28,35 @@ export type {
   SummaryRequest,
 } from "./haiku-compaction/file-ops";
 
-export function fileListsOf(ops: FileOps): { readFiles: string[]; modifiedFiles: string[] } {
+export const FILE_LIST_LIMIT = 20;
+
+function spanFilesOf(ops: FileOps): { read: string[]; modified: string[] } {
   const modified = new Set([...ops.edited, ...ops.written]);
-  return {
-    readFiles: [...ops.read].filter((file) => !modified.has(file)).sort(),
-    modifiedFiles: [...modified].sort(),
-  };
+  return { read: [...ops.read].filter((file) => !modified.has(file)), modified: [...modified] };
+}
+
+function newestOf(files: readonly string[]): string[] {
+  return files.slice(-FILE_LIST_LIMIT).sort();
+}
+
+export function fileListsOf(ops: FileOps): { readFiles: string[]; modifiedFiles: string[] } {
+  const { read, modified } = spanFilesOf(ops);
+  return { readFiles: newestOf(read), modifiedFiles: newestOf(modified) };
+}
+
+function fileSectionOf(tag: string, files: readonly string[]): string[] {
+  if (files.length === 0) return [];
+  const listed = newestOf(files);
+  const omitted = files.length - listed.length;
+  const lines = omitted > 0 ? [...listed, `(${omitted} older files not listed)`] : listed;
+  return [`<${tag}>\n${lines.join("\n")}\n</${tag}>`];
 }
 
 export function withFileOps(summary: string, ops: FileOps): string {
-  const { readFiles, modifiedFiles } = fileListsOf(ops);
-  const sections: string[] = [];
-  if (readFiles.length > 0) sections.push(`<read-files>\n${readFiles.join("\n")}\n</read-files>`);
-  if (modifiedFiles.length > 0) sections.push(`<modified-files>\n${modifiedFiles.join("\n")}\n</modified-files>`);
+  const { read, modified } = spanFilesOf(ops);
+  const sections = [...fileSectionOf("read-files", read), ...fileSectionOf("modified-files", modified)];
   if (sections.length === 0) return summary;
   return `${summary}\n\n${sections.join("\n\n")}`;
-}
-
-function stringsInto(target: Set<string>, value: unknown): void {
-  if (!Array.isArray(value)) return;
-  for (const item of value) if (typeof item === "string") target.add(item);
-}
-
-function hookFileListsOf(entry: unknown): { readFiles: unknown; modifiedFiles: unknown } | undefined {
-  if (typeof entry !== "object" || entry === null) return undefined;
-  if (Reflect.get(entry, "type") !== "compaction") return undefined;
-  if (!Reflect.get(entry, "fromHook")) return undefined;
-  const details: unknown = Reflect.get(entry, "details");
-  if (typeof details !== "object" || details === null) return undefined;
-  return { readFiles: Reflect.get(details, "readFiles"), modifiedFiles: Reflect.get(details, "modifiedFiles") };
-}
-
-export function cumulativeFileOps(ops: FileOps, branchEntries: readonly unknown[]): FileOps {
-  const read = new Set(ops.read);
-  const edited = new Set(ops.edited);
-  const written = new Set(ops.written);
-  for (const entry of branchEntries) {
-    const lists = hookFileListsOf(entry);
-    if (!lists) continue;
-    stringsInto(read, lists.readFiles);
-    stringsInto(edited, lists.modifiedFiles);
-  }
-  return { read, edited, written };
 }
 
 export const HAIKU_PROVIDER = "claude-bridge";
@@ -83,15 +68,13 @@ const SUMMARIZED_BY_HAIKU = [{ provider: "claude-bridge", idPrefix: "" }, MUSE_F
 
 const OPENAI_PROVIDERS = new Set<string>(["openai", "openai-codex"]);
 
-const OPENAI_DASH_IDS = new Set<string>(["gpt-6-astra", "gpt-6-luna"]);
-
-const OPENAI_DOTTED_FAMILY = /^gpt-6\.\d+/;
+const OPENAI_MODEL_IDS = new Set<string>(["gpt-6.1-sol", "gpt-6-astra", "gpt-6.1-terra", "gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra"]);
 
 export function summarizedByHaiku(model: SessionModel | undefined): boolean {
   if (typeof model?.provider !== "string") return false;
   const id: unknown = model.id;
   if (typeof id !== "string") return false;
-  if (OPENAI_PROVIDERS.has(model.provider)) return OPENAI_DASH_IDS.has(id) || OPENAI_DOTTED_FAMILY.test(id);
+  if (OPENAI_PROVIDERS.has(model.provider)) return OPENAI_MODEL_IDS.has(id);
   return SUMMARIZED_BY_HAIKU.some((family) => model.provider === family.provider && id.startsWith(family.idPrefix));
 }
 
@@ -114,9 +97,7 @@ export function mergeSplitSummary(history: string, turnPrefix: string): string {
   return `${history}\n\n---\n\n**Turn Context (split turn):**\n\n${turnPrefix}`;
 }
 
-export const SUMMARY_MAX_TOKENS = 2000;
-
-export const TURN_PREFIX_MAX_TOKENS = 1200;
+export const SUMMARY_MAX_TOKENS = 4000;
 
 export function historyBudget(reserveTokens: number, maxTokens: number): number {
   return Math.min(Math.floor(0.8 * reserveTokens), maxTokens > 0 ? maxTokens : Number.POSITIVE_INFINITY);
@@ -208,15 +189,14 @@ async function summarizeHistory(
   return done;
 }
 
-function resultOf(summary: string, usage: Usage, preparation: Preparation, branchEntries: BranchEntries): SessionBeforeCompactResult {
-  const merged = cumulativeFileOps(preparation.fileOps, branchEntries);
+function resultOf(summary: string, usage: Usage, preparation: Preparation): SessionBeforeCompactResult {
   return {
     compaction: {
-      summary: withFileOps(summary, merged),
+      summary: withFileOps(summary, preparation.fileOps),
       firstKeptEntryId: preparation.firstKeptEntryId,
       tokensBefore: preparation.tokensBefore,
       usage,
-      details: fileListsOf(merged),
+      details: fileListsOf(preparation.fileOps),
     },
   };
 }
@@ -225,7 +205,6 @@ async function summarizeSplitTurn(
   registry: SummaryRegistry,
   haiku: SummaryModel,
   preparation: Preparation,
-  branchEntries: BranchEntries,
   customInstructions: string | undefined,
   signal: AbortSignal,
   keepUrls: boolean,
@@ -242,12 +221,12 @@ async function summarizeSplitTurn(
     registry,
     haiku,
     turnPrefixPromptOf(conversationOf(preparation.turnPrefixMessages), keepUrls),
-    Math.min(turnPrefixBudget(preparation.settings.reserveTokens, haiku.maxTokens), TURN_PREFIX_MAX_TOKENS),
+    Math.min(turnPrefixBudget(preparation.settings.reserveTokens, haiku.maxTokens), SUMMARY_MAX_TOKENS),
     signal,
   );
   if (!prefix || signal.aborted) return undefined;
   const usage = historyUsage ? combineUsage(historyUsage, prefix.usage) : prefix.usage;
-  return resultOf(mergeSplitSummary(history, prefix.text), usage, preparation, branchEntries);
+  return resultOf(mergeSplitSummary(history, prefix.text), usage, preparation);
 }
 
 export async function summarizeSession(
@@ -262,10 +241,10 @@ export async function summarizeSession(
   const preparation = event.preparation;
   const keepUrls = isMuseSession(ctx.model);
   if (preparation.isSplitTurn && preparation.turnPrefixMessages.length > 0) {
-    return summarizeSplitTurn(ctx.modelRegistry, haiku, preparation, event.branchEntries, event.customInstructions, event.signal, keepUrls);
+    return summarizeSplitTurn(ctx.modelRegistry, haiku, preparation, event.customInstructions, event.signal, keepUrls);
   }
   const done = await summarizeHistory(ctx.modelRegistry, haiku, preparation, event.customInstructions, event.signal, keepUrls);
-  return done ? resultOf(done.text, done.usage, preparation, event.branchEntries) : undefined;
+  return done ? resultOf(done.text, done.usage, preparation) : undefined;
 }
 
 export default function (pi: Pi): void {
