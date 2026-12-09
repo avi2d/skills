@@ -28,24 +28,19 @@ export type {
   SummaryRequest,
 } from "./haiku-compaction/file-ops";
 
-function spanFilesOf(ops: FileOps): { read: string[]; modified: string[] } {
-  const modified = new Set([...ops.edited, ...ops.written]);
-  return { read: [...ops.read].filter((file) => !modified.has(file)).sort(), modified: [...modified].sort() };
-}
-
 export function fileListsOf(ops: FileOps): { readFiles: string[]; modifiedFiles: string[] } {
-  const { read, modified } = spanFilesOf(ops);
-  return { readFiles: read, modifiedFiles: modified };
+  const modified = new Set([...ops.edited, ...ops.written]);
+  return { readFiles: [...ops.read].filter((file) => !modified.has(file)).sort(), modifiedFiles: [...modified].sort() };
 }
 
 function fileSectionOf(tag: string, files: readonly string[]): string[] {
   if (files.length === 0) return [];
-  return [`<${tag}>\n${[...files].sort().join("\n")}\n</${tag}>`];
+  return [`<${tag}>\n${files.join("\n")}\n</${tag}>`];
 }
 
 export function withFileOps(summary: string, ops: FileOps): string {
-  const { read, modified } = spanFilesOf(ops);
-  const sections = [...fileSectionOf("read-files", read), ...fileSectionOf("modified-files", modified)];
+  const { readFiles, modifiedFiles } = fileListsOf(ops);
+  const sections = [...fileSectionOf("read-files", readFiles), ...fileSectionOf("modified-files", modifiedFiles)];
   if (sections.length === 0) return summary;
   return `${summary}\n\n${sections.join("\n\n")}`;
 }

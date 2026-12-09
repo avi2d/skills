@@ -2,19 +2,17 @@ import { describe, expect, test } from "bun:test";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import extension from "../../harness/pi/extensions/haiku-compaction";
+import promptContract from "../fixtures/haiku-compaction-prompts.json";
 import {
   HAIKU_MODEL,
   HAIKU_PROVIDER,
-  SUMMARIZATION_SYSTEM_PROMPT,
   combineUsage,
   conversationOf,
   fileListsOf,
-  historyPromptOf,
   mergeSplitSummary,
   haikuCompactionEnabled,
   isMuseSession,
   summarizeSession,
-  turnPrefixPromptOf,
   withFileOps,
   type Context,
   type Pi,
@@ -210,9 +208,6 @@ describe("haiku-compaction", () => {
     expect(calls).toHaveLength(1);
     const first = calls[0] ?? expect.unreachable("Haiku is called once");
     expect(first[0].id).toBe(HAIKU_MODEL);
-    expect(first[1].systemPrompt).toBe(SUMMARIZATION_SYSTEM_PROMPT);
-    expect(first[1].messages[0]?.content[0]?.text).toContain("<conversation>");
-    expect(first[1].messages[0]?.content[0]?.text).toContain("context checkpoint summary");
   });
 
   test("stays on when the kill switch is absent", async () => {
@@ -300,8 +295,6 @@ describe("haiku-compaction", () => {
     );
     const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
     expect(calls).toHaveLength(2);
-    expect(seen[0]).toContain("context checkpoint summary");
-    expect(seen[1]).toContain("# Instructions");
     expect(result?.compaction?.summary).toContain("History.");
     expect(result?.compaction?.summary).toContain("**Turn Context (split turn):**");
     expect(result?.compaction?.summary).toContain("Prefix checkpoint.");
@@ -329,23 +322,28 @@ describe("haiku-compaction", () => {
     expect(result?.compaction?.summary).toContain("No prior history.");
   });
 
-  test("builds pi's history prompt", () => {
-    const initial = historyPromptOf("chat", undefined, undefined);
-    expect(initial).toContain("context checkpoint summary");
-    expect(initial).toContain("name the file path instead of restating its content");
-    expect(initial).not.toContain("<previous-summary>");
-    const update = historyPromptOf("chat", "OLD", undefined);
-    expect(update).toContain("NEW conversation messages");
-    expect(update).toContain("<previous-summary>\nOLD\n</previous-summary>");
-    const focused = historyPromptOf("chat", undefined, "costs");
-    expect(focused).toContain("Additional focus: costs");
-  });
-
-  test("frames pi's turn prefix prompt", () => {
-    const prompt = turnPrefixPromptOf("chat");
-    expect(prompt).toContain("# Conversation");
-    expect(prompt).toContain("# Instructions");
-    expect(prompt).toContain("name the file path instead of restating its content");
+  test("emits the checkpoint prompt contract without substituting pi's done-list prompts", async () => {
+    const emitted: Record<string, { systemPrompt: string | undefined; prompt: string }[]> = {};
+    for (const [provider, model] of [["claude", OPUS], ["muse", MUSE]] as const) {
+      const initial = eventOf([userOf("chat")]);
+      const update = eventOf([userOf("chat")], { previousSummary: "OLD" });
+      const scenarios = {
+        initial,
+        focused: { ...initial, customInstructions: "costs" },
+        update,
+        focusedUpdate: { ...update, customInstructions: "costs" },
+        prefix: eventOf([], { isSplitTurn: true, turnPrefixMessages: [userOf("chat")] }),
+      };
+      for (const [kind, event] of Object.entries(scenarios)) {
+        const { registry, calls } = registryOf(async () => responseOf("Summary."));
+        await settled(event, { model, modelRegistry: registry }, true);
+        emitted[`${provider}-${kind}`] = calls.map(([, context]) => ({
+          systemPrompt: context.systemPrompt,
+          prompt: context.messages[0]?.content[0]?.text ?? expect.unreachable("a prompt is sent"),
+        }));
+      }
+    }
+    expect(emitted).toEqual(promptContract);
   });
 
   test("only a Muse session counts as Muse, not another provider carrying a Muse id", () => {
@@ -358,37 +356,14 @@ describe("haiku-compaction", () => {
     expect(isMuseSession(undefined)).toBe(false);
   });
 
-  test("a Muse session keeps URLs while a Claude session keeps the origin prompt", async () => {
-    const origin = historyPromptOf("chat", undefined, undefined);
-    expect(origin).toContain("<conversation>\nchat\n</conversation>");
-    expect(origin).toContain("context checkpoint summary");
-    expect(origin).toContain("## Finished");
-    expect(origin).not.toContain("### Done");
-    expect(origin).not.toContain("Never drop a URL");
-    expect(turnPrefixPromptOf("chat")).not.toContain("Never drop a URL");
-    expect(historyPromptOf("chat", undefined, undefined, true)).toContain("Never drop a URL");
-    expect(turnPrefixPromptOf("chat", true)).toContain("Never drop a URL");
-    const seen: string[] = [];
-    const { registry } = registryOf(async (_model, context) => {
-      seen.push(context.messages[0]?.content[0]?.text ?? "");
-      return responseOf("## Goal\nDone.");
-    });
-    await settled(eventOf([userOf("chat")]), { model: OPUS, modelRegistry: registry }, true);
-    await settled(eventOf([userOf("chat")]), { model: MUSE, modelRegistry: registry }, true);
-    expect(seen).toHaveLength(2);
-    expect(seen[0]).not.toContain("Never drop a URL");
-    expect(seen[1]).toBe((seen[0] ?? "") + " Keep every URL that appears in the conversation, with what it points to. Never drop a URL.");
-  });
-
   test("merges a split summary the way pi does", () => {
     expect(mergeSplitSummary("H", "P")).toBe("H\n\n---\n\n**Turn Context (split turn):**\n\nP");
   });
 
-  test("lists files the way pi does", () => {
-    expect(fileListsOf({ read: new Set(["b.ts", "a.ts"]), edited: new Set(["b.ts"]), written: new Set(["c.ts"]) })).toEqual({
-      readFiles: ["a.ts"],
-      modifiedFiles: ["b.ts", "c.ts"],
-    });
+  test("keeps file tags and details sorted without duplicating modified files as reads", () => {
+    const ops = { read: new Set(["c.ts", "b.ts", "a.ts"]), edited: new Set(["c.ts", "b.ts"]), written: new Set(["d.ts", "b.ts"]) };
+    expect(fileListsOf(ops)).toEqual({ readFiles: ["a.ts"], modifiedFiles: ["b.ts", "c.ts", "d.ts"] });
+    expect(withFileOps("S", ops)).toBe("S\n\n<read-files>\na.ts\n</read-files>\n\n<modified-files>\nb.ts\nc.ts\nd.ts\n</modified-files>");
     expect(withFileOps("S", { read: new Set<string>(), edited: new Set<string>(), written: new Set<string>() })).toBe("S");
   });
 
@@ -427,22 +402,6 @@ describe("haiku-compaction", () => {
     expect(result?.compaction?.details).toEqual({ readFiles: names.slice(3), modifiedFiles: names.slice(0, 3) });
     expect(result?.compaction?.summary).toBe(`S\n\n<read-files>\n${names.slice(3).join("\n")}\n</read-files>\n\n<modified-files>\nf00.ts\nf01.ts\nf02.ts\n</modified-files>`);
     expect(result?.compaction?.summary).not.toContain("more files not listed");
-  });
-
-  test("drops a path named in Open items when the file list is capped", async () => {
-    const pilotLost = ["brief.md", "tests/fixtures.sh", "NodeHttpServer.ts", "NodeClusterSocket.ts", "RpcServer.ts"];
-    const names = [...pilotLost, ...Array.from({ length: 25 }, (_, i) => `z-fill-${String(i).padStart(2, "0")}.ts`)];
-    const { registry } = registryOf(async () => responseOf("S"));
-    const event = eventOf([userOf("read everything")], { fileOps: { read: new Set(names), written: new Set<string>(), edited: new Set<string>() } });
-    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
-    for (const kept of pilotLost) expect(result?.compaction?.summary).toContain(kept);
-    expect(result?.compaction?.details).toEqual({ readFiles: [...names].sort(), modifiedFiles: [] });
-  });
-
-  test("drops a still-open path or merges open items without an exact path or id", () => {
-    for (const prompt of [historyPromptOf("chat", undefined, undefined), historyPromptOf("chat", "OLD", undefined), turnPrefixPromptOf("chat")]) {
-      for (const kept of ["test and fixture files", "skill files", "CI run ids", "Drop a path only when its read is done and finished", "One line per open", "exact path or id in backticks"]) expect(prompt).toContain(kept);
-    }
   });
 
   test("a finished turn's tool output reaches Haiku as a stub with its size, not the output itself", async () => {
@@ -548,31 +507,6 @@ describe("haiku-compaction", () => {
       expect(call[2].maxTokens).toBeGreaterThanOrEqual(cyrillicTokensFor5000Chars);
       expect(call[2].maxTokens).toBeLessThanOrEqual(2 * cyrillicTokensFor5000Chars);
     }
-  });
-
-  test("an initial summary keeps only open items with a finished-work line", () => {
-    const initial = historyPromptOf("chat", undefined, undefined);
-    expect(initial).not.toContain("### Done");
-    expect(initial).not.toContain("[x]");
-    expect(initial).toContain("## Finished");
-    expect(initial).toContain("2-5 thousand characters");
-    expect(initial).toContain("One line per open item");
-    expect(initial).toContain("exact path or id in backticks");
-    expect(initial).toContain("Every exact path still to be read, edited, or opened");
-  });
-
-  test("an update rebuilds from open items instead of preserving done ones", () => {
-    const update = historyPromptOf("chat", "OLD", undefined);
-    expect(update).not.toContain("### Done");
-    expect(update).not.toContain("Include previously done items");
-    expect(update).not.toContain("PRESERVE all existing information");
-    expect(update).not.toContain("preserve all previous");
-    expect(update).toContain("FILTER");
-    expect(update).toContain("DROP");
-    expect(update).toContain("2-5 thousand characters");
-    expect(update).toContain("One line per open item");
-    expect(update).toContain("exact path or id in backticks");
-    expect(update).toContain("Every exact path still to be read, edited, or opened");
   });
 
   test("reads the kill switch the way pi holds it", () => {
