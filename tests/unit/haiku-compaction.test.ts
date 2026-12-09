@@ -532,6 +532,17 @@ describe("haiku-compaction", () => {
     expect(prefix).not.toContain("output hidden");
   });
 
+  test("an update rebuilds from open items instead of preserving done ones", () => {
+    const update = historyPromptOf("chat", "OLD", undefined);
+    expect(update).not.toContain("### Done");
+    expect(update).not.toContain("Include previously done items");
+    expect(update).not.toContain("PRESERVE all existing information");
+    expect(update).not.toContain("preserve all previous");
+    expect(update).toContain("FILTER");
+    expect(update).toContain("DROP");
+    expect(update).toContain("2-5 thousand characters");
+  });
+
   test("reads the kill switch the way pi holds it", () => {
     expect(summarizedByHaiku(OPUS)).toBe(true);
     expect(summarizedByHaiku({ provider: "openrouter", id: "z-ai/glm-5.3" })).toBe(false);
