@@ -419,16 +419,30 @@ describe("haiku-compaction", () => {
     expect(result?.compaction?.summary).toBe("## Goal\nDone.\n\n<read-files>\nc.ts\n</read-files>");
   });
 
-  test("a span of many files lists 20 of them with a count of the rest instead of every file", async () => {
+  test("lists every file of a large span instead of capping at the newest 20", async () => {
     const names = Array.from({ length: 25 }, (_, index) => `f${String(index).padStart(2, "0")}.ts`);
     const { registry } = registryOf(async () => responseOf("S"));
     const event = eventOf([userOf("read everything")], { fileOps: { read: new Set(names), written: new Set<string>(), edited: new Set(names.slice(0, 3)) } });
     const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
-    const unmodified = names.slice(3);
-    expect(result?.compaction?.details).toEqual({ readFiles: unmodified.slice(2), modifiedFiles: names.slice(0, 3) });
-    expect(result?.compaction?.summary).toBe(
-      `S\n\n<read-files>\n${unmodified.slice(2).join("\n")}\n(2 more files not listed)\n</read-files>\n\n<modified-files>\nf00.ts\nf01.ts\nf02.ts\n</modified-files>`,
-    );
+    expect(result?.compaction?.details).toEqual({ readFiles: names.slice(3), modifiedFiles: names.slice(0, 3) });
+    expect(result?.compaction?.summary).toBe(`S\n\n<read-files>\n${names.slice(3).join("\n")}\n</read-files>\n\n<modified-files>\nf00.ts\nf01.ts\nf02.ts\n</modified-files>`);
+    expect(result?.compaction?.summary).not.toContain("more files not listed");
+  });
+
+  test("drops a path named in Open items when the file list is capped", async () => {
+    const pilotLost = ["brief.md", "tests/fixtures.sh", "NodeHttpServer.ts", "NodeClusterSocket.ts", "RpcServer.ts"];
+    const names = [...pilotLost, ...Array.from({ length: 25 }, (_, i) => `z-fill-${String(i).padStart(2, "0")}.ts`)];
+    const { registry } = registryOf(async () => responseOf("S"));
+    const event = eventOf([userOf("read everything")], { fileOps: { read: new Set(names), written: new Set<string>(), edited: new Set<string>() } });
+    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
+    for (const kept of pilotLost) expect(result?.compaction?.summary).toContain(kept);
+    expect(result?.compaction?.details).toEqual({ readFiles: [...names].sort(), modifiedFiles: [] });
+  });
+
+  test("drops a still-open path or merges open items without an exact path or id", () => {
+    for (const prompt of [historyPromptOf("chat", undefined, undefined), historyPromptOf("chat", "OLD", undefined), turnPrefixPromptOf("chat")]) {
+      for (const kept of ["test and fixture files", "skill files", "CI run ids", "Drop a path only when its read is done and finished", "One line per open", "exact path or id in backticks"]) expect(prompt).toContain(kept);
+    }
   });
 
   test("a finished turn's tool output reaches Haiku as a stub with its size, not the output itself", async () => {
@@ -542,6 +556,9 @@ describe("haiku-compaction", () => {
     expect(initial).not.toContain("[x]");
     expect(initial).toContain("## Finished");
     expect(initial).toContain("2-5 thousand characters");
+    expect(initial).toContain("One line per open item");
+    expect(initial).toContain("exact path or id in backticks");
+    expect(initial).toContain("Every exact path still to be read, edited, or opened");
   });
 
   test("an update rebuilds from open items instead of preserving done ones", () => {
@@ -553,6 +570,9 @@ describe("haiku-compaction", () => {
     expect(update).toContain("FILTER");
     expect(update).toContain("DROP");
     expect(update).toContain("2-5 thousand characters");
+    expect(update).toContain("One line per open item");
+    expect(update).toContain("exact path or id in backticks");
+    expect(update).toContain("Every exact path still to be read, edited, or opened");
   });
 
   test("reads the kill switch the way pi holds it", () => {

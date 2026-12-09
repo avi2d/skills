@@ -28,28 +28,19 @@ export type {
   SummaryRequest,
 } from "./haiku-compaction/file-ops";
 
-export const FILE_LIST_LIMIT = 20;
-
 function spanFilesOf(ops: FileOps): { read: string[]; modified: string[] } {
   const modified = new Set([...ops.edited, ...ops.written]);
-  return { read: [...ops.read].filter((file) => !modified.has(file)), modified: [...modified] };
-}
-
-function newestOf(files: readonly string[]): string[] {
-  return files.slice(-FILE_LIST_LIMIT).sort();
+  return { read: [...ops.read].filter((file) => !modified.has(file)).sort(), modified: [...modified].sort() };
 }
 
 export function fileListsOf(ops: FileOps): { readFiles: string[]; modifiedFiles: string[] } {
   const { read, modified } = spanFilesOf(ops);
-  return { readFiles: newestOf(read), modifiedFiles: newestOf(modified) };
+  return { readFiles: read, modifiedFiles: modified };
 }
 
 function fileSectionOf(tag: string, files: readonly string[]): string[] {
   if (files.length === 0) return [];
-  const listed = newestOf(files);
-  const omitted = files.length - listed.length;
-  const lines = omitted > 0 ? [...listed, `(${omitted} more files not listed)`] : listed;
-  return [`<${tag}>\n${lines.join("\n")}\n</${tag}>`];
+  return [`<${tag}>\n${[...files].sort().join("\n")}\n</${tag}>`];
 }
 
 export function withFileOps(summary: string, ops: FileOps): string {

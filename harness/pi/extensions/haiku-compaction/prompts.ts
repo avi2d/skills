@@ -16,7 +16,7 @@ Use this EXACT format:
 - [Or "(none)" when the person stated none]
 
 ## Open items
-- [ ] [Each unanswered question to the person, unkept promise, blocker waiting on the person, half-done action, or the words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL]
+- [ ] [One line per open item with its exact path or id in backticks: each unanswered question, unkept promise, blocker, half-done action, or words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL, each with its path or id]
 - [Or "(none)" when nothing is open]
 
 ## Decisions in force
@@ -27,13 +27,13 @@ Use this EXACT format:
 1. [The immediate next step only]
 
 ## Context to continue
-- [Exact file paths, the PR URL when there is one, and the last failing error verbatim when there is one]
+- [Every exact path still to be read, edited, or opened from Open items and Next, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. With the PR URL when there is one and the last failing error verbatim when there is one]
 - [Or "(none)"]
 
 ## Finished
 [One line naming where finished work is recorded, such as the backlog or the PR.]
 
-Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Preserve exact file paths, function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const SUMMARIZATION_PROMPT_MUSE = `${SUMMARIZATION_PROMPT} ${KEEP_URLS}`;
 
@@ -42,7 +42,7 @@ const UPDATE_SUMMARIZATION_INSTRUCTIONS = `Rebuild the summary from what is stil
 - DROP anything now done, answered, merged, or superseded. Finished work gets one line under ## Finished naming where it lives, never a list of done items.
 - ADD newly opened questions, promises, blockers, half-done work, and decisions still in force from the new messages.
 - Keep the goal and the stated constraints, changing them only when the person changed them.
-- Keep exact file paths, PR URLs, function names, and the last failing error verbatim.
+- Keep every exact path still to be read, edited, or opened, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. Keep PR URLs, function names, and the last failing error verbatim.
 - Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open.
 
 Use this EXACT format:
@@ -55,7 +55,7 @@ Use this EXACT format:
 - [Or "(none)" when the person stated none]
 
 ## Open items
-- [ ] [Each unanswered question to the person, unkept promise, blocker waiting on the person, half-done action, or the words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL]
+- [ ] [One line per open item with its exact path or id in backticks: each unanswered question, unkept promise, blocker, half-done action, or words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL, each with its path or id]
 - [Or "(none)" when nothing is open]
 
 ## Decisions in force
@@ -66,13 +66,13 @@ Use this EXACT format:
 1. [The immediate next step only]
 
 ## Context to continue
-- [Exact file paths, the PR URL when there is one, and the last failing error verbatim when there is one]
+- [Every exact path still to be read, edited, or opened from Open items and Next, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. With the PR URL when there is one and the last failing error verbatim when there is one]
 - [Or "(none)"]
 
 ## Finished
 [One line naming where finished work is recorded, such as the backlog or the PR.]
 
-Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Preserve exact file paths, function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const UPDATE_SUMMARIZATION_INSTRUCTIONS_MUSE = `${UPDATE_SUMMARIZATION_INSTRUCTIONS} ${KEEP_URLS}`;
 
@@ -92,10 +92,10 @@ Create a short checkpoint of the user request and the work still open above. Thi
 [What did the user ask for?]
 
 ## Still Open
-[Questions, promises, blockers, and half-done work visible above]
+[One line per open question, promise, blocker, and half-done work visible above, each with its exact path or id in backticks]
 
 ## Context Needed to Continue
-[Exact file paths, the PR URL when there is one, and the last failing error verbatim when there is one]
+[Every exact path still to be read, edited, or opened above, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. With the PR URL when there is one and the last failing error verbatim when there is one]
 
 Keep the whole checkpoint about 2-5 thousand characters. Only summarize information explicitly present above. Do not infer or recreate later messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
