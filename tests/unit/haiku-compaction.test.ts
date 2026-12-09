@@ -532,6 +532,13 @@ describe("haiku-compaction", () => {
     expect(prefix).not.toContain("output hidden");
   });
 
+  test("a long session compacts under a small output budget", async () => {
+    const { registry, calls } = registryOf(async () => responseOf("## Goal\nShort."));
+    await settled(eventOf([userOf("do the thing")]), { model: OPUS, modelRegistry: registry }, true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[2].maxTokens).toBeLessThanOrEqual(2000);
+  });
+
   test("a gpt-6.2 session summarizes with Haiku while gpt-6-sol still compacts on its own", () => {
     expect(summarizedByHaiku({ provider: "openai", id: "gpt-6.2-sol" })).toBe(true);
     expect(summarizedByHaiku({ provider: "openai-codex", id: "gpt-6.2-astra" })).toBe(true);
