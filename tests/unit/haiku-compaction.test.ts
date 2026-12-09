@@ -8,14 +8,12 @@ import {
   SUMMARIZATION_SYSTEM_PROMPT,
   combineUsage,
   conversationOf,
-  cumulativeFileOps,
   fileListsOf,
   historyPromptOf,
   mergeSplitSummary,
   haikuCompactionEnabled,
   isMuseSession,
   summarizeSession,
-  summarizedByHaiku,
   turnPrefixPromptOf,
   withFileOps,
   type Context,
@@ -162,18 +160,26 @@ describe("haiku-compaction", () => {
     expect(calls).toHaveLength(1);
   });
 
-  test("leaves a non-Claude session for pi's own compaction", async () => {
-    const { registry, calls } = registryOf(async () => responseOf("summary"));
-    const result = await settled(eventOf([userOf("hi")]), { model: { provider: "openrouter", id: "deepseek/deepseek-v4-pro-0813" }, modelRegistry: registry }, true);
-    expect(result).toBeUndefined();
-    expect(calls).toEqual([]);
-  });
-
-  test("leaves an OpenCode Go session on another model for pi's own compaction", async () => {
-    const { registry, calls } = registryOf(async () => responseOf("summary"));
-    const result = await settled(eventOf([userOf("hi")]), { model: { provider: "opencode-go", id: "deepseek-v4-pro" }, modelRegistry: registry }, true);
-    expect(result).toBeUndefined();
-    expect(calls).toEqual([]);
+  test("summarizes a session on any provider and model with Haiku instead of leaving some to pi's own compaction", async () => {
+    const models: Context["model"][] = [
+      { provider: "openrouter", id: "deepseek/deepseek-v4-pro-0813" },
+      { provider: "openrouter", id: "z-ai/glm-5.3" },
+      { provider: "opencode-go", id: "deepseek-v4-pro" },
+      { provider: "openai", id: "gpt-4.1" },
+      { provider: "openai", id: "gpt-6.9-terra" },
+      { provider: "openai-codex", id: "gpt-6.2-sol" },
+      { provider: "claude-bridge" },
+      undefined,
+    ];
+    for (const model of models) {
+      const { registry, calls } = registryOf(async () => responseOf("## Goal\nHaiku wrote this."));
+      const result = await settled(eventOf([userOf("do the thing")]), { model, modelRegistry: registry }, true);
+      const label = `${model?.provider}/${model?.id}`;
+      expect(result?.compaction?.summary, label).toContain("Haiku wrote this.");
+      expect(result?.compaction?.firstKeptEntryId, label).toBe("keep-1");
+      expect(calls, label).toHaveLength(1);
+      expect(calls[0]?.[0].id, label).toBe(HAIKU_MODEL);
+    }
   });
 
   test("summarizes a Muse session with Haiku and keeps pi's entry fields", async () => {
@@ -184,28 +190,6 @@ describe("haiku-compaction", () => {
     expect(result?.compaction?.usage).toEqual(usageOf(10, 20));
     expect(calls).toHaveLength(1);
     expect(calls[0]?.[0].id).toBe(HAIKU_MODEL);
-  });
-
-  for (const provider of ["openai", "openai-codex"]) {
-    for (const id of ["gpt-6.1-sol", "gpt-6-astra", "gpt-6.1-terra", "gpt-6-luna"]) {
-      test(`summarizes a ${provider}/${id} session with Haiku instead of leaving it to the OpenAI model`, async () => {
-        const { registry, calls } = registryOf(async () => responseOf("## Goal\nHaiku wrote this."));
-        const result = await settled(eventOf([userOf("do the thing")]), { model: { provider, id }, modelRegistry: registry }, true);
-        expect(result?.compaction?.summary).toContain("Haiku wrote this.");
-        expect(result?.compaction?.firstKeptEntryId).toBe("keep-1");
-        expect(calls).toHaveLength(1);
-        expect(calls[0]?.[0].id).toBe(HAIKU_MODEL);
-      });
-    }
-  }
-
-  test("leaves an older OpenAI model for pi's own compaction instead of routing the whole OpenAI catalog to Haiku", async () => {
-    const { registry, calls } = registryOf(async () => responseOf("summary"));
-    for (const model of [{ provider: "openai", id: "gpt-4.1" }, { provider: "openai", id: "o3" }, { provider: "openai", id: "gpt-6-sol" }, { provider: "openai-codex", id: "gpt-5.6-terra" }]) {
-      const result = await settled(eventOf([userOf("hi")]), { model, modelRegistry: registry }, true);
-      expect(result, `${model.provider}/${model.id}`).toBeUndefined();
-    }
-    expect(calls).toEqual([]);
   });
 
   test("the kill switch also leaves a Muse session for pi's own compaction", async () => {
@@ -315,18 +299,17 @@ describe("haiku-compaction", () => {
       [priorHookOf(["prior.ts"], ["edited-prior.ts"])],
     );
     const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
-      expect(calls).toHaveLength(2);
-      expect(seen[0]).toContain("context checkpoint summary");
-      expect(seen[1]).toContain("# Instructions");
-      expect(result?.compaction?.summary).toContain("History.");
-      expect(result?.compaction?.summary).toContain("**Turn Context (split turn):**");
-      expect(result?.compaction?.summary).toContain("Prefix checkpoint.");
-      expect(result?.compaction?.summary).toContain("<read-files>\na.ts\nprior.ts\n</read-files>");
-      expect(result?.compaction?.summary).toContain("<modified-files>\nb.ts\nedited-prior.ts\n</modified-files>");
-      expect(result?.compaction?.summary).toContain("prior.ts");
-      expect(result?.compaction?.summary).toContain("edited-prior.ts");
-      expect(result?.compaction?.details).toEqual({ readFiles: ["a.ts", "prior.ts"], modifiedFiles: ["b.ts", "edited-prior.ts"] });
-      expect(result?.compaction?.usage).toEqual(usageOf(3, 30));
+    expect(calls).toHaveLength(2);
+    expect(seen[0]).toContain("context checkpoint summary");
+    expect(seen[1]).toContain("# Instructions");
+    expect(result?.compaction?.summary).toContain("History.");
+    expect(result?.compaction?.summary).toContain("**Turn Context (split turn):**");
+    expect(result?.compaction?.summary).toContain("Prefix checkpoint.");
+    expect(result?.compaction?.summary).toContain("<read-files>\na.ts\n</read-files>");
+    expect(result?.compaction?.summary).toContain("<modified-files>\nb.ts\n</modified-files>");
+    expect(result?.compaction?.summary).not.toContain("prior.ts");
+    expect(result?.compaction?.details).toEqual({ readFiles: ["a.ts"], modifiedFiles: ["b.ts"] });
+    expect(result?.compaction?.usage).toEqual(usageOf(3, 30));
   });
 
   test("reuses a previous summary without a second history call when nothing new arrived", async () => {
@@ -365,19 +348,23 @@ describe("haiku-compaction", () => {
     expect(prompt).toContain("name the file path instead of restating its content");
   });
 
-  test("a provider-only model fails open the way pi did before", async () => {
-    expect(summarizedByHaiku({ provider: "claude-bridge" })).toBe(false);
+  test("only a Muse session counts as Muse, not another provider carrying a Muse id", () => {
     expect(isMuseSession(MUSE)).toBe(true);
+    expect(isMuseSession({ provider: "opencode-go", id: "muse-spark-1.4" })).toBe(true);
     expect(isMuseSession(OPUS)).toBe(false);
-    const { registry: openRegistry, calls: openCalls } = registryOf(async () => responseOf("summary"));
-    const openResult = await settled(eventOf([userOf("hi")]), { model: { provider: "claude-bridge" }, modelRegistry: openRegistry }, true);
-    expect(openResult).toBeUndefined();
-    expect(openCalls).toEqual([]);
+    expect(isMuseSession({ provider: "opencode-go", id: "glm-5.3" })).toBe(false);
+    expect(isMuseSession({ provider: "openrouter", id: "muse-spark-1.3-contributor" })).toBe(false);
+    expect(isMuseSession({ provider: "opencode-go" })).toBe(false);
+    expect(isMuseSession(undefined)).toBe(false);
   });
 
   test("a Muse session keeps URLs while a Claude session keeps the origin prompt", async () => {
-    const originHistory = "<conversation>\nchat\n</conversation>\n\nThe messages above are a conversation to summarize. Create a structured context checkpoint summary that another LLM will use to continue the work.\n\nUse this EXACT format:\n\n## Goal\n[What is the user trying to accomplish? Can be multiple items if the session covers different tasks.]\n\n## Constraints & Preferences\n- [Any constraints, preferences, or requirements mentioned by user]\n- [Or \"(none)\" if none were mentioned]\n\n## Progress\n### Done\n- [x] [Completed tasks/changes]\n\n### In Progress\n- [ ] [Current work]\n\n### Blocked\n- [Issues preventing progress, if any]\n\n## Key Decisions\n- **[Decision]**: [Brief rationale]\n\n## Next Steps\n1. [Ordered list of what should happen next]\n\n## Critical Context\n- [Any data, examples, or references needed to continue]\n- [Or \"(none)\" if not applicable]\n\nKeep each section concise. Preserve exact file paths, function names, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.";
-    expect(historyPromptOf("chat", undefined, undefined)).toBe(originHistory);
+    const origin = historyPromptOf("chat", undefined, undefined);
+    expect(origin).toContain("<conversation>\nchat\n</conversation>");
+    expect(origin).toContain("context checkpoint summary");
+    expect(origin).toContain("## Finished");
+    expect(origin).not.toContain("### Done");
+    expect(origin).not.toContain("Never drop a URL");
     expect(turnPrefixPromptOf("chat")).not.toContain("Never drop a URL");
     expect(historyPromptOf("chat", undefined, undefined, true)).toContain("Never drop a URL");
     expect(turnPrefixPromptOf("chat", true)).toContain("Never drop a URL");
@@ -420,26 +407,28 @@ describe("haiku-compaction", () => {
     });
   });
 
-  test("carries files from an earlier Haiku compaction", async () => {
+  test("a second compaction does not carry the first span's file list", async () => {
     const { registry } = registryOf(async () => responseOf("## Goal\nDone."));
     const event = eventOf(
       [userOf("new work")],
       { fileOps: { read: new Set(["c.ts"]), written: new Set<string>(), edited: new Set<string>() } },
-      [priorHookOf(["a.ts"], ["b.ts"])],
-    );
-    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
-    expect(result?.compaction?.details).toEqual({ readFiles: ["a.ts", "c.ts"], modifiedFiles: ["b.ts"] });
-    expect(result?.compaction?.summary).toContain("a.ts");
-    expect(result?.compaction?.summary).toContain("c.ts");
-    expect(result?.compaction?.summary).toContain("b.ts");
-  });
-
-  test("merges every earlier Haiku compaction", () => {
-    const merged = cumulativeFileOps(
-      { read: new Set(["c.ts"]), written: new Set<string>(), edited: new Set<string>() },
       [priorHookOf(["a.ts"], ["b.ts"]), priorHookOf(["d.ts"], ["e.ts"])],
     );
-    expect(fileListsOf(merged)).toEqual({ readFiles: ["a.ts", "c.ts", "d.ts"], modifiedFiles: ["b.ts", "e.ts"] });
+    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
+    expect(result?.compaction?.details).toEqual({ readFiles: ["c.ts"], modifiedFiles: [] });
+    expect(result?.compaction?.summary).toBe("## Goal\nDone.\n\n<read-files>\nc.ts\n</read-files>");
+  });
+
+  test("a span of many files lists 20 of them with a count of the rest instead of every file", async () => {
+    const names = Array.from({ length: 25 }, (_, index) => `f${String(index).padStart(2, "0")}.ts`);
+    const { registry } = registryOf(async () => responseOf("S"));
+    const event = eventOf([userOf("read everything")], { fileOps: { read: new Set(names), written: new Set<string>(), edited: new Set(names.slice(0, 3)) } });
+    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
+    const unmodified = names.slice(3);
+    expect(result?.compaction?.details).toEqual({ readFiles: unmodified.slice(2), modifiedFiles: names.slice(0, 3) });
+    expect(result?.compaction?.summary).toBe(
+      `S\n\n<read-files>\n${unmodified.slice(2).join("\n")}\n(2 more files not listed)\n</read-files>\n\n<modified-files>\nf00.ts\nf01.ts\nf02.ts\n</modified-files>`,
+    );
   });
 
   test("a finished turn's tool output reaches Haiku as a stub with its size, not the output itself", async () => {
@@ -532,14 +521,41 @@ describe("haiku-compaction", () => {
     expect(prefix).not.toContain("output hidden");
   });
 
+  test("every Haiku call has room for a 5,000-character Cyrillic summary yet stays far below the session reserve", async () => {
+    const cyrillicTokensFor5000Chars = 2500;
+    const { registry, calls } = registryOf(async () => responseOf("## Goal\nShort."));
+    await settled(
+      eventOf([userOf("earlier")], { isSplitTurn: true, turnPrefixMessages: [userOf("current")] }),
+      { model: OPUS, modelRegistry: registry },
+      true,
+    );
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call[2].maxTokens).toBeGreaterThanOrEqual(cyrillicTokensFor5000Chars);
+      expect(call[2].maxTokens).toBeLessThanOrEqual(2 * cyrillicTokensFor5000Chars);
+    }
+  });
+
+  test("an initial summary keeps only open items with a finished-work line", () => {
+    const initial = historyPromptOf("chat", undefined, undefined);
+    expect(initial).not.toContain("### Done");
+    expect(initial).not.toContain("[x]");
+    expect(initial).toContain("## Finished");
+    expect(initial).toContain("2-5 thousand characters");
+  });
+
+  test("an update rebuilds from open items instead of preserving done ones", () => {
+    const update = historyPromptOf("chat", "OLD", undefined);
+    expect(update).not.toContain("### Done");
+    expect(update).not.toContain("Include previously done items");
+    expect(update).not.toContain("PRESERVE all existing information");
+    expect(update).not.toContain("preserve all previous");
+    expect(update).toContain("FILTER");
+    expect(update).toContain("DROP");
+    expect(update).toContain("2-5 thousand characters");
+  });
+
   test("reads the kill switch the way pi holds it", () => {
-    expect(summarizedByHaiku(OPUS)).toBe(true);
-    expect(summarizedByHaiku({ provider: "openrouter", id: "z-ai/glm-5.3" })).toBe(false);
-    expect(summarizedByHaiku(undefined)).toBe(false);
-    expect(summarizedByHaiku(MUSE)).toBe(true);
-    expect(summarizedByHaiku({ provider: "opencode-go", id: "muse-spark-1.4" })).toBe(true);
-    expect(summarizedByHaiku({ provider: "opencode-go", id: "glm-5.3" })).toBe(false);
-    expect(summarizedByHaiku({ provider: "openrouter", id: "muse-spark-1.3-contributor" })).toBe(false);
     expect(haikuCompactionEnabled({})).toBe(true);
     expect(haikuCompactionEnabled({ haikuCompaction: { enabled: true } })).toBe(true);
     expect(haikuCompactionEnabled({ haikuCompaction: { enabled: false } })).toBe(false);
