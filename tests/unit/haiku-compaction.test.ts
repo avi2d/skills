@@ -376,8 +376,12 @@ describe("haiku-compaction", () => {
   });
 
   test("a Muse session keeps URLs while a Claude session keeps the origin prompt", async () => {
-    const originHistory = "<conversation>\nchat\n</conversation>\n\nThe messages above are a conversation to summarize. Create a structured context checkpoint summary that another LLM will use to continue the work.\n\nUse this EXACT format:\n\n## Goal\n[What is the user trying to accomplish? Can be multiple items if the session covers different tasks.]\n\n## Constraints & Preferences\n- [Any constraints, preferences, or requirements mentioned by user]\n- [Or \"(none)\" if none were mentioned]\n\n## Progress\n### Done\n- [x] [Completed tasks/changes]\n\n### In Progress\n- [ ] [Current work]\n\n### Blocked\n- [Issues preventing progress, if any]\n\n## Key Decisions\n- **[Decision]**: [Brief rationale]\n\n## Next Steps\n1. [Ordered list of what should happen next]\n\n## Critical Context\n- [Any data, examples, or references needed to continue]\n- [Or \"(none)\" if not applicable]\n\nKeep each section concise. Preserve exact file paths, function names, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.";
-    expect(historyPromptOf("chat", undefined, undefined)).toBe(originHistory);
+    const origin = historyPromptOf("chat", undefined, undefined);
+    expect(origin).toContain("<conversation>\nchat\n</conversation>");
+    expect(origin).toContain("context checkpoint summary");
+    expect(origin).toContain("## Finished");
+    expect(origin).not.toContain("### Done");
+    expect(origin).not.toContain("Never drop a URL");
     expect(turnPrefixPromptOf("chat")).not.toContain("Never drop a URL");
     expect(historyPromptOf("chat", undefined, undefined, true)).toContain("Never drop a URL");
     expect(turnPrefixPromptOf("chat", true)).toContain("Never drop a URL");
