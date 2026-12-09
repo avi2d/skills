@@ -4,75 +4,77 @@ Do NOT continue the conversation. Do NOT respond to any questions in the convers
 
 const KEEP_URLS = "Keep every URL that appears in the conversation, with what it points to. Never drop a URL.";
 
-const SUMMARIZATION_PROMPT = `The messages above are a conversation to summarize. Rebuild a short context checkpoint summary from what is still OPEN, so another LLM can continue the work. Finished work lives in files and the PR, not in this summary, so do not carry it forward.
+const SUMMARIZATION_PROMPT = `The messages above are a conversation to summarize. Create a structured context checkpoint summary that another LLM will use to continue the work.
 
 Use this EXACT format:
 
 ## Goal
-[What the user is trying to accomplish, in one or two sentences.]
+[What is the user trying to accomplish? Can be multiple items if the session covers different tasks.]
 
-## Constraints
-- [Only constraints the person stated]
-- [Or "(none)" when the person stated none]
+## Constraints & Preferences
+- [Any constraints, preferences, or requirements mentioned by user]
+- [Or "(none)" if none were mentioned]
 
-## Open items
-- [ ] [Each unanswered question to the person, unkept promise, blocker waiting on the person, half-done action, or the words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL]
-- [Or "(none)" when nothing is open]
+## Progress
+### Done
+- [x] [Completed tasks/changes]
 
-## Decisions in force
-- **[Decision still in force]**: [One-line rationale. Drop anything superseded]
-- [Or "(none)"]
+### In Progress
+- [ ] [Current work]
 
-## Next
-1. [The immediate next step only]
+### Blocked
+- [Issues preventing progress, if any]
 
-## Context to continue
-- [Exact file paths, the PR URL when there is one, and the last failing error verbatim when there is one]
-- [Or "(none)"]
+## Key Decisions
+- **[Decision]**: [Brief rationale]
 
-## Finished
-[One line naming where finished work is recorded, such as the backlog or the PR.]
+## Next Steps
+1. [Ordered list of what should happen next]
 
-Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Preserve exact file paths, function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+## Critical Context
+- [Any data, examples, or references needed to continue]
+- [Or "(none)" if not applicable]
+
+Keep each section concise. Preserve exact file paths, function names, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const SUMMARIZATION_PROMPT_MUSE = `${SUMMARIZATION_PROMPT} ${KEEP_URLS}`;
 
-const UPDATE_SUMMARIZATION_INSTRUCTIONS = `Rebuild the summary from what is still OPEN. RULES:
-- Read the previous summary in <previous-summary> tags as a candidate list to FILTER, not to preserve: keep an item only when the new messages show it is still open.
-- DROP anything now done, answered, merged, or superseded. Finished work gets one line under ## Finished naming where it lives, never a list of done items.
-- ADD newly opened questions, promises, blockers, half-done work, and decisions still in force from the new messages.
-- Keep the goal and the stated constraints, changing them only when the person changed them.
-- Keep exact file paths, PR URLs, function names, and the last failing error verbatim.
-- Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open.
+const UPDATE_SUMMARIZATION_INSTRUCTIONS = `Update the existing structured summary with new information. RULES:
+- PRESERVE all existing information from the previous summary
+- ADD new progress, decisions, and context from the new messages
+- UPDATE the Progress section: move items from "In Progress" to "Done" when completed
+- UPDATE "Next Steps" based on what was accomplished
+- PRESERVE exact file paths, function names, and error messages
+- If something is no longer relevant, you may remove it
 
 Use this EXACT format:
 
 ## Goal
-[What the user is trying to accomplish, in one or two sentences.]
+[Preserve existing goals, add new ones if the task expanded]
 
-## Constraints
-- [Only constraints the person stated]
-- [Or "(none)" when the person stated none]
+## Constraints & Preferences
+- [Preserve existing, add new ones discovered]
 
-## Open items
-- [ ] [Each unanswered question to the person, unkept promise, blocker waiting on the person, half-done action, or the words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL]
-- [Or "(none)" when nothing is open]
+## Progress
+### Done
+- [x] [Include previously done items AND newly completed items]
 
-## Decisions in force
-- **[Decision still in force]**: [One-line rationale. Drop anything superseded]
-- [Or "(none)"]
+### In Progress
+- [ ] [Current work - update based on progress]
 
-## Next
-1. [The immediate next step only]
+### Blocked
+- [Current blockers - remove if resolved]
 
-## Context to continue
-- [Exact file paths, the PR URL when there is one, and the last failing error verbatim when there is one]
-- [Or "(none)"]
+## Key Decisions
+- **[Decision]**: [Brief rationale] (preserve all previous, add new)
 
-## Finished
-[One line naming where finished work is recorded, such as the backlog or the PR.]
+## Next Steps
+1. [Update based on current state]
 
-Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Preserve exact file paths, function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+## Critical Context
+- [Preserve important context, add new if needed]
+
+Keep each section concise. Preserve exact file paths, function names, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const UPDATE_SUMMARIZATION_INSTRUCTIONS_MUSE = `${UPDATE_SUMMARIZATION_INSTRUCTIONS} ${KEEP_URLS}`;
 
@@ -86,18 +88,18 @@ ${UPDATE_SUMMARIZATION_INSTRUCTIONS_MUSE}`;
 
 const TURN_PREFIX_SUMMARIZATION_PROMPT = `The messages above are earlier context from an ongoing conversation. Later messages are stored separately and do not need to be reconstructed.
 
-Create a short checkpoint of the user request and the work still open above. This checkpoint will be placed before the later messages so the conversation can continue with the necessary context.
+Create a concise checkpoint of the user's request and the progress shown above. This checkpoint will be placed before the later messages so the conversation can continue with the necessary context.
 
 ## Original Request
 [What did the user ask for?]
 
-## Still Open
-[Questions, promises, blockers, and half-done work visible above]
+## Progress So Far
+- [Key decisions and work completed in these messages]
 
 ## Context Needed to Continue
-[Exact file paths, the PR URL when there is one, and the last failing error verbatim when there is one]
+- [Information from these messages needed to understand the later work]
 
-Keep the whole checkpoint about 2-5 thousand characters. Only summarize information explicitly present above. Do not infer or recreate later messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+Only summarize information explicitly present above. Do not infer or recreate later messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const TURN_PREFIX_SUMMARIZATION_PROMPT_MUSE = `${TURN_PREFIX_SUMMARIZATION_PROMPT} ${KEEP_URLS}`;
 
