@@ -83,13 +83,15 @@ const SUMMARIZED_BY_HAIKU = [{ provider: "claude-bridge", idPrefix: "" }, MUSE_F
 
 const OPENAI_PROVIDERS = new Set<string>(["openai", "openai-codex"]);
 
-const OPENAI_MODEL_IDS = new Set<string>(["gpt-6.1-sol", "gpt-6-astra", "gpt-6.1-terra", "gpt-6-luna"]);
+const OPENAI_DASH_IDS = new Set<string>(["gpt-6-astra", "gpt-6-luna"]);
+
+const OPENAI_DOTTED_FAMILY = /^gpt-6\.\d+/;
 
 export function summarizedByHaiku(model: SessionModel | undefined): boolean {
   if (typeof model?.provider !== "string") return false;
   const id: unknown = model.id;
   if (typeof id !== "string") return false;
-  if (OPENAI_PROVIDERS.has(model.provider)) return OPENAI_MODEL_IDS.has(id);
+  if (OPENAI_PROVIDERS.has(model.provider)) return OPENAI_DASH_IDS.has(id) || OPENAI_DOTTED_FAMILY.test(id);
   return SUMMARIZED_BY_HAIKU.some((family) => model.provider === family.provider && id.startsWith(family.idPrefix));
 }
 
@@ -111,6 +113,10 @@ export const NO_PRIOR_HISTORY = "No prior history.";
 export function mergeSplitSummary(history: string, turnPrefix: string): string {
   return `${history}\n\n---\n\n**Turn Context (split turn):**\n\n${turnPrefix}`;
 }
+
+export const SUMMARY_MAX_TOKENS = 2000;
+
+export const TURN_PREFIX_MAX_TOKENS = 1200;
 
 export function historyBudget(reserveTokens: number, maxTokens: number): number {
   return Math.min(Math.floor(0.8 * reserveTokens), maxTokens > 0 ? maxTokens : Number.POSITIVE_INFINITY);
@@ -195,7 +201,7 @@ async function summarizeHistory(
     registry,
     haiku,
     historyPromptOf(historyConversationOf(preparation.messagesToSummarize), preparation.previousSummary, customInstructions, keepUrls),
-    historyBudget(preparation.settings.reserveTokens, haiku.maxTokens),
+    Math.min(historyBudget(preparation.settings.reserveTokens, haiku.maxTokens), SUMMARY_MAX_TOKENS),
     signal,
   );
   if (!done || signal.aborted) return undefined;
@@ -236,7 +242,7 @@ async function summarizeSplitTurn(
     registry,
     haiku,
     turnPrefixPromptOf(conversationOf(preparation.turnPrefixMessages), keepUrls),
-    turnPrefixBudget(preparation.settings.reserveTokens, haiku.maxTokens),
+    Math.min(turnPrefixBudget(preparation.settings.reserveTokens, haiku.maxTokens), TURN_PREFIX_MAX_TOKENS),
     signal,
   );
   if (!prefix || signal.aborted) return undefined;
