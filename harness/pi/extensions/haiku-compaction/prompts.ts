@@ -38,7 +38,7 @@ Keep the whole summary about 2-5 thousand characters. Shorter is better when not
 const SUMMARIZATION_PROMPT_MUSE = `${SUMMARIZATION_PROMPT} ${KEEP_URLS}`;
 
 const UPDATE_SUMMARIZATION_INSTRUCTIONS = `Rebuild the summary from what is still OPEN. RULES:
-- Read the previous summary in <previous-summary> tags as a candidate list to FILTER, not to preserve: keep an item only when the new messages show it is still open.
+- Read the previous summary in <previous-summary> tags and keep each previous item unless the new messages show it is done, answered, merged or superseded.
 - DROP anything now done, answered, merged, or superseded. Finished work gets one line under ## Finished naming where it lives, never a list of done items.
 - ADD newly opened questions, promises, blockers, half-done work, and decisions still in force from the new messages.
 - Keep the goal and the stated constraints, changing them only when the person changed them.

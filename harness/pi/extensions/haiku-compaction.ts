@@ -50,7 +50,11 @@ function stringsInto(target: Set<string>, value: unknown): void {
   for (const item of value) if (typeof item === "string") target.add(item);
 }
 
-function cumulativeFileOps(ops: FileOps, branchEntries: SessionBeforeCompactEvent["branchEntries"]): FileOps {
+function cumulativeFileOps(ops: FileOps, branchEntries: SessionBeforeCompactEvent["branchEntries"]): {
+  readonly read: Set<string>;
+  readonly edited: Set<string>;
+  readonly written: Set<string>;
+} {
   const read = new Set(ops.read);
   const edited = new Set(ops.edited);
   const written = new Set(ops.written);
