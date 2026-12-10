@@ -298,10 +298,9 @@ describe("haiku-compaction", () => {
     expect(result?.compaction?.summary).toContain("History.");
     expect(result?.compaction?.summary).toContain("**Turn Context (split turn):**");
     expect(result?.compaction?.summary).toContain("Prefix checkpoint.");
-    expect(result?.compaction?.summary).toContain("<read-files>\na.ts\n</read-files>");
-    expect(result?.compaction?.summary).toContain("<modified-files>\nb.ts\n</modified-files>");
-    expect(result?.compaction?.summary).not.toContain("prior.ts");
-    expect(result?.compaction?.details).toEqual({ readFiles: ["a.ts"], modifiedFiles: ["b.ts"] });
+    expect(result?.compaction?.summary).toContain("<read-files>\na.ts\nprior.ts\n</read-files>");
+    expect(result?.compaction?.summary).toContain("<modified-files>\nb.ts\nedited-prior.ts\n</modified-files>");
+    expect(result?.compaction?.details).toEqual({ readFiles: ["a.ts", "prior.ts"], modifiedFiles: ["b.ts", "edited-prior.ts"] });
     expect(result?.compaction?.usage).toEqual(usageOf(3, 30));
   });
 
