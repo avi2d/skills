@@ -37,6 +37,8 @@ These paths in $HOME then belong to the checkout:
 - `~/.pi/agent/keybindings.json`
 - `~/.pi/agent/extensions/herdr-model-label.ts`
 - `~/.pi/agent/extensions/transcript-style`
+- `~/.pi/agent/extensions/haiku-compaction.ts`
+- `~/.pi/agent/extensions/haiku-compaction`
 - `~/.agents/skills`
 - `~/.pi/agent/extensions/skills-dispatch`
 - `~/.claude/skills`
@@ -71,6 +73,8 @@ for path in \
   '.pi/agent/keybindings.json' \
   '.pi/agent/extensions/herdr-model-label.ts' \
   '.pi/agent/extensions/transcript-style' \
+  '.pi/agent/extensions/haiku-compaction.ts' \
+  '.pi/agent/extensions/haiku-compaction' \
   '.agents/skills' \
   '.pi/agent/extensions/skills-dispatch' \
   '.claude/skills' \
@@ -90,8 +94,6 @@ for path in \
   '.pi/agent/extensions/transcript-style.ts' \
   '.pi/agent/extensions/session-name.ts' \
   '.pi/agent/extensions/copy-selection.ts' \
-  '.pi/agent/extensions/haiku-compaction.ts' \
-  '.pi/agent/extensions/haiku-compaction' \
   'Projects/firstmate/config/secondmate-harness' \
   '.orc/orchestrator.md'
 do
