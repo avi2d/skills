@@ -27,7 +27,6 @@ A target under `generated/` is written by the same run, because a clone arrives 
 | `~/.claude/skills` | `generated/skills` |
 | `~/.claude/skills-dispatch` | `generated/claude-code/dispatcher` |
 | `~/.codex/skills-dispatch` | `generated/codex/dispatcher` |
-| `~/.no-mistakes/config.yaml` | `generated/no-mistakes/config.yaml` |
 
 ## The files it writes
 
@@ -72,6 +71,7 @@ Each path below was once in the map.
 - `~/.pi/agent/extensions/copy-selection.ts`
 - `~/Projects/firstmate/config/secondmate-harness`
 - `~/.orc/orchestrator.md`
+- `~/.no-mistakes/config.yaml`
 
 ## Related topics
 

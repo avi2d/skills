@@ -7,7 +7,6 @@ import { FileFailure, fileFailure } from "../platform/failures";
 import { attempt, entryAt, outputOf, unlessAbsent } from "../platform/files";
 import { checkout, tally } from "./generate";
 import { hubUnder } from "./hub";
-import { noMistakesConfigUnder } from "./no-mistakes-config";
 import { piLoads, type PiLoad } from "./preflight";
 import { installScanner } from "./secret-scanner";
 import { main } from "../platform/platform";
@@ -47,7 +46,6 @@ export const linksUnder = (root: string): LinkMap => ({
   ".claude/skills": hubUnder(root),
   ".claude/skills-dispatch": `${root}/claude-code/dispatcher`,
   ".codex/skills-dispatch": `${root}/codex/dispatcher`,
-  ".no-mistakes/config.yaml": noMistakesConfigUnder(root),
 });
 
 export const LINKS = linksUnder(DEFAULT_GENERATED_ROOT);
@@ -87,6 +85,7 @@ export const RETIRED: readonly string[] = [
   ".pi/agent/extensions/copy-selection.ts",
   "Projects/firstmate/config/secondmate-harness",
   ".orc/orchestrator.md",
+  ".no-mistakes/config.yaml",
 ];
 
 export const REPO = new URL("../../", import.meta.url).pathname;

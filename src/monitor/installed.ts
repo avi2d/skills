@@ -3,7 +3,7 @@ import { claudeSettingsIn } from "../generate/link";
 import { readUserConfig } from "../generate/user-config";
 import { ABSENT, type FileFailure } from "../platform/failures";
 import { entriesOf, entryAt } from "../platform/files";
-import { decodeSettings, digest, managedDigest, TEMPLATE_GRAFT, TEMPLATE_HOME, type Manifest } from "./manifest";
+import { decodeSettings, managedDigest, type Manifest } from "./manifest";
 import { fileDigest, linkedTo, realPath, textAt, treeDigests } from "./read-files";
 
 const current = { status: "current" } as const;
@@ -82,24 +82,7 @@ const settingsAt = Effect.fnUntraced(function* (path: string, expected: string, 
   }));
 });
 
-const localSettings = Effect.fnUntraced(function* (repo: string, home: string, configuredHome: string, spec: Manifest["localYaml"], profile: string | undefined) {
-  const dest = `${home}/${spec.home}`;
-  const link = yield* checkLink(dest, `${repo}/${spec.target}`);
-  if (link.status !== "current") return { link, contents: indeterminateTarget };
-  const contents = yield* checkedFile(Effect.gen(function* () {
-    const text = yield* textAt(dest);
-    const prefix = (value: string) => JSON.stringify(`${value}/`).slice(0, -1);
-    if (configuredHome !== TEMPLATE_HOME && text.includes(prefix(TEMPLATE_HOME))) return stale("settings_mismatch");
-    const profilesNormalized = profile === undefined ? text : text.replaceAll(
-      JSON.stringify(`${configuredHome}/${profile}`), JSON.stringify(`${configuredHome}/${TEMPLATE_GRAFT}`),
-    );
-    const normalized = profilesNormalized.replaceAll(prefix(configuredHome), prefix(TEMPLATE_HOME));
-    return compare((yield* digest(normalized)) === (profile === undefined ? spec.defaultDigest : spec.graftedDigest), "settings_mismatch");
-  }));
-  return { link, contents };
-});
-
-export const readInstalled = Effect.fnUntraced(function* (repo: string, home: string, configuredHome: string, manifest: Manifest) {
+export const readInstalled = Effect.fnUntraced(function* (repo: string, home: string, manifest: Manifest) {
   const path = yield* Path.Path;
   const config = yield* readUserConfig.pipe(Effect.option);
   const profiles = Option.map(config, ({ claudeConfigDirs = [] }) => claudeConfigDirs);
@@ -113,6 +96,5 @@ export const readInstalled = Effect.fnUntraced(function* (repo: string, home: st
       settingsAt(`${home}/${rel}`, expected, (key) => !ownKeys.includes(key)),
     ),
     grafts,
-    localSettings: Option.isNone(profiles) ? null : yield* localSettings(repo, home, configuredHome, manifest.localYaml, profiles.value[0]),
   };
 });

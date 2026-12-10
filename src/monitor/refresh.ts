@@ -25,10 +25,9 @@ const installedStatus = (facts: Report["facts"] | undefined, expectedId: string 
     ...current.links.flatMap(({ link, contents }) => [link, contents]),
     ...current.hub.links, current.hub.membership, ...(current.hub.members ?? []),
     ...current.merged, ...(current.grafts ?? []),
-    ...(current.localSettings ? [current.localSettings.link, current.localSettings.contents] : []),
   ];
   if (findings.some(({ status }) => status === "stale")) return "stale";
-  return current.grafts === null || current.localSettings === null || current.hub.members === null ||
+  return current.grafts === null || current.hub.members === null ||
     findings.some(({ status }) => status === "unknown") ? "unknown" : "current";
 };
 

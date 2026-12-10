@@ -16,10 +16,6 @@ export class MalformedRecord extends Schema.TaggedError<MalformedRecord>()("Malf
   message: Schema.String,
 }) {}
 
-export class MalformedMachineConfig extends Schema.TaggedError<MalformedMachineConfig>()("MalformedMachineConfig", {
-  message: Schema.String,
-}) {}
-
 export class FetchFailed extends Schema.TaggedError<FetchFailed>()("FetchFailed", {
   message: Schema.String,
 }) {}

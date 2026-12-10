@@ -18,7 +18,8 @@ const Installed = Schema.Struct({
   hub: Schema.Struct({ links: Schema.Array(Finding), membership: Finding, members: Schema.NullOr(Schema.Array(Finding)) }),
   merged: Schema.Array(Finding),
   grafts: Schema.NullOr(Schema.Array(Finding)),
-  localSettings: Schema.NullOr(Link),
+  // A report from an older checkout still carries this, and the collector reads past it.
+  localSettings: Schema.optionalKey(Schema.NullOr(Link)),
 });
 const Verify = Schema.Struct({
   version: Schema.Literal("skills.verify.v1"),

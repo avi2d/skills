@@ -21,6 +21,7 @@ const Hub = Schema.Struct({
 });
 const Merged = Schema.Struct({ home: RelativePath, ownKeys: Schema.Array(Schema.String), digest: Sha256 });
 const Graft = Schema.Struct({ keys: Schema.Array(Schema.String), digest: Sha256 });
+// An older manifest carries this key, and its identity hashes it, so decoding keeps it.
 const LocalYaml = Schema.Struct({
   home: RelativePath, target: RelativePath, defaultDigest: Sha256, graftedDigest: Sha256,
 });
@@ -31,7 +32,7 @@ const envelope = {
   hub: Hub,
   merged: Schema.Array(Merged),
   graft: Graft,
-  localYaml: LocalYaml,
+  localYaml: Schema.optionalKey(LocalYaml),
 };
 export const Manifest = Schema.Union([
   Schema.Struct({ version: Schema.Literal("skills.manifest.v1"), ...envelope, dispatchers: Schema.optionalKey(Schema.Never) }),
@@ -67,6 +68,3 @@ export const managedDigest = (settings: Readonly<Record<string, Schema.Json>>, m
   digest(canonicalJson(Object.fromEntries(Object.entries(settings).filter(([key]) => manage(key)))));
 
 export const decodeSettings = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)));
-
-export const TEMPLATE_HOME = "/__skills_manifest_home__";
-export const TEMPLATE_GRAFT = ".skills-manifest-profile";

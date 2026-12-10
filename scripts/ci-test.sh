@@ -4,8 +4,7 @@ set -eu
 tier="${1:?name the tier to test, unit or e2e}"
 if [ "$tier" = e2e ]; then
   scripts/ci-sqlite3.sh
-  scripts/ci-no-mistakes.sh
-  PATH="$RUNNER_TEMP/sqlite:$RUNNER_TEMP/no-mistakes:$PATH"
+  PATH="$RUNNER_TEMP/sqlite:$PATH"
   export PATH
 fi
 TMPDIR="$RUNNER_TEMP/suite-tmp"

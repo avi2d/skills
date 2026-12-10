@@ -54,7 +54,7 @@ export const verify = Effect.fnUntraced(function* (checkout: string, revision: s
     matches && Option.isSome(homeRoot) ? stillAt(home, homeRoot.value) : Effect.succeed(matches),
   );
   const sample = Effect.gen(function* () {
-    const installed = manifest === null || Option.isNone(homeRoot) ? null : yield* readInstalled(repo, homeRoot.value, home, manifest);
+    const installed = manifest === null || Option.isNone(homeRoot) ? null : yield* readInstalled(repo, homeRoot.value, manifest);
     return { installed, git: yield* readCheckout(repo) };
   });
   const observed = yield* stableObservation(sample, rootsMatch);

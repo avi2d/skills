@@ -10,7 +10,6 @@ A harness's Contract is the settings, hooks and extensions `harness/<name>/` hol
 ## Hand-written settings
 
 Every file in a Contract is written by hand, never generated.
-The [no-mistakes](#no-mistakes) config is not in `harness/` at all, because it names the machine's own home.
 A harness rewrites its settings at runtime, and a generated file with a second writer would fail the suite on every launch.
 
 Every file but `harness/pi/settings.json` is linked.
@@ -52,33 +51,6 @@ The first prompt hook cuts the Rules into parts within that limit, and hands eac
 
 `harness/codex/hooks.json` holds the hooks that run the Dispatcher at `~/.codex/skills-dispatch`.
 Codex trusts a hook by its hash, so installing or changing the file also needs one pass through `/hooks` in Codex.
-
-## no-mistakes
-
-`bun run generate` writes the no-mistakes global config to `generated/no-mistakes/config.yaml` from `src/generate/no-mistakes-config.ts`, for the `$HOME` it runs under, and `bun run link` links `~/.no-mistakes/config.yaml` to it.
-The schema knows only the fields no-mistakes reads, because no-mistakes refuses a config file with a field it does not know.
-`agent_path_override.claude` and `agent_path_override.pi` point each agent at its matching Orc wrapper, `~/.orc/heavy/agents/claude` and `~/.orc/heavy/agents/pi`.
-The generator expands `~` to the generating machine's `$HOME`.
-Gate validation checks only the wrapper for `agent`, which is pi.
-A missing pi wrapper fails gate validation instead of falling back to pi on `PATH`.
-A missing claude wrapper fails only when a step dispatches claude.
-`agent` and `agent_config.pi` run every step that `reviewer_chain` and `review_agents` do not name on Sonnet 5.5 at high on pi, which pi names `claude-bridge/claude-sonnet-5-5`.
-`agent_config` takes no environment, so those steps run on the Claude account named by the no-mistakes daemon's own `CLAUDE_CONFIG_DIR`, or on `~/.claude` when the daemon has none.
-In `reviewer_chain`, the review step tries Opus 5.5 first, then GPT-6.1 Sol.
-pi names Sol `openai/gpt-6.1-sol`.
-No entry carries a floor, so the review step moves to the next entry only after a usage limit.
-The Opus entry sets `CLAUDE_CONFIG_DIR` to the first directory in `claudeConfigDirs` from [the skills config](config.md), relative to `$HOME`.
-If the list is empty or absent, the entry leaves `CLAUDE_CONFIG_DIR` unset.
-`review` holds one path instruction over every changed file that reviews added comments against comment discipline as warnings that never fix or block.
-It flags a comment that restates its line or carries a measured number that will go stale, and it keeps a comment that gives a reason the code cannot show.
-The review step runs at most two fix rounds, because `review.max_fix_rounds` is 2.
-`review.defer_non_errors` is true, so later rounds fix only errors.
-Deferred warnings and info findings are listed as PR follow-ups in `recorded.follow_ups`.
-`review_agents.fixer_after_round` names Opus 5.5 as the fixer from round 2 with GPT-6.1 Sol as the alternate.
-`test.ci_only` is true, so worker machines skip repository tests and GitHub CI runs them.
-`test.evidence.cloudflare_pages.project` names the Cloudflare Pages project that keeps PR screenshots.
-Every repository publishes to that project unless its trusted `.no-mistakes.yaml` sets the project to an empty string.
-`bun run link` refuses a real `~/.no-mistakes/config.yaml` and leaves it as it was, so a config kept by hand is moved aside before the link replaces it.
 
 ## Related topics
 
