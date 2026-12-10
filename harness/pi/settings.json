@@ -8,15 +8,10 @@
   "theme": "terminal",
   "fullscreenCopyOnSelect": false,
   "packages": [
-    "npm:@ff-labs/pi-fff@0.10.5",
     "git:github.com/avi2d/pi-claude-bridge@v0.13.0+avi2d.1"
-  ],
-  "extensions": [
-    "extensions/herdr-agent-state.ts"
   ],
   "defaultTools": ["+codemode"],
   "codemode": { "mode": "only" },
-  "haikuCompaction": { "enabled": true },
   "compaction": {
     "modelOverrides": {
       "claude-bridge/claude-fable-5-1": {
@@ -100,7 +95,12 @@
       "maxRetryDelayMs": 180000
     }
   },
-  "showCacheMissNotices": true,
+  "notices": {
+    "cacheMisses": true,
+    "cacheWarming": true,
+    "compactionCosts": true,
+    "reasoningDrops": true
+  },
   "cacheWarming": "off",
   "terminal": {
     "showTerminalProgress": false

@@ -38,12 +38,8 @@ export const linksUnder = (root: string): LinkMap => ({
   ".codex/hooks.json": "harness/codex/hooks.json",
   ".pi/agent/claude-bridge.json": "harness/pi/claude-bridge.json",
   ".pi/agent/keybindings.json": "harness/pi/keybindings.json",
-  ".pi/agent/extensions/session-name.ts": "harness/pi/extensions/session-name.ts",
   ".pi/agent/extensions/herdr-model-label.ts": "harness/pi/extensions/herdr-model-label.ts",
   ".pi/agent/extensions/transcript-style": "harness/pi/extensions/transcript-style",
-  ".pi/agent/extensions/copy-selection.ts": "harness/pi/extensions/copy-selection.ts",
-  ".pi/agent/extensions/haiku-compaction.ts": "harness/pi/extensions/haiku-compaction.ts",
-  ".pi/agent/extensions/haiku-compaction": "harness/pi/extensions/haiku-compaction",
   ".agents/skills": hubUnder(root),
   ".pi/agent/extensions/skills-dispatch": `${root}/pi/extension`,
   ".claude/skills": hubUnder(root),
@@ -86,6 +82,10 @@ export const RETIRED: readonly string[] = [
   ".pi/agent/extensions/web-tools.ts",
   ".pi/agent/web-search.json",
   ".pi/agent/extensions/transcript-style.ts",
+  ".pi/agent/extensions/session-name.ts",
+  ".pi/agent/extensions/copy-selection.ts",
+  ".pi/agent/extensions/haiku-compaction.ts",
+  ".pi/agent/extensions/haiku-compaction",
   "Projects/firstmate/config/secondmate-harness",
 ];
 
