@@ -95,7 +95,7 @@
   "tests/e2e/no-mistakes-config.test.ts": 12,
   "tests/e2e/pi-codemode-pr-format.test.ts": 1,
   "tests/e2e/pi-dispatcher.test.ts": 1,
-  "tests/fixtures/fleet-names.json": 18,
+  "tests/fixtures/fleet-names.json": 19,
   "tests/fixtures/herdr-pi-session.ts": 2,
   "tests/fixtures/pr-format-agent.ts": 1,
   "tests/lib/harness-settings.ts": 3,
