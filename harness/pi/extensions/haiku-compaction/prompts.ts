@@ -23,9 +23,10 @@ function escapeHeading(heading: string): string {
 }
 
 export function hasRequiredHeadings(text: string, headings: readonly string[]): boolean {
-  return headings.every((heading) =>
-    new RegExp(`^#{1,6}\\s+${escapeHeading(heading)}\\s*$`, "mi").test(text),
+  const matched = headings.map((heading) =>
+    new RegExp(`^#{1,6}[\\t ]+${escapeHeading(heading)}(?:\\s|$)`, "mi").test(text),
   );
+  return matched[0] === true && matched.filter((present) => present).length >= Math.ceil(headings.length / 2);
 }
 
 export function isHistorySummary(text: string): boolean {

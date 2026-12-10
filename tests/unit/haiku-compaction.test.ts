@@ -3,6 +3,7 @@ import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import extension from "../../harness/pi/extensions/haiku-compaction";
 import promptContract from "../fixtures/haiku-compaction-prompts.json";
+import localSessionSummary from "../fixtures/haiku-compaction-session-2026-12-09.json";
 import {
   HAIKU_MODEL,
   HAIKU_PROVIDER,
@@ -97,7 +98,8 @@ const promptsSent = async (event: Event, model = OPUS): Promise<string[]> => {
   const seen: string[] = [];
   const { registry } = registryOf(async (_model, context) => {
     seen.push(context.messages[0]?.content[0]?.text ?? expect.unreachable("a user message is sent"));
-    return responseOf(historySummaryOf("Summary work."));
+    const prefix = event.preparation.isSplitTurn && (event.preparation.messagesToSummarize.length === 0 || seen.length === 2);
+    return responseOf(prefix ? prefixSummaryOf("Prefix work.") : historySummaryOf("Summary work."));
   });
   await settled(event, { model, modelRegistry: registry }, true);
   return seen;
@@ -277,14 +279,14 @@ describe("haiku-compaction", () => {
   });
 
   test("fails open on a length stop", async () => {
-    const failedLength = { ...responseOf("partial"), stopReason: "length" as const };
+    const failedLength = { ...responseOf(historySummaryOf("Partial.")), stopReason: "length" as const };
     const { registry: lengthRegistry } = registryOf(async () => failedLength);
     const lengthResult = await settled(eventOf([userOf("hi")]), { model: OPUS, modelRegistry: lengthRegistry }, true);
     expect(lengthResult).toBeUndefined();
   });
 
   test("fails open on an error stop", async () => {
-    const failed = { ...responseOf("partial"), stopReason: "error" as const };
+    const failed = { ...responseOf(historySummaryOf("Partial.")), stopReason: "error" as const };
     const { registry } = registryOf(async () => failed);
     const result = await settled(eventOf([userOf("hi")]), { model: OPUS, modelRegistry: registry }, true);
     expect(result).toBeUndefined();
@@ -292,8 +294,11 @@ describe("haiku-compaction", () => {
 
   test("fails open when Haiku calls a tool", async () => {
     const tooling: AssistantMessage = {
-      ...responseOf("summary"),
-      content: [{ type: "toolCall", id: "call-1", name: "read", arguments: { path: "notes.txt" } }],
+      ...responseOf(historySummaryOf("Summary.")),
+      content: [
+        { type: "text", text: historySummaryOf("Summary.") },
+        { type: "toolCall", id: "call-1", name: "read", arguments: { path: "notes.txt" } },
+      ],
     };
     const { registry } = registryOf(async () => tooling);
     const result = await settled(eventOf([userOf("hi")]), { model: OPUS, modelRegistry: registry }, true);
@@ -311,6 +316,40 @@ describe("haiku-compaction", () => {
     const event = eventOf([], { isSplitTurn: true, turnPrefixMessages: [userOf("later")] });
     const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
     expect(result).toBeUndefined();
+  });
+
+  test("keeps the local 2026-12-09 checkpoint instead of rejecting suffixed or missing optional headings", async () => {
+    const initial = eventOf([userOf("continue")]);
+    for (const previousSummary of [undefined, "Earlier checkpoint."]) {
+      const { registry } = registryOf(async () => responseOf(localSessionSummary));
+      const event = { ...initial, preparation: { ...initial.preparation, previousSummary }, customInstructions: "measure costs" };
+      const result = await settled(event, { model: OPUS, modelRegistry: registry });
+      expect(result?.compaction?.summary).toBe(localSessionSummary);
+    }
+  });
+
+  test.each([
+    ["history accepts four headings with mixed case and suffixes", "# gOaL (brief)\n### Constraints (brief)\n##### Open items\n###### Next\n## Extra", false, true],
+    ["history rejects three of seven headings", "## Goal\n## Constraints\n## Open items", false, false],
+    ["history rejects a majority without Goal", "## Constraints\n## Open items\n## Next\n## Finished", false, false],
+    ["history rejects duplicate headings below half", "## Goal\n## Goal\n## Constraints\n## Constraints", false, false],
+    ["history rejects heading text continued without whitespace", "## Goalkeeper\n## Constraints\n## Open items\n## Next", false, false],
+    ["history rejects a heading with seven hashes", "####### Goal\n## Constraints\n## Open items\n## Next", false, false],
+    ["prefix accepts two headings with mixed case and suffixes", "# oRiGiNaL ReQuEsT (brief)\n###### Still Open (brief)\n## Extra", true, true],
+    ["prefix rejects only Original Request", "## Original Request", true, false],
+    ["prefix rejects a majority without Original Request", "## Still Open\n## Context Needed to Continue", true, false],
+    ["prefix rejects duplicate headings below half", "## Original Request\n## Original Request", true, false],
+    ["prefix rejects heading text continued without whitespace", "## Original Requests\n## Still Open", true, false],
+    ["prefix rejects history headings", historySummaryOf("Wrong format."), true, false],
+    ["history rejects prefix headings", prefixSummaryOf("Wrong format."), false, false],
+  ] as const)("%s", async (_name, text, split, accepted) => {
+    const { registry } = registryOf(async () => responseOf(text));
+    const event = split
+      ? eventOf([], { isSplitTurn: true, turnPrefixMessages: [userOf("continue")] })
+      : eventOf([userOf("continue")]);
+    const result = await settled(event, { model: OPUS, modelRegistry: registry });
+    if (accepted) expect(result?.compaction?.summary).toContain(text);
+    else expect(result).toBeUndefined();
   });
 
   test("keeps a well-formed checkpoint instead of falling back to pi's own compaction", async () => {
@@ -333,13 +372,27 @@ describe("haiku-compaction", () => {
   });
 
   test("fails open on abort", async () => {
-    const { registry, calls } = registryOf(async () => responseOf("summary"));
+    const { registry, calls } = registryOf(async () => responseOf(historySummaryOf("Summary.")));
     const controller = new AbortController();
     controller.abort();
     const event = eventOf([userOf("hi")]);
     const result = await settled({ ...event, signal: controller.signal }, { model: OPUS, modelRegistry: registry }, true);
     expect(result).toBeUndefined();
     expect(calls).toEqual([]);
+  });
+
+  test.each([false, true])("rejects a valid reply after abort during the call, split=%s", async (split) => {
+    const controller = new AbortController();
+    const { registry, calls } = registryOf(async () => {
+      controller.abort();
+      return responseOf(split ? prefixSummaryOf("Summary.") : historySummaryOf("Summary."));
+    });
+    const event = split
+      ? eventOf([], { isSplitTurn: true, turnPrefixMessages: [userOf("continue")] })
+      : eventOf([userOf("continue")]);
+    const result = await settled({ ...event, signal: controller.signal }, { model: OPUS, modelRegistry: registry });
+    expect(result).toBeUndefined();
+    expect(calls).toHaveLength(1);
   });
 
   test("merges a split turn the way pi does", async () => {
@@ -452,7 +505,12 @@ describe("haiku-compaction", () => {
       { messagesToSummarize: [], isSplitTurn: true, turnPrefixMessages: [userOf("current")] },
     ];
     for (const scenario of scenarios) {
-      const { registry } = registryOf(async () => responseOf(historySummaryOf("Done.")));
+      let call = 0;
+      const { registry } = registryOf(async () => {
+        call++;
+        const prefix = scenario.isSplitTurn && (scenario.messagesToSummarize?.length === 0 || call === 2);
+        return responseOf(prefix ? prefixSummaryOf("Done.") : historySummaryOf("Done."));
+      });
       const fileOps = { read: new Set(["c.ts", "b.ts"]), written: new Set(["a.ts"]), edited: new Set(["f.ts"]) };
       const event = eventOf(
         [userOf("new work")],

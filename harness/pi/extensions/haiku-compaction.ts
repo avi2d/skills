@@ -14,7 +14,7 @@ import type {
 import { hasRequiredHeadings, HISTORY_SUMMARY_HEADINGS, historyPromptOf, isHistorySummary, isTurnPrefixSummary, SUMMARIZATION_SYSTEM_PROMPT, TURN_PREFIX_SUMMARY_HEADINGS, turnPrefixPromptOf } from "./haiku-compaction/prompts";
 import { historyConversationOf } from "./haiku-compaction/tool-output";
 
-export { hasRequiredHeadings, HISTORY_SUMMARY_HEADINGS, historyPromptOf, isHistorySummary, isTurnPrefixSummary, SUMMARIZATION_SYSTEM_PROMPT, TURN_PREFIX_SUMMARY_HEADINGS, turnPrefixPromptOf } from "./haiku-compaction/prompts";
+export { historyPromptOf, SUMMARIZATION_SYSTEM_PROMPT, turnPrefixPromptOf } from "./haiku-compaction/prompts";
 export { historyConversationOf } from "./haiku-compaction/tool-output";
 
 export type {
@@ -151,7 +151,7 @@ export async function summarize(
   prompt: string,
   maxTokens: number,
   signal: AbortSignal,
-  requiredHeadings: readonly string[] = HISTORY_SUMMARY_HEADINGS,
+  requiredHeadings: readonly string[],
 ): Promise<{ text: string; usage: Usage } | undefined> {
   try {
     const response = await registry.complete(
