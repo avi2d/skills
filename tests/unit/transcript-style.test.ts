@@ -1,10 +1,9 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { AssistantMessageComponent, initTheme, Theme, type ToolRenderers } from "@earendil-works/pi-coding-agent";
-import { type Component, Markdown, type TUI, TuiAltScreen, TuiMainScreen, visibleWidth } from "@earendil-works/pi-tui";
+import { type Component, type TUI, TuiAltScreen, TuiMainScreen, visibleWidth } from "@earendil-works/pi-tui";
 import {
   bashRenderer,
   commandHeader,
-  EDGE,
   expandGesture,
   tuiOf,
   WIDGET,
@@ -16,7 +15,6 @@ import {
   type Patchable,
   type ReplyTheme,
 } from "../../harness/pi/extensions/transcript-style/index";
-import { nextFrame } from "../lib/spinner-frame";
 
 const tagged = (token: string, text: string): string => `<${token}>${text}</${token}>`;
 
@@ -27,73 +25,71 @@ const commandTheme: CommandTheme = {
 };
 
 const replyTheme: ReplyTheme = {
-  fg: tagged,
   style: (text, options) => {
-    expect(options.bg).toBe("userMessageBg");
+    expect(options.bg).toBe("customMessageBg");
     return `[bg]${text}[/bg]`;
   },
 };
 
-const terminalDefaultTheme = new Theme(
-  {
-    accent: "#a798d7",
-    border: "",
-    borderAccent: "",
-    borderMuted: "",
-    success: "",
-    error: "",
-    warning: "",
-    muted: "",
-    dim: "",
-    text: "",
-    thinkingText: "",
-    userMessageText: "",
-    customMessageText: "",
-    customMessageLabel: "",
-    toolTitle: "",
-    toolOutput: "",
-    mdHeading: "",
-    mdLink: "",
-    mdLinkUrl: "",
-    mdCode: "",
-    mdCodeBlock: "",
-    mdCodeBlockBorder: "",
-    mdQuote: "",
-    mdQuoteBorder: "",
-    mdHr: "",
-    mdListBullet: "",
-    toolDiffAdded: "",
-    toolDiffRemoved: "",
-    toolDiffContext: "",
-    syntaxComment: "",
-    syntaxKeyword: "",
-    syntaxFunction: "",
-    syntaxVariable: "",
-    syntaxString: "",
-    syntaxNumber: "",
-    syntaxType: "",
-    syntaxOperator: "",
-    syntaxPunctuation: "",
-    thinkingOff: "",
-    thinkingMinimal: "",
-    thinkingLow: "",
-    thinkingMedium: "",
-    thinkingHigh: "",
-    thinkingXhigh: "",
-    bashMode: "",
-  },
-  {
-    selectedBg: "",
-    userMessageBg: "",
-    customMessageBg: "",
-    toolPendingBg: "",
-    toolSuccessBg: "",
-    toolErrorBg: "",
-  },
-  "truecolor",
-);
+const terminalDefaultForegrounds = {
+  accent: "#a798d7",
+  border: "",
+  borderAccent: "",
+  borderMuted: "",
+  success: "",
+  error: "",
+  warning: "",
+  muted: "",
+  dim: "",
+  text: "",
+  thinkingText: "",
+  userMessageText: "",
+  customMessageText: "",
+  customMessageLabel: "",
+  toolTitle: "",
+  toolOutput: "",
+  mdHeading: "",
+  mdLink: "",
+  mdLinkUrl: "",
+  mdCode: "",
+  mdCodeBlock: "",
+  mdCodeBlockBorder: "",
+  mdQuote: "",
+  mdQuoteBorder: "",
+  mdHr: "",
+  mdListBullet: "",
+  toolDiffAdded: "",
+  toolDiffRemoved: "",
+  toolDiffContext: "",
+  syntaxComment: "",
+  syntaxKeyword: "",
+  syntaxFunction: "",
+  syntaxVariable: "",
+  syntaxString: "",
+  syntaxNumber: "",
+  syntaxType: "",
+  syntaxOperator: "",
+  syntaxPunctuation: "",
+  thinkingOff: "",
+  thinkingMinimal: "",
+  thinkingLow: "",
+  thinkingMedium: "",
+  thinkingHigh: "",
+  thinkingXhigh: "",
+  bashMode: "",
+};
 
-const EDGE_CELL = `[bg]<accent>${EDGE}</accent>[/bg]`;
+const terminalDefaultBackgrounds = {
+  selectedBg: "",
+  userMessageBg: "",
+  customMessageBg: "",
+  toolPendingBg: "",
+  toolSuccessBg: "",
+  toolErrorBg: "",
+};
+
+const terminalDefaultTheme = new Theme(terminalDefaultForegrounds, terminalDefaultBackgrounds, "truecolor");
+
 
 describe("tokenize", () => {
   const cases: ReadonlyArray<readonly [string, string]> = [
@@ -277,25 +273,34 @@ function rendered(update: Message, streaming: boolean): { styled: boolean; lines
 describe("styleReply", () => {
   beforeAll(() => initTheme("dark", false));
 
-  test("puts a finished reply on the user message background behind an accent edge, with a row of padding each side", () => {
+  const distinctTheme = new Theme(terminalDefaultForegrounds, { ...terminalDefaultBackgrounds, userMessageBg: "#2a3140", customMessageBg: "#090b10" }, "truecolor");
+  const bandedIn = (theme: Theme, lines: readonly string[]): string[] => lines.filter((line) => line.includes(theme.getBgAnsi("customMessageBg")));
+
+  test("puts a finished reply on the custom message background with a row of padding each side, and no edge column before it", () => {
     const { styled, lines } = rendered(reply, false);
     expect(styled).toBe(true);
-    const banded = lines.filter((line) => line.includes(EDGE_CELL));
+    const banded = lines.filter((line) => line.includes("[bg]"));
     expect(banded).toHaveLength(3);
-    for (const line of banded) expect(line.startsWith(EDGE_CELL) || line.includes(`\u0007${EDGE_CELL}`)).toBe(true);
     expect(banded[1]).toContain("Captain,");
+    expect(lines.join("\n")).not.toContain("▌");
   });
 
-  test("paints the band in the background pi gives a user message when the theme leaves it to the terminal", () => {
+  test("paints the band in the terminal's own background, not a fixed colour, when the theme leaves it to the terminal", () => {
     const component = new AssistantMessageComponent(undefined, true);
     component.updateContent(reply, false);
     expect(styleReply(component, terminalDefaultTheme)).toBe(true);
-    const banded = component.render(40).filter((line) => line.includes(EDGE));
-    expect(banded).toHaveLength(3);
-    for (const line of banded) {
-      expect(line).toContain(terminalDefaultTheme.getBgAnsi("userMessageBg"));
-      expect(line).not.toContain("\x1b[48;");
-    }
+    const lines = component.render(40);
+    expect(lines.find((line) => line.includes("Captain,"))).toContain(terminalDefaultTheme.getBgAnsi("customMessageBg"));
+    expect(lines.join("\n")).not.toContain("\x1b[48;");
+  });
+
+  test("paints the band in a background other than a user message's, not in userMessageBg", () => {
+    const component = new AssistantMessageComponent(undefined, true);
+    component.updateContent(reply, false);
+    expect(styleReply(component, distinctTheme)).toBe(true);
+    const lines = component.render(40);
+    expect(bandedIn(distinctTheme, lines)).toHaveLength(3);
+    expect(lines.join("\n")).not.toContain(distinctTheme.getBgAnsi("userMessageBg"));
   });
 
   test("leaves the thinking label off the band", () => {
@@ -315,56 +320,36 @@ describe("styleReply", () => {
     expect(rendered(toolTurn, false).styled).toBe(false);
   });
 
-  test("keeps one edge and one lost column, without throwing at a narrow width, however often pi refreshes a styled reply", () => {
-    const restore = patchReplies(AssistantMessageComponent.prototype, (component) => styleReply(component, terminalDefaultTheme));
+  test("keeps one band of full width, not a stacked or narrowed one, without throwing at a narrow width, however often pi refreshes a styled reply", () => {
+    const restore = patchReplies(AssistantMessageComponent.prototype, (component) => styleReply(component, distinctTheme));
     try {
       const component = new AssistantMessageComponent(undefined, true);
       component.updateContent(reply, false);
       for (let refresh = 0; refresh < 50; refresh++) {
-        styleReply(component, terminalDefaultTheme);
+        styleReply(component, distinctTheme);
         component.updateContent(reply, false);
         component.invalidate();
       }
-      const banded = (width: number): string[] => component.render(width).filter((line) => line.includes(EDGE));
-      expect(banded(40)).toHaveLength(3);
-      expect(banded(8).length).toBeGreaterThan(0);
+      expect(bandedIn(distinctTheme, component.render(40))).toHaveLength(3);
       for (const width of [40, 8]) {
-        for (const line of banded(width)) {
-          expect(line.split(EDGE)).toHaveLength(2);
-          expect(visibleWidth(line)).toBe(width);
-        }
+        const banded = bandedIn(distinctTheme, component.render(width));
+        expect(banded.length).toBeGreaterThan(0);
+        for (const line of banded) expect(visibleWidth(line)).toBe(width);
       }
     } finally {
       restore?.();
     }
   });
 
-  function replyText(component: object): Markdown {
-    const container = "contentContainer" in component ? component.contentContainer : undefined;
-    const children: readonly unknown[] = typeof container === "object" && container !== null && "children" in container && Array.isArray(container.children) ? container.children : [];
-    return children.find((child) => child instanceof Markdown) ?? expect.unreachable("pi's reply holds no Markdown");
-  }
-
-  test("keeps the old edge after the theme behind a styled reply changed", () => {
+  test("paints the new background, not the old one, after the theme behind a styled reply changed", () => {
     const component = new AssistantMessageComponent(undefined, true);
     component.updateContent(reply, false);
     styleReply(component, replyTheme);
-    expect(component.render(40).filter((line) => line.includes(EDGE_CELL))).toHaveLength(3);
-    styleReply(component, terminalDefaultTheme);
+    expect(component.render(40).filter((line) => line.includes("[bg]"))).toHaveLength(3);
+    styleReply(component, distinctTheme);
     const lines = component.render(40);
-    expect(lines.filter((line) => line.includes(EDGE))).toHaveLength(3);
+    expect(bandedIn(distinctTheme, lines)).toHaveLength(3);
     expect(lines.join("\n")).not.toContain("[bg]");
-  });
-
-  test("builds a settled reply's edged rows again on a spinner frame that changed nothing", async () => {
-    const component = new AssistantMessageComponent(undefined, true);
-    component.updateContent(reply, false);
-    styleReply(component, replyTheme);
-    const text = replyText(component);
-    const first = text.render(40);
-    await nextFrame();
-    expect(text.render(40)).toBe(first);
-    expect(text.render(20)).not.toBe(first);
   });
 
   test("falls back to pi's look, without throwing, when the component's shape changes", () => {
