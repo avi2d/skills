@@ -6,13 +6,6 @@ import { keepLines } from "./frame";
 import { ruleTurns } from "./turn-rules";
 import { foldUserMessages } from "./user-message";
 
-export type Env = Readonly<Record<string, string | undefined>>;
-
-// Firstmate exports FM_TASK_INBOX into every pane it launches, secondmates included; the captain's own session has none.
-export function isCaptainSession(env: Env): boolean {
-  return !env.FM_TASK_INBOX;
-}
-
 export type ReplyTheme = Pick<Theme, "fg" | "style">;
 
 export const EDGE = "▌";
@@ -131,7 +124,6 @@ export default function (pi: ExtensionAPI): void {
     tui = undefined;
   });
   ruleTurns(pi);
-  if (!isCaptainSession(process.env)) return;
   let ui: { readonly theme: Theme } | undefined;
   pi.on("session_start", (_event, ctx) => {
     ui = ctx.ui;

@@ -35,10 +35,8 @@ These paths in $HOME then belong to the checkout:
 - `~/.codex/hooks.json`
 - `~/.pi/agent/claude-bridge.json`
 - `~/.pi/agent/keybindings.json`
-- `~/.pi/agent/extensions/session-name.ts`
 - `~/.pi/agent/extensions/herdr-model-label.ts`
 - `~/.pi/agent/extensions/transcript-style`
-- `~/.pi/agent/extensions/copy-selection.ts`
 - `~/.pi/agent/extensions/haiku-compaction.ts`
 - `~/.pi/agent/extensions/haiku-compaction`
 - `~/.agents/skills`
@@ -47,7 +45,6 @@ These paths in $HOME then belong to the checkout:
 - `~/.claude/skills-dispatch`
 - `~/.codex/skills-dispatch`
 - `~/.no-mistakes/config.yaml`
-- `~/.orc/orchestrator.md`
 - `~/.pi/agent/settings.json`, written from `harness/pi/settings.json` rather than linked
 - `~/<dir>/settings.json` for each `<dir>` in the config's `claudeConfigDirs`, given `hooks` from `harness/claude-code/settings.json` and keeping every other key
 <!-- The list above ends here. -->
@@ -74,10 +71,8 @@ for path in \
   '.codex/hooks.json' \
   '.pi/agent/claude-bridge.json' \
   '.pi/agent/keybindings.json' \
-  '.pi/agent/extensions/session-name.ts' \
   '.pi/agent/extensions/herdr-model-label.ts' \
   '.pi/agent/extensions/transcript-style' \
-  '.pi/agent/extensions/copy-selection.ts' \
   '.pi/agent/extensions/haiku-compaction.ts' \
   '.pi/agent/extensions/haiku-compaction' \
   '.agents/skills' \
@@ -86,7 +81,6 @@ for path in \
   '.claude/skills-dispatch' \
   '.codex/skills-dispatch' \
   '.no-mistakes/config.yaml' \
-  '.orc/orchestrator.md' \
   '.pi/agent/effect-codemode' \
   '.claude/agents' \
   '.claude/CLAUDE.md' \
@@ -98,7 +92,10 @@ for path in \
   '.pi/agent/extensions/web-tools.ts' \
   '.pi/agent/web-search.json' \
   '.pi/agent/extensions/transcript-style.ts' \
-  'Projects/firstmate/config/secondmate-harness'
+  '.pi/agent/extensions/session-name.ts' \
+  '.pi/agent/extensions/copy-selection.ts' \
+  'Projects/firstmate/config/secondmate-harness' \
+  '.orc/orchestrator.md'
 do
   case "$(readlink "$HOME/$path")" in "$root"/*) rm "$HOME/$path" ;; esac
 done

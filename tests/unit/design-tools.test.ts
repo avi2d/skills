@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { hub } from "../../src/generate/hub";
-import { selected } from "../../src/bodies/selection";
 import { dirOf, type Kind } from "../../src/bodies/bodies";
-import { value } from "../lib/effect";
-import { bodies, repo, selection } from "../lib/tree";
+import { bodies, repo } from "../lib/tree";
 
 const EMIL = {
   origin: "https://github.com/emilkowalski/skills@e8a175de22ae1e49370fc144c1f3bb9aeedf988d",
@@ -36,27 +33,17 @@ const ADOPTED: Record<string, { kind: Kind; licences: { LICENSE: Upstream } & Re
   "refine-design": { kind: "skill", licences: { LICENSE: IMPECCABLE } },
 };
 
-const reached = selected(bodies, selection);
-const entries = value(hub(reached));
-
 describe("the adopted design guidance", () => {
   for (const [name, { kind, licences }] of Object.entries(ADOPTED)) {
-    test(`${name} reaches every Profile and the Hub as a ${kind}, sourced from the upstream its LICENSE carries`, () => {
-      const body = bodies.find((b) => b.name === name && b.kind === kind) ?? expect.unreachable(`${name} is absent`);
-      expect<string>(body.source, "the frontmatter source is the upstream its LICENSE carries").toBe(licences.LICENSE.origin);
+    const body = () => bodies.find((b) => b.name === name && b.kind === kind) ?? expect.unreachable(`${name} is absent from the library as a ${kind}`);
 
-      expect(selection.profiles.length).toBeGreaterThan(0);
-      for (const profile of selection.profiles) {
-        expect(kind === "skill" ? profile.skills : profile.references, `${profile.name} cannot reach ${name}`).toContain(name);
-      }
-      expect(reached).toContain(body);
-      expect(entries.get(name), `the Hub offers no ${name} entry`).toBe(dirOf(body));
+    test(`${name} stays in the library as a ${kind}, sourced from the upstream its LICENSE carries`, () => {
+      expect<string>(body().source, "the frontmatter source is the upstream its LICENSE carries").toBe(licences.LICENSE.origin);
     });
 
-    test(`${name} ships each upstream's licence text in its Hub entry`, async () => {
-      const entry = entries.get(name) ?? expect.unreachable(`the Hub offers no ${name} entry`);
+    test(`${name} ships each upstream's licence text beside its body`, async () => {
       for (const [file, { notice }] of Object.entries(licences)) {
-        const text = await Bun.file(`${repo}${entry}/${file}`).text();
+        const text = await Bun.file(`${repo}${dirOf(body())}/${file}`).text();
         for (const line of notice) expect(text, `${name}/${file}`).toContain(line);
       }
     });

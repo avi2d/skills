@@ -18,10 +18,8 @@ A target under `generated/` is written by the same run, because a clone arrives 
 | `~/.codex/hooks.json` | `harness/codex/hooks.json` |
 | `~/.pi/agent/claude-bridge.json` | `harness/pi/claude-bridge.json` |
 | `~/.pi/agent/keybindings.json` | `harness/pi/keybindings.json` |
-| `~/.pi/agent/extensions/session-name.ts` | `harness/pi/extensions/session-name.ts` |
 | `~/.pi/agent/extensions/herdr-model-label.ts` | `harness/pi/extensions/herdr-model-label.ts` |
 | `~/.pi/agent/extensions/transcript-style` | `harness/pi/extensions/transcript-style` |
-| `~/.pi/agent/extensions/copy-selection.ts` | `harness/pi/extensions/copy-selection.ts` |
 | `~/.pi/agent/extensions/haiku-compaction.ts` | `harness/pi/extensions/haiku-compaction.ts` |
 | `~/.pi/agent/extensions/haiku-compaction` | `harness/pi/extensions/haiku-compaction` |
 | `~/.agents/skills` | `generated/skills` |
@@ -30,7 +28,6 @@ A target under `generated/` is written by the same run, because a clone arrives 
 | `~/.claude/skills-dispatch` | `generated/claude-code/dispatcher` |
 | `~/.codex/skills-dispatch` | `generated/codex/dispatcher` |
 | `~/.no-mistakes/config.yaml` | `generated/no-mistakes/config.yaml` |
-| `~/.orc/orchestrator.md` | `harness/orc/orchestrator.md` |
 
 ## The files it writes
 
@@ -71,7 +68,10 @@ Each path below was once in the map.
 - `~/.pi/agent/extensions/web-tools.ts`
 - `~/.pi/agent/web-search.json`
 - `~/.pi/agent/extensions/transcript-style.ts`
+- `~/.pi/agent/extensions/session-name.ts`
+- `~/.pi/agent/extensions/copy-selection.ts`
 - `~/Projects/firstmate/config/secondmate-harness`
+- `~/.orc/orchestrator.md`
 
 ## Related topics
 

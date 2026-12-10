@@ -7,8 +7,8 @@ Date: 2026-10-04
 
 ## Status
 
-Accepted.
-Amends 0036: a Firstmate session is named by its role rather than its first prompt, and a resume applies that name over the one the session carries.
+Superseded by 0119: no session-naming extension is linked into pi, and Firstmate no longer drives it.
+Was Accepted, amending 0036: a Firstmate session is named by its role rather than its first prompt, and a resume applies that name over the one the session carries.
 
 ## Context
 

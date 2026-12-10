@@ -43,7 +43,7 @@ Use this EXACT format:
 - [Or "(none)" when the person stated none]
 
 ## ${HISTORY_SUMMARY_HEADINGS[2]}
-- [ ] [One line per open item with its exact path or id in backticks: each unanswered question, unkept promise, blocker, half-done action, or words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL, each with its path or id]
+- [ ] [One line per open item with its exact path or id in backticks: each unanswered question, unkept promise, blocker, half-done action, or words of the person not yet written to a file. For delegated work also note its task, current step, open decisions, and PR URL, each with its path or id]
 - [Or "(none)" when nothing is open]
 
 ## ${HISTORY_SUMMARY_HEADINGS[3]}
@@ -60,7 +60,7 @@ Use this EXACT format:
 ## ${HISTORY_SUMMARY_HEADINGS[6]}
 [One line naming where finished work is recorded, such as the backlog or the PR.]
 
-Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Keep the standing write targets a brief names, the status file, the inbox directory, and the report path, until the task ends even when no step on them is open. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Keep the standing write targets the task names, such as a status file or a report path, until the task ends even when no step on them is open. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const SUMMARIZATION_PROMPT_MUSE = `${SUMMARIZATION_PROMPT} ${KEEP_URLS}`;
 
@@ -82,7 +82,7 @@ Use this EXACT format:
 - [Or "(none)" when the person stated none]
 
 ## ${HISTORY_SUMMARY_HEADINGS[2]}
-- [ ] [One line per open item with its exact path or id in backticks: each unanswered question, unkept promise, blocker, half-done action, or words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL, each with its path or id]
+- [ ] [One line per open item with its exact path or id in backticks: each unanswered question, unkept promise, blocker, half-done action, or words of the person not yet written to a file. For delegated work also note its task, current step, open decisions, and PR URL, each with its path or id]
 - [Or "(none)" when nothing is open]
 
 ## ${HISTORY_SUMMARY_HEADINGS[3]}
@@ -99,7 +99,7 @@ Use this EXACT format:
 ## ${HISTORY_SUMMARY_HEADINGS[6]}
 [One line naming where finished work is recorded, such as the backlog or the PR.]
 
-Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Keep the standing write targets a brief names, the status file, the inbox directory, and the report path, until the task ends even when no step on them is open. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Keep the standing write targets the task names, such as a status file or a report path, until the task ends even when no step on them is open. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const UPDATE_SUMMARIZATION_INSTRUCTIONS_MUSE = `${UPDATE_SUMMARIZATION_INSTRUCTIONS} ${KEEP_URLS}`;
 
@@ -124,7 +124,7 @@ Create a short checkpoint of the user request and the work still open above. Thi
 ## ${TURN_PREFIX_SUMMARY_HEADINGS[2]}
 [Every exact path still to be read, edited, or opened above, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. With the PR URL when there is one and the last failing error verbatim when there is one]
 
-Keep the whole checkpoint about 2-5 thousand characters. Only summarize information explicitly present above. Do not infer or recreate later messages. Keep the standing write targets a brief names, the status file, the inbox directory, and the report path, until the task ends even when no step on them is open. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+Keep the whole checkpoint about 2-5 thousand characters. Only summarize information explicitly present above. Do not infer or recreate later messages. Keep the standing write targets the task names, such as a status file or a report path, until the task ends even when no step on them is open. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const TURN_PREFIX_SUMMARIZATION_PROMPT_MUSE = `${TURN_PREFIX_SUMMARIZATION_PROMPT} ${KEEP_URLS}`;
 

@@ -33,7 +33,7 @@
 | [0033](0033-a-clause-a-program-can-decide-leaves-the-rule-body-and-becomes-a-lint-rule.md) | A clause a program can decide leaves the Rule body and becomes a lint rule | Accepted | `oxlint.config.ts` |
 | [0034](0034-pi-cache-warming-is-off-until-a-model-declares-a-prompt-cache.md) | pi cache warming is off until a model declares a prompt cache | Accepted | `harness/pi/settings.json` |
 | [0035](0035-the-suite-builds-what-a-clone-does-not-carry-and-fetches-the-checks-at-a-pin.md) | The suite builds what a clone does not carry, and the checks arrive at a pin | Accepted | `bunfig.toml`, `tests/lib/emitted.ts` |
-| [0036](0036-a-session-is-named-by-its-first-prompt-once.md) | A session is named by its first prompt, once | Accepted | `harness/pi/extensions/session-name.ts` |
+| [0036](0036-a-session-is-named-by-its-first-prompt-once.md) | A session is named by its first prompt, once | Superseded | `harness/pi/extensions/session-name.ts` |
 | [0037](0037-the-suite-workflow-is-where-a-clone-only-claim-gets-checked.md) | The suite workflow is where a clone-only claim gets checked | Accepted | `.github/workflows/ci.yml` |
 | [0038](0038-what-a-session-opens-with-is-a-number-a-check-holds.md) | What a session opens with is a number a check holds | Accepted | `tests/lib/budget.ts`, `tests/unit/budget.test.ts` |
 | [0039](0039-the-hub-holds-what-a-harness-reaches-by-name-and-there-is-one-of-it.md) | The Hub holds what a harness reaches by name, and there is one of it | Accepted | `src/generate/hub.ts`, `selection.toml` |
@@ -74,7 +74,7 @@
 | [0077](0077-the-verdict-gate-diffs-against-the-settle-baseline-commit.md) | The verdict gate diffs against the settle baseline commit | Accepted | `src/dispatcher/gate.ts` |
 | [0078](0078-an-agent-file-is-a-router-and-one-rule-says-so-in-every-project.md) | An agent file is a router, and one Rule says so in every project | Accepted | `library/utility/rules/agents-md-router/SKILL.md`, `selection.toml` |
 | [0079](0079-pi-settings-are-a-file-of-the-machines-own-written-from-the-checkout.md) | Pi's settings are a file of the machine's own, written from the checkout | Accepted | `src/generate/link.ts`, `harness/pi/settings.json` |
-| [0081](0081-a-firstmate-session-is-named-by-its-role-rather-than-its-first-prompt.md) | A Firstmate session is named by its role rather than its first prompt | Accepted | `harness/pi/extensions/session-name.ts` |
+| [0081](0081-a-firstmate-session-is-named-by-its-role-rather-than-its-first-prompt.md) | A Firstmate session is named by its role rather than its first prompt | Superseded | `harness/pi/extensions/session-name.ts` |
 | [0082](0082-a-link-waits-until-pi-loads-every-extension-in-a-temporary-home.md) | A link waits until pi loads every extension in a temporary home | Accepted | `src/generate/link.ts` |
 | [0084](0084-the-effect-codemode-pilot-is-removed-and-built-in-codemode-stays.md) | The effect codemode pilot is removed, and built-in codemode stays | Accepted | `harness/pi/settings.json` |
 | [0085](0085-skills-and-references-are-declared-once-in-the-default-profile.md) | Skills and References are declared once, in the default Profile | Accepted | `selection.toml`, `src/bodies/selection.ts` |
@@ -102,5 +102,6 @@
 | [0116](0116-repository-settings-live-in-skills-json-and-local-tests-stay-refused-by-default.md) | Repository settings live in .skills.json and local tests stay refused by default | Accepted | `.skills.json`, `schema/skills.schema.json`, `harness/local-tests/project-settings.ts`, `src/dispatcher/project.ts` |
 | [0117](0117-sonnet-runs-the-no-mistakes-pipeline-steps-in-place-of-muse-spark.md) | Sonnet runs the no-mistakes pipeline steps in place of Muse Spark | Accepted | `src/generate/no-mistakes-config.ts`, `tests/unit/no-mistakes-config.test.ts`, `selection.toml` |
 | [0118](0118-the-workflows-are-the-set-the-checks-kit-writes.md) | The workflows are the set the checks kit writes | Accepted | `.github/workflows/ci.yml`, `.github/actions/setup/action.yml`, `scripts/ci-test.sh`, `package.json`, `.no-mistakes.yaml` |
+| [0119](0119-firstmate-and-orc-leave-the-harness.md) | Firstmate and orc leave the harness | Accepted | `src/generate/link.ts`, `harness/pi/extensions/herdr-model-label.ts`, `harness/pi/extensions/transcript-style/index.ts`, `tests/unit/budget.test.ts` |
 
 <!-- end generated adr-index -->

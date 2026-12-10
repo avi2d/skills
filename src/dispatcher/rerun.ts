@@ -58,7 +58,6 @@ const programOf = (word: string | undefined): string => word?.split("/").pop() ?
 
 const WAITS: readonly (readonly string[])[] = [
   ["sleep"],
-  ["no-mistakes", "axi", "run"], ["no-mistakes", "axi", "respond"], ["no-mistakes", "axi", "status"],
   ["gh-axi", "pr", "checks"],
   ["pueue", "wait"], ["pueue", "status"],
 ];

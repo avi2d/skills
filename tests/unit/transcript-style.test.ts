@@ -6,7 +6,6 @@ import {
   commandHeader,
   EDGE,
   expandGesture,
-  isCaptainSession,
   tuiOf,
   WIDGET,
   patchReplies,
@@ -248,14 +247,6 @@ describe("tuiOf", () => {
 
   test("returns nothing when pi never calls the factory", () => {
     expect(tuiOf({ setWidget: () => {} })).toBeUndefined();
-  });
-});
-
-describe("isCaptainSession", () => {
-  test("is the session Firstmate launched no pane for", () => {
-    expect(isCaptainSession({})).toBe(true);
-    expect(isCaptainSession({ FM_TASK_INBOX: "" })).toBe(true);
-    expect(isCaptainSession({ FM_TASK_INBOX: "/home/state/task.inbox" })).toBe(false);
   });
 });
 

@@ -30,19 +30,11 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `draw-a-diagram` | 254 | 2.0% |
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
-| skill: `build-and-review-motion` | 5794 |  |
-| skill: `develop-a-website` | 8628 |  |
-| skill: `generate-assets` | 6898 |  |
 | skill: `grilling` | 3528 |  |
-| skill: `refine-design` | 5708 |  |
-| skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
-| reference: `mobile-web` | 5961 |  |
-| reference: `motion` | 8818 |  |
-| reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 1253 |  |
@@ -51,7 +43,6 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7446 |  |
 | reference: `typography` | 4942 |  |
-| reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
 | reference: `writing-for-agents` | 9651 |  |
@@ -81,19 +72,11 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
 | rule: `writing-for-people` | 861 | 6.1% |
-| skill: `build-and-review-motion` | 5794 |  |
-| skill: `develop-a-website` | 8628 |  |
-| skill: `generate-assets` | 6898 |  |
 | skill: `grilling` | 3528 |  |
-| skill: `refine-design` | 5708 |  |
-| skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
-| reference: `mobile-web` | 5961 |  |
-| reference: `motion` | 8818 |  |
-| reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 1253 |  |
@@ -102,7 +85,6 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7446 |  |
 | reference: `typography` | 4942 |  |
-| reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
 | reference: `writing-for-agents` | 9651 |  |
@@ -133,19 +115,11 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `draw-a-diagram` | 254 | 1.8% |
 | rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
-| skill: `build-and-review-motion` | 5794 |  |
-| skill: `develop-a-website` | 8628 |  |
-| skill: `generate-assets` | 6898 |  |
 | skill: `grilling` | 3528 |  |
-| skill: `refine-design` | 5708 |  |
-| skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
-| reference: `mobile-web` | 5961 |  |
-| reference: `motion` | 8818 |  |
-| reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 1253 |  |
@@ -154,7 +128,6 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7446 |  |
 | reference: `typography` | 4942 |  |
-| reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
 | reference: `writing-for-agents` | 9651 |  |
@@ -183,19 +156,11 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `draw-a-diagram` | 254 | 2.0% |
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
-| skill: `build-and-review-motion` | 5794 |  |
-| skill: `develop-a-website` | 8628 |  |
-| skill: `generate-assets` | 6898 |  |
 | skill: `grilling` | 3528 |  |
-| skill: `refine-design` | 5708 |  |
-| skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
-| reference: `mobile-web` | 5961 |  |
-| reference: `motion` | 8818 |  |
-| reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 1253 |  |
@@ -204,7 +169,6 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7446 |  |
 | reference: `typography` | 4942 |  |
-| reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
 | reference: `writing-for-agents` | 9651 |  |
@@ -232,19 +196,11 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `draw-a-diagram` | 254 | 2.0% |
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
-| skill: `build-and-review-motion` | 5794 |  |
-| skill: `develop-a-website` | 8628 |  |
-| skill: `generate-assets` | 6898 |  |
 | skill: `grilling` | 3528 |  |
-| skill: `refine-design` | 5708 |  |
-| skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
-| reference: `mobile-web` | 5961 |  |
-| reference: `motion` | 8818 |  |
-| reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 1253 |  |
@@ -253,7 +209,6 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7446 |  |
 | reference: `typography` | 4942 |  |
-| reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
 | reference: `writing-for-agents` | 9651 |  |
@@ -283,19 +238,11 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `draw-a-diagram` | 254 | 1.9% |
 | rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
-| skill: `build-and-review-motion` | 5794 |  |
-| skill: `develop-a-website` | 8628 |  |
-| skill: `generate-assets` | 6898 |  |
 | skill: `grilling` | 3528 |  |
-| skill: `refine-design` | 5708 |  |
-| skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
-| reference: `mobile-web` | 5961 |  |
-| reference: `motion` | 8818 |  |
-| reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 1253 |  |
@@ -304,7 +251,6 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7446 |  |
 | reference: `typography` | 4942 |  |
-| reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
 | reference: `writing-for-agents` | 9651 |  |
@@ -333,19 +279,11 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `draw-a-diagram` | 254 | 1.9% |
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
-| skill: `build-and-review-motion` | 5794 |  |
-| skill: `develop-a-website` | 8628 |  |
-| skill: `generate-assets` | 6898 |  |
 | skill: `grilling` | 3528 |  |
-| skill: `refine-design` | 5708 |  |
-| skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
-| reference: `mobile-web` | 5961 |  |
-| reference: `motion` | 8818 |  |
-| reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 1253 |  |
@@ -354,7 +292,6 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7446 |  |
 | reference: `typography` | 4942 |  |
-| reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
 | reference: `writing-for-agents` | 9651 |  |
@@ -380,19 +317,11 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `draw-a-diagram` | 254 | 3.0% |
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.2% |
-| skill: `build-and-review-motion` | 5794 |  |
-| skill: `develop-a-website` | 8628 |  |
-| skill: `generate-assets` | 6898 |  |
 | skill: `grilling` | 3528 |  |
-| skill: `refine-design` | 5708 |  |
-| skill: `stress-test-content` | 6585 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
 | reference: `effect-patterns` | 8780 |  |
 | reference: `interface-copy` | 4667 |  |
-| reference: `mobile-web` | 5961 |  |
-| reference: `motion` | 8818 |  |
-| reference: `motion-vocabulary` | 9011 |  |
 | reference: `plain-sentences` | 3314 |  |
 | reference: `plain-words` | 3646 |  |
 | reference: `pr-format` | 1253 |  |
@@ -401,7 +330,6 @@ Tool definitions are absent from this repository and have no character size in t
 | reference: `russian-prose` | 1858 |  |
 | reference: `technical-writing` | 7446 |  |
 | reference: `typography` | 4942 |  |
-| reference: `ui-principles` | 8674 |  |
 | reference: `unslop` | 2761 |  |
 | reference: `visitor-job` | 4085 |  |
 | reference: `writing-for-agents` | 9651 |  |
