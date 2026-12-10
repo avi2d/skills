@@ -84,6 +84,7 @@
   "src/generate/no-mistakes-config.ts": 11,
   "src/monitor/build-manifest.ts": 1,
   "tests/e2e/claude-dispatcher.test.ts": 2,
+  "tests/e2e/extension-preflight.test.ts": 4,
   "tests/e2e/fleet-names.test.ts": 27,
   "tests/e2e/gate.test.ts": 5,
   "tests/e2e/gated-repo.ts": 2,
