@@ -9,7 +9,6 @@ import {
   herdrPane,
   inForegroundJob,
   install,
-  isWorkerSession,
   MAX_TOKEN,
   metadataRequest,
   REFRESH_MS,
@@ -18,7 +17,6 @@ import {
   tokenCount,
   thinkingMark,
   tokensOf,
-  WORKER_PREFIX,
   type Clock,
   type Context,
   type MetadataRequest,
@@ -70,15 +68,6 @@ describe("inForegroundJob", () => {
 
 test("displayAgent names the model and the thinking level", () => {
   expect(displayAgent("deepseek-v4-pro", "high")).toBe("pi · deepseek-v4-pro high");
-});
-
-describe("isWorkerSession", () => {
-  test("is true only when FM_TASK_ID is a non-empty export", () => {
-    expect(isWorkerSession({ FM_TASK_ID: "skills-herdr-worker-prefix" })).toBe(true);
-    expect(isWorkerSession({})).toBe(false);
-    expect(isWorkerSession({ FM_TASK_ID: "" })).toBe(false);
-    expect(isWorkerSession({ FM_TASK_ID: undefined })).toBe(false);
-  });
 });
 
 test("tokenCount shortens to k and M", () => {
@@ -141,25 +130,14 @@ test("tokensOf keeps every value under 80 characters", () => {
   expect(displayAgent(long, "high")).toHaveLength(MAX_TOKEN);
 });
 
-test("tokensOf leads the model token with the given prefix, and with nothing by default", () => {
+test("tokensOf leads the model token with the model id, not a prefix", () => {
   const snapshot: Snapshot = { model: "deepseek-v4-pro", provider: "fake", thinking: "high", usage: undefined, elapsedMs: 0 };
   expect(tokensOf(snapshot).model).toBe("deepseek-v4-pro h");
-  expect(tokensOf(snapshot, WORKER_PREFIX).model).toBe(`${WORKER_PREFIX}deepseek-v4-pro h`);
-});
-
-test("a worker's model token leads with the single-row branch glyph", () => {
-  expect(WORKER_PREFIX).toBe("└ ");
 });
 
 test("tokensOf ends the model token at the model id when thinking is off", () => {
   const snapshot: Snapshot = { model: "deepseek-v4-pro", provider: "fake", thinking: "off", usage: undefined, elapsedMs: 0 };
   expect(tokensOf(snapshot).model).toBe("deepseek-v4-pro");
-});
-
-test("tokensOf keeps a worker row's single prefix on the first token, so the row reads on one line", () => {
-  const snapshot: Snapshot = { model: "m", provider: "fake", thinking: "high", usage: { tokens: 45_000, contextWindow: 1_000_000 }, elapsedMs: 0 };
-  expect(tokensOf(snapshot).ctx).toBe("5%");
-  expect(tokensOf(snapshot, WORKER_PREFIX).ctx).toBe("5%");
 });
 
 describe("family", () => {
@@ -211,19 +189,15 @@ describe("tokensOf with a known family", () => {
     expect(tokensOf(snapshot("openai-codex", "codex-mini")).model).toBe(`${FAMILY_MARK.codex}  codex-mini h`);
   });
 
-  test("puts the mark after the worker prefix", () => {
-    expect(tokensOf(snapshot("claude-bridge", "claude-opus-5-5"), WORKER_PREFIX).model).toBe(`${WORKER_PREFIX}${FAMILY_MARK.claude}  opus-5-5 h`);
-  });
-
   test("leaves the model id whole for an unknown model", () => {
-    expect(tokensOf(snapshot("opencode-go", "glm-5.3"), WORKER_PREFIX).model).toBe(`${WORKER_PREFIX}glm-5.3 h`);
+    expect(tokensOf(snapshot("opencode-go", "glm-5.3")).model).toBe("glm-5.3 h");
     expect(tokensOf(snapshot("anthropic", "claude-opus-5-5")).model).toBe("claude-opus-5-5 h");
   });
 
   test("keeps the mark and the 79-character cap on a long model id", () => {
-    const model = tokensOf(snapshot("opencode-go", `deepseek-${"m".repeat(200)}`), WORKER_PREFIX).model;
+    const model = tokensOf(snapshot("opencode-go", `deepseek-${"m".repeat(200)}`)).model;
     expect(model).toHaveLength(MAX_TOKEN);
-    expect(model.startsWith(`${WORKER_PREFIX}${FAMILY_MARK.deepseek}  mmm`)).toBe(true);
+    expect(model.startsWith(`${FAMILY_MARK.deepseek}  mmm`)).toBe(true);
   });
 
   test("leaves display_agent without a mark", () => {
@@ -231,10 +205,9 @@ describe("tokensOf with a known family", () => {
   });
 });
 
-test("tokensOf leaves ctx null, prefix or not, when there is no usage", () => {
+test("tokensOf leaves ctx null when there is no usage", () => {
   const snapshot: Snapshot = { model: "m", provider: "fake", thinking: "high", usage: undefined, elapsedMs: 0 };
   expect(tokensOf(snapshot).ctx).toBeNull();
-  expect(tokensOf(snapshot, WORKER_PREFIX).ctx).toBeNull();
 });
 
 test("metadataRequest sets the display agent and the three tokens under this extension's source, scoped to pi", () => {
@@ -253,22 +226,6 @@ test("metadataRequest sets the display agent and the three tokens under this ext
   });
 });
 
-test("metadataRequest leads tokens.model alone with the given prefix, leaving display_agent untouched", () => {
-  const snapshot: Snapshot = { model: "deepseek-v4-pro", provider: "fake", thinking: "high", usage: { tokens: 159_000, contextWindow: 1_000_000 }, elapsedMs: 8 * 60_000 };
-  expect(metadataRequest("w1-2", snapshot, 7, WORKER_PREFIX)).toEqual({
-    id: `${SOURCE}:7`,
-    method: "pane.report_metadata",
-    params: {
-      pane_id: "w1-2",
-      source: SOURCE,
-      agent: "pi",
-      display_agent: "pi · deepseek-v4-pro high",
-      tokens: { model: `${WORKER_PREFIX}deepseek-v4-pro h`, ctx: "16%", elapsed: "8m" },
-      seq: 7,
-    },
-  });
-});
-
 test("pi's own API is what install takes", () => {
   const takes = (pi: ExtensionAPI): Pi => pi;
   expect(typeof takes).toBe("function");
@@ -277,7 +234,7 @@ test("pi's own API is what install takes", () => {
 type ThinkingLevel = ReturnType<Pi["getThinkingLevel"]>;
 type Handler = (event: unknown, ctx: Context) => void;
 
-function installed(level: ThinkingLevel, env: Record<string, string | undefined> = {}) {
+function installed(level: ThinkingLevel) {
   const state: { level: ThinkingLevel; now: number; ticking: (() => void) | undefined; stopped: number } = {
     level,
     now: 1_000_000,
@@ -303,7 +260,7 @@ function installed(level: ThinkingLevel, env: Record<string, string | undefined>
   const sent: MetadataRequest[] = [];
   const retracted: Request[] = [];
   const isReport = (request: Request): request is MetadataRequest => request.params.tokens.model !== null;
-  install(pi, "w1-2", (request) => (isReport(request) ? sent : retracted).push(request), clock, env);
+  install(pi, "w1-2", (request) => (isReport(request) ? sent : retracted).push(request), clock);
   const ctx = (mode: ExtensionContext["mode"], model?: string, usage?: Usage, provider = "fake"): Context => ({
     mode,
     model: model === undefined ? undefined : { id: model, provider },
@@ -428,37 +385,15 @@ describe("install", () => {
     expect(sent.map((r) => r.params.display_agent)).toEqual(["pi · m off"]);
   });
 
-  test("leads tokens.model with the worker prefix when FM_TASK_ID is set, and not for the main session", () => {
-    const worker = installed("high", { FM_TASK_ID: "skills-herdr-worker-prefix" });
-    worker.fire("session_start", worker.ctx("tui", "m"));
-    expect(worker.sent.map((r) => r.params.tokens.model)).toEqual([`${WORKER_PREFIX}m h`]);
-
-    const main = installed("high", {});
-    main.fire("session_start", main.ctx("tui", "m"));
-    expect(main.sent.map((r) => r.params.tokens.model)).toEqual(["m h"]);
-  });
-
-  test("leaves tokens.ctx without a prefix in a worker session as in the main session", () => {
-    const usage = { tokens: 159_000, contextWindow: 1_000_000 };
-
-    const worker = installed("high", { FM_TASK_ID: "skills-herdr-worker-prefix" });
-    worker.fire("session_start", worker.ctx("tui", "m", usage));
-    expect(worker.sent.map((r) => r.params.tokens.ctx)).toEqual(["16%"]);
-
-    const main = installed("high", {});
-    main.fire("session_start", main.ctx("tui", "m", usage));
-    expect(main.sent.map((r) => r.params.tokens.ctx)).toEqual(["16%"]);
-  });
-
   test("leads tokens.model with the family mark of the selected model", () => {
-    const worker = installed("high", { FM_TASK_ID: "skills-herdr-worker-prefix" });
-    worker.fire("session_start", worker.ctx("tui", "claude-opus-5-5", undefined, "claude-bridge"));
-    worker.fire("model_select", worker.ctx("tui", "gpt-6-luna", undefined, "openai-codex"));
-    worker.fire("model_select", worker.ctx("tui", "glm-5.3", undefined, "opencode-go"));
-    expect(worker.sent.map((r) => r.params.tokens.model)).toEqual([
-      `${WORKER_PREFIX}${FAMILY_MARK.claude}  opus-5-5 h`,
-      `${WORKER_PREFIX}${FAMILY_MARK.codex}  6-luna h`,
-      `${WORKER_PREFIX}glm-5.3 h`,
+    const session = installed("high");
+    session.fire("session_start", session.ctx("tui", "claude-opus-5-5", undefined, "claude-bridge"));
+    session.fire("model_select", session.ctx("tui", "gpt-6-luna", undefined, "openai-codex"));
+    session.fire("model_select", session.ctx("tui", "glm-5.3", undefined, "opencode-go"));
+    expect(session.sent.map((r) => r.params.tokens.model)).toEqual([
+      `${FAMILY_MARK.claude}  opus-5-5 h`,
+      `${FAMILY_MARK.codex}  6-luna h`,
+      "glm-5.3 h",
     ]);
   });
 });

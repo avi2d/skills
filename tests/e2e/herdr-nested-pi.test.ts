@@ -35,7 +35,7 @@ type Model = readonly [provider: string, id: string, contextWindow: string];
 
 function piSession(herdr: Herdr, model: Model) {
   const proc = Bun.spawn([process.execPath, SESSION, ...model], {
-    env: { ...process.env, HERDR_ENV: "1", HERDR_SOCKET_PATH: herdr.socket, HERDR_PANE_ID: PANE, FM_TASK_ID: "", TMPDIR: herdr.dir },
+    env: { ...process.env, HERDR_ENV: "1", HERDR_SOCKET_PATH: herdr.socket, HERDR_PANE_ID: PANE, TMPDIR: herdr.dir },
     stdin: "pipe",
     stdout: "pipe",
   });

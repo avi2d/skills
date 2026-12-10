@@ -125,18 +125,11 @@ export function elapsed(ms: number): string {
   return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}m`;
 }
 
-export const WORKER_PREFIX = "└ ";
-
-// FM_TASK_ID is exported only to ship and scout panes, never to the main or secondmate session.
-export function isWorkerSession(env: Env): boolean {
-  return env.FM_TASK_ID !== undefined && env.FM_TASK_ID !== "";
-}
-
-export function tokensOf(snapshot: Snapshot, prefix = ""): Tokens {
+export function tokensOf(snapshot: Snapshot): Tokens {
   const name = markedName({ provider: snapshot.provider, id: snapshot.model });
   const thinking = thinkingMark(snapshot.thinking);
   return {
-    model: clip(`${prefix}${name}${thinking === "" ? "" : ` ${thinking}`}`),
+    model: clip(`${name}${thinking === "" ? "" : ` ${thinking}`}`),
     ctx: contextUsed(snapshot.usage),
     elapsed: elapsed(snapshot.elapsedMs),
   };
@@ -155,7 +148,7 @@ export type MetadataRequest = {
   };
 };
 
-export function metadataRequest(pane: string, snapshot: Snapshot, seq: number, prefix = ""): MetadataRequest {
+export function metadataRequest(pane: string, snapshot: Snapshot, seq: number): MetadataRequest {
   return {
     id: `${SOURCE}:${seq}`,
     method: "pane.report_metadata",
@@ -164,7 +157,7 @@ export function metadataRequest(pane: string, snapshot: Snapshot, seq: number, p
       source: SOURCE,
       agent: "pi",
       display_agent: displayAgent(snapshot.model, snapshot.thinking),
-      tokens: tokensOf(snapshot, prefix),
+      tokens: tokensOf(snapshot),
       seq,
     },
   };
@@ -308,8 +301,7 @@ const realClock: Clock = {
   },
 };
 
-export function install(pi: Pi, pane: string, deliver: (request: Request) => unknown, clock: Clock, env: Env): void {
-  const prefix = isWorkerSession(env) ? WORKER_PREFIX : "";
+export function install(pi: Pi, pane: string, deliver: (request: Request) => unknown, clock: Clock): void {
   let seq = clock.now() * 1000;
   let startedAt = clock.now();
   let latest: Snapshot | undefined;
@@ -319,11 +311,11 @@ export function install(pi: Pi, pane: string, deliver: (request: Request) => unk
   const report = () => {
     if (!latest || !latest.model) return;
     const snapshot = { ...latest, elapsedMs: clock.now() - startedAt };
-    const key = JSON.stringify([displayAgent(snapshot.model, snapshot.thinking), tokensOf(snapshot, prefix)]);
+    const key = JSON.stringify([displayAgent(snapshot.model, snapshot.thinking), tokensOf(snapshot)]);
     if (key === reported) return;
     reported = key;
     seq += 1;
-    deliver(metadataRequest(pane, snapshot, seq, prefix));
+    deliver(metadataRequest(pane, snapshot, seq));
   };
 
   const observe: Handler = (_event, ctx) => {
@@ -371,5 +363,5 @@ export default function (pi: Pi): void {
   const herdr = herdrPane(process.env);
   if (!herdr) return;
   const deliver = deliverAsPaneAgent(herdr, process.pid);
-  install(pi, herdr.pane, deliver, realClock, process.env);
+  install(pi, herdr.pane, deliver, realClock);
 }
