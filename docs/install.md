@@ -43,7 +43,6 @@ These paths in $HOME then belong to the checkout:
 - `~/.claude/skills-dispatch`
 - `~/.codex/skills-dispatch`
 - `~/.no-mistakes/config.yaml`
-- `~/.orc/orchestrator.md`
 - `~/.pi/agent/settings.json`, written from `harness/pi/settings.json` rather than linked
 - `~/<dir>/settings.json` for each `<dir>` in the config's `claudeConfigDirs`, given `hooks` from `harness/claude-code/settings.json` and keeping every other key
 <!-- The list above ends here. -->
@@ -78,7 +77,6 @@ for path in \
   '.claude/skills-dispatch' \
   '.codex/skills-dispatch' \
   '.no-mistakes/config.yaml' \
-  '.orc/orchestrator.md' \
   '.pi/agent/effect-codemode' \
   '.claude/agents' \
   '.claude/CLAUDE.md' \
@@ -94,7 +92,8 @@ for path in \
   '.pi/agent/extensions/copy-selection.ts' \
   '.pi/agent/extensions/haiku-compaction.ts' \
   '.pi/agent/extensions/haiku-compaction' \
-  'Projects/firstmate/config/secondmate-harness'
+  'Projects/firstmate/config/secondmate-harness' \
+  '.orc/orchestrator.md'
 do
   case "$(readlink "$HOME/$path")" in "$root"/*) rm "$HOME/$path" ;; esac
 done
