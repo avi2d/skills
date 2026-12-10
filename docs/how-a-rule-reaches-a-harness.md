@@ -95,7 +95,12 @@ The dispatch log reports the right action asking the harness for the wrong thing
 
 ## Rules ride the conversation
 
-The pi Dispatcher puts every Rule in force into one message at the front of what pi is about to send, at `context`, on every call the model is asked to make.
+The pi Dispatcher carries Rules at `context`, on every call the model is asked to make.
+The Rules in force at a session's first request go in one message at the front.
+A Rule that comes into force later goes in at the end of the history.
+On every later call it stays between the same two messages.
+So the messages a call sent reach the next call unchanged, and a provider's prompt cache still matches them.
+[Record 0120](adr/0120-a-rule-that-comes-into-force-later-stays-where-it-went-in.md) records why.
 A Rule is injected once and the dispatch log says so once, and pi is handed the Rule on every call after that, because what is returned at `context` is used for that call and never written to the session.
 
 The system prompt was the carrier once, and on the `claude-bridge` provider no Rule arrived, because that provider rebuilds the prompt from structured fields the Rule text is in none of.

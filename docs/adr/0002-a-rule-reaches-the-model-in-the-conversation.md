@@ -10,6 +10,8 @@ Date: 2026-08-27
 Accepted. Supersedes nothing, but changes how every Rule travels.
 docs/adr/0053 has since held the check below to a Rule's whole text rather
 than its first 200 letters and digits, because a preview keeps exactly those.
+Amended by 0120: a Rule that comes into force after the first request stays
+where it went in, rather than joining the front.
 
 ## Context
 
