@@ -7,7 +7,8 @@ Date: 2026-09-15
 
 ## Status
 
-Accepted. Numbered 24 when it was written, which another record already held;
+Superseded by 0119: no session-naming extension is linked into pi, and the extension is deleted.
+Was Accepted. Numbered 24 when it was written, which another record already held;
 nothing cited it under that number. Records `harness/pi/extensions/session-name.ts`,
 whose argument was written in its own header until the `comment-discipline`
 sweep (docs/adr/0023) took the prose out of the code.
