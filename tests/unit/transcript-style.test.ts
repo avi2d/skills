@@ -290,7 +290,7 @@ describe("styleReply", () => {
     component.updateContent(reply, false);
     expect(styleReply(component, terminalDefaultTheme)).toBe(true);
     const lines = component.render(40);
-    expect(lines.find((line) => line.includes("Captain,"))).toContain(terminalDefaultTheme.getBgAnsi("customMessageBg"));
+    expect(lines.find((line) => line.includes("done"))).toContain(terminalDefaultTheme.getBgAnsi("customMessageBg"));
     expect(lines.join("\n")).not.toContain("\x1b[48;");
   });
 
