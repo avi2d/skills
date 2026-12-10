@@ -9,7 +9,7 @@ Date: 2026-12-11
 
 Accepted.
 Supersedes 0114 and 0117: no no-mistakes config is generated.
-Supersedes the no-mistakes config part of 0112.
+Supersedes the no-mistakes config part of 0112, the last part of it still in force.
 
 ## Context
 

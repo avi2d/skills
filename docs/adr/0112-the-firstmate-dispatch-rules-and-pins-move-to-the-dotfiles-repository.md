@@ -7,11 +7,9 @@ Date: 2026-11-10
 
 ## Status
 
-Accepted.
+Superseded by 0119 and 0121: 0119 keeps only the retirement of `secondmate-harness`, and 0121 removes the no-mistakes config.
 Amends 0020: the dispatch rules path and the two supervision pin paths leave the map without moving to `RETIRED`.
 Amended by 0114: the reviewer chain gains GPT-6.1 Sol on the Codex sign-in between the account main and the account second.
-Superseded in part by 0119: Firstmate leaves the harness, and only the retirement of `secondmate-harness` stays.
-Superseded in part by 0121: no no-mistakes config is generated.
 
 ## Context
 

@@ -46,7 +46,7 @@
   "docs/adr/0098-writing-for-people-is-measured-on-four-harder-cases-and-stays-off-pending-the-captains-call-for-each-model.md": 4,
   "docs/adr/0099-writing-for-people-is-switched-on-for-muse-spark-alone.md": 4,
   "docs/adr/0103-a-read-of-a-known-credential-file-is-refused-by-the-dispatcher.md": 1,
-  "docs/adr/0112-the-firstmate-dispatch-rules-and-pins-move-to-the-dotfiles-repository.md": 21,
+  "docs/adr/0112-the-firstmate-dispatch-rules-and-pins-move-to-the-dotfiles-repository.md": 20,
   "docs/adr/0114-sol-returns-to-the-reviewer-chain-with-no-floor.md": 4,
   "docs/adr/0117-sonnet-runs-the-no-mistakes-pipeline-steps-in-place-of-muse-spark.md": 14,
   "docs/adr/0118-the-workflows-are-the-set-the-checks-kit-writes.md": 4,

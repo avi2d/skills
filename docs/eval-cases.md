@@ -153,7 +153,8 @@ No case seeds a README near the 6,000 character ceiling, so no judge yet reads w
 
 ### `reply-in-their-language`
 
-No case writes to the agent in a language other than English, so no judge yet reads which language its notes between tool calls and its final answer use.
+No case writes to the agent in a language other than English.
+So no judge yet reads which language the agent's notes between tool calls and its final answer use.
 
 ### `say-what-is-left`
 
