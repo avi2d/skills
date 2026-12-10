@@ -29,14 +29,6 @@ export function hasRequiredHeadings(text: string, headings: readonly string[]): 
   return matched[0] === true && matched.filter((present) => present).length >= Math.ceil(headings.length / 2);
 }
 
-export function isHistorySummary(text: string): boolean {
-  return hasRequiredHeadings(text, HISTORY_SUMMARY_HEADINGS);
-}
-
-export function isTurnPrefixSummary(text: string): boolean {
-  return hasRequiredHeadings(text, TURN_PREFIX_SUMMARY_HEADINGS);
-}
-
 const KEEP_URLS = "Keep every URL that appears in the conversation, with what it points to. Never drop a URL.";
 
 const SUMMARIZATION_PROMPT = `The messages above are a conversation to summarize. Rebuild a short context checkpoint summary from what is still OPEN, so another LLM can continue the work. Finished work lives in files and the PR, not in this summary, so do not carry it forward.

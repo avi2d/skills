@@ -11,7 +11,7 @@ import type {
   SummaryModel,
   SummaryRegistry,
 } from "./haiku-compaction/file-ops";
-import { hasRequiredHeadings, HISTORY_SUMMARY_HEADINGS, historyPromptOf, isHistorySummary, isTurnPrefixSummary, SUMMARIZATION_SYSTEM_PROMPT, TURN_PREFIX_SUMMARY_HEADINGS, turnPrefixPromptOf } from "./haiku-compaction/prompts";
+import { hasRequiredHeadings, HISTORY_SUMMARY_HEADINGS, historyPromptOf, SUMMARIZATION_SYSTEM_PROMPT, TURN_PREFIX_SUMMARY_HEADINGS, turnPrefixPromptOf } from "./haiku-compaction/prompts";
 import { historyConversationOf } from "./haiku-compaction/tool-output";
 
 export { historyPromptOf, SUMMARIZATION_SYSTEM_PROMPT, turnPrefixPromptOf } from "./haiku-compaction/prompts";
@@ -125,16 +125,12 @@ export function combineUsage(first: Usage, second: Usage): Usage {
   };
 }
 
-export function summaryTextOf(response: AssistantMessage, requiredHeadings?: readonly string[]): string | undefined {
+export function summaryTextOf(response: AssistantMessage, requiredHeadings: readonly string[]): string | undefined {
   if (response.stopReason === "error" || response.stopReason === "length") return undefined;
   if (response.content.some((block) => block.type === "toolCall")) return undefined;
   const text = contentText(response.content);
   if (text.trim() === "") return undefined;
-  const shaped =
-    requiredHeadings !== undefined
-      ? hasRequiredHeadings(text, requiredHeadings)
-      : isHistorySummary(text) || isTurnPrefixSummary(text);
-  return shaped ? text : undefined;
+  return hasRequiredHeadings(text, requiredHeadings) ? text : undefined;
 }
 
 export function conversationOf(messages: readonly AgentMessage[]): string {

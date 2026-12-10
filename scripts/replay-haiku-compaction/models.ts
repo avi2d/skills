@@ -29,12 +29,13 @@ export function runArm(
   model: Model,
   prompt: string,
   maxOutputTokens: number,
+  requiredHeadings: readonly string[],
 ): Effect.Effect<{ text: string; cost: number; tokens: ArmTokens }, ModelError> {
   return Effect.gen(function* () {
     const found = registry.find(model.provider, model.id);
     if (!found) return yield* new ModelError({ message: model.provider + "/" + model.id + " vanished from the registry" });
-    const response = yield* completeWithRetry(registry, model, found, prompt, maxOutputTokens);
-    const text = summaryTextOf(response);
+    const response = yield* completeWithRetry(registry, model, found, prompt, maxOutputTokens, requiredHeadings);
+    const text = summaryTextOf(response, requiredHeadings);
     if (!text) return yield* new ModelError({ message: "empty summary from " + model.provider + "/" + model.id });
     const usage = response.usage;
     const cost = usage.cost.total;
@@ -59,6 +60,7 @@ function completeWithRetry(
   resolved: NonNullable<ReturnType<ModelRegistry["find"]>>,
   prompt: string,
   maxOutputTokens: number,
+  requiredHeadings: readonly string[],
 ): Effect.Effect<AssistantMessage, ModelError> {
   return Effect.tryPromise({
     try: () => {
@@ -75,7 +77,7 @@ function completeWithRetry(
         });
       const retryable = (response: AssistantMessage): boolean =>
         (response.stopReason === "error" && transientError(response.errorMessage)) ||
-        (response.stopReason === "stop" && summaryTextOf(response) === undefined);
+        (response.stopReason === "stop" && summaryTextOf(response, requiredHeadings) === undefined);
       return attempt().then((first) => {
         if (!retryable(first)) return first;
         return attempt().then((second) => {
