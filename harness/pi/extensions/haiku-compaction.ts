@@ -45,6 +45,25 @@ export function withFileOps(summary: string, ops: FileOps): string {
   return `${summary}\n\n${sections.join("\n\n")}`;
 }
 
+function stringsInto(target: Set<string>, value: unknown): void {
+  if (!Array.isArray(value)) return;
+  for (const item of value) if (typeof item === "string") target.add(item);
+}
+
+function cumulativeFileOps(ops: FileOps, branchEntries: SessionBeforeCompactEvent["branchEntries"]): FileOps {
+  const read = new Set(ops.read);
+  const edited = new Set(ops.edited);
+  const written = new Set(ops.written);
+  for (const entry of branchEntries) {
+    if (entry.type !== "compaction" || !entry.fromHook) continue;
+    const details: unknown = entry.details;
+    if (typeof details !== "object" || details === null) continue;
+    stringsInto(read, Reflect.get(details, "readFiles"));
+    stringsInto(edited, Reflect.get(details, "modifiedFiles"));
+  }
+  return { read, edited, written };
+}
+
 export const HAIKU_PROVIDER = "claude-bridge";
 export const HAIKU_MODEL = "claude-haiku-5-5";
 
@@ -209,7 +228,10 @@ export async function summarizeSession(
   if (!enabled) return undefined;
   const haiku = ctx.modelRegistry.find(HAIKU_PROVIDER, HAIKU_MODEL);
   if (!haiku || event.signal.aborted) return undefined;
-  const preparation = event.preparation;
+  const preparation = {
+    ...event.preparation,
+    fileOps: cumulativeFileOps(event.preparation.fileOps, event.branchEntries),
+  };
   const keepUrls = isMuseSession(ctx.model);
   if (preparation.isSplitTurn && preparation.turnPrefixMessages.length > 0) {
     return summarizeSplitTurn(ctx.modelRegistry, haiku, preparation, event.customInstructions, event.signal, keepUrls);

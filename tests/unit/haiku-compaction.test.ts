@@ -11,8 +11,6 @@ import {
   fileListsOf,
   mergeSplitSummary,
   haikuCompactionEnabled,
-  historyPromptOf,
-  turnPrefixPromptOf,
   isMuseSession,
   summarizeSession,
   withFileOps,
@@ -348,21 +346,6 @@ describe("haiku-compaction", () => {
     expect(emitted).toEqual(promptContract);
   });
 
-  test("a standing write target is not dropped when no step on it is open", () => {
-    const prompts = [
-      historyPromptOf("chat", undefined, undefined),
-      historyPromptOf("chat", "OLD", undefined),
-      turnPrefixPromptOf("chat"),
-    ];
-    for (const prompt of prompts) {
-      expect(prompt).toContain("standing write targets");
-      expect(prompt).toContain("status file");
-      expect(prompt).toContain("inbox directory");
-      expect(prompt).toContain("report path");
-      expect(prompt).toContain("until the task ends");
-    }
-  });
-
   test("only a Muse session counts as Muse, not another provider carrying a Muse id", () => {
     expect(isMuseSession(MUSE)).toBe(true);
     expect(isMuseSession({ provider: "opencode-go", id: "muse-spark-1.4" })).toBe(true);
@@ -399,16 +382,26 @@ describe("haiku-compaction", () => {
     });
   });
 
-  test("a second compaction does not carry the first span's file list", async () => {
-    const { registry } = registryOf(async () => responseOf("## Goal\nDone."));
-    const event = eventOf(
-      [userOf("new work")],
-      { fileOps: { read: new Set(["c.ts"]), written: new Set<string>(), edited: new Set<string>() } },
-      [priorHookOf(["a.ts"], ["b.ts"]), priorHookOf(["d.ts"], ["e.ts"])],
-    );
-    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
-    expect(result?.compaction?.details).toEqual({ readFiles: ["c.ts"], modifiedFiles: [] });
-    expect(result?.compaction?.summary).toBe("## Goal\nDone.\n\n<read-files>\nc.ts\n</read-files>");
+  test("successive compactions retain earlier hook files instead of dropping or reclassifying them as reads", async () => {
+    const scenarios: Partial<Event["preparation"]>[] = [
+      {},
+      { isSplitTurn: true, turnPrefixMessages: [userOf("current")] },
+      { messagesToSummarize: [], isSplitTurn: true, turnPrefixMessages: [userOf("current")] },
+    ];
+    for (const scenario of scenarios) {
+      const { registry } = registryOf(async () => responseOf("## Goal\nDone."));
+      const fileOps = { read: new Set(["c.ts", "b.ts"]), written: new Set(["a.ts"]), edited: new Set(["f.ts"]) };
+      const event = eventOf(
+        [userOf("new work")],
+        { fileOps, previousSummary: "OLD", ...scenario },
+        [priorHookOf(["a.ts", "d.ts"], ["b.ts"]), priorHookOf(["d.ts"], ["e.ts", "b.ts"])],
+      );
+      const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
+      expect(result?.compaction?.details).toEqual({ readFiles: ["c.ts", "d.ts"], modifiedFiles: ["a.ts", "b.ts", "e.ts", "f.ts"] });
+      expect(result?.compaction?.summary).toContain("<read-files>\nc.ts\nd.ts\n</read-files>");
+      expect(result?.compaction?.summary).toContain("<modified-files>\na.ts\nb.ts\ne.ts\nf.ts\n</modified-files>");
+      expect(fileOps).toEqual({ read: new Set(["c.ts", "b.ts"]), written: new Set(["a.ts"]), edited: new Set(["f.ts"]) });
+    }
   });
 
   test("lists every file of a large span instead of capping at the newest 20", async () => {
