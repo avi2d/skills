@@ -44,6 +44,38 @@ const responseOf = (text: string, usage: Usage = usageOf(10, 20)): AssistantMess
   timestamp: Date.now(),
 });
 
+const historySummaryOf = (marker: string): string =>
+  [
+    "## Goal",
+    marker,
+    "",
+    "## Constraints",
+    "- (none)",
+    "",
+    "## Open items",
+    "- (none)",
+    "",
+    "## Decisions in force",
+    "- (none)",
+    "",
+    "## Next",
+    "1. Do it",
+    "",
+    "## Context to continue",
+    "- (none)",
+    "",
+    "## Finished",
+    "Recorded in the PR.",
+  ].join("\n");
+
+const prefixSummaryOf = (marker: string): string =>
+  ["## Original Request", marker, "", "## Still Open", "- item in `path.ts`", "", "## Context Needed to Continue", "- `path.ts`"].join(
+    "\n",
+  );
+
+const REFUSAL_TEXT =
+  "I'm not able to produce this checkpoint as requested. The environment block at the end of the material I was given describes a different working directory (`/tmp/fm-skills-97/work/TA-pr2`) and a different task. I can't confirm which session the checkpoint is meant to cover.";
+
 const userOf = (text: string): AgentMessage => ({ role: "user", content: text, timestamp: 0 });
 
 const readCallOf = (path: string): AgentMessage => ({
@@ -65,7 +97,7 @@ const promptsSent = async (event: Event, model = OPUS): Promise<string[]> => {
   const seen: string[] = [];
   const { registry } = registryOf(async (_model, context) => {
     seen.push(context.messages[0]?.content[0]?.text ?? expect.unreachable("a user message is sent"));
-    return responseOf("## Goal\nSummary.");
+    return responseOf(historySummaryOf("Summary work."));
   });
   await settled(event, { model, modelRegistry: registry }, true);
   return seen;
@@ -146,7 +178,7 @@ describe("haiku-compaction", () => {
     expect(seen).toHaveLength(1);
     expect(seen[0]?.name).toBe("session_before_compact");
     const handler = seen[0]?.handler ?? expect.unreachable("a handler is registered");
-    const { registry, calls } = registryOf(async () => responseOf("summary"));
+    const { registry, calls } = registryOf(async () => responseOf(historySummaryOf("summary work.")));
     const ctx: Context = { model: OPUS, modelRegistry: registry };
     expect(await handler({ type: "other" }, ctx)).toBeUndefined();
     expect(calls).toEqual([]);
@@ -170,7 +202,7 @@ describe("haiku-compaction", () => {
       undefined,
     ];
     for (const model of models) {
-      const { registry, calls } = registryOf(async () => responseOf("## Goal\nHaiku wrote this."));
+      const { registry, calls } = registryOf(async () => responseOf(historySummaryOf("Haiku wrote this.")));
       const result = await settled(eventOf([userOf("do the thing")]), { model, modelRegistry: registry }, true);
       const label = `${model?.provider}/${model?.id}`;
       expect(result?.compaction?.summary, label).toContain("Haiku wrote this.");
@@ -181,7 +213,7 @@ describe("haiku-compaction", () => {
   });
 
   test("summarizes a Muse session with Haiku and keeps pi's entry fields", async () => {
-    const { registry, calls } = registryOf(async () => responseOf("## Goal\nHaiku wrote this."));
+    const { registry, calls } = registryOf(async () => responseOf(historySummaryOf("Haiku wrote this.")));
     const result = await settled(eventOf([userOf("do the thing")]), { model: MUSE, modelRegistry: registry }, true);
     expect(result?.compaction?.summary).toContain("Haiku wrote this.");
     expect(result?.compaction?.firstKeptEntryId).toBe("keep-1");
@@ -198,7 +230,7 @@ describe("haiku-compaction", () => {
   });
 
   test("summarizes a Claude session with Haiku and keeps pi's entry fields", async () => {
-    const { registry, calls } = registryOf(async () => responseOf("## Goal\nHaiku wrote this."));
+    const { registry, calls } = registryOf(async () => responseOf(historySummaryOf("Haiku wrote this.")));
     const result = await settled(eventOf([userOf("do the thing")]), { model: OPUS, modelRegistry: registry }, true);
     expect(result?.compaction?.summary).toContain("Haiku wrote this.");
     expect(result?.compaction?.firstKeptEntryId).toBe("keep-1");
@@ -211,7 +243,7 @@ describe("haiku-compaction", () => {
   });
 
   test("stays on when the kill switch is absent", async () => {
-    const { registry } = registryOf(async () => responseOf("summary"));
+    const { registry } = registryOf(async () => responseOf(historySummaryOf("summary work.")));
     const result = await settled(eventOf([userOf("hi")]), { model: OPUS, modelRegistry: registry }, haikuCompactionEnabled({}));
     expect(result?.compaction?.summary).toContain("summary");
   });
@@ -268,6 +300,38 @@ describe("haiku-compaction", () => {
     expect(result).toBeUndefined();
   });
 
+  test("rejects a Haiku refusal as the session summary instead of saving the refusal", async () => {
+    const { registry } = registryOf(async () => responseOf(REFUSAL_TEXT));
+    const result = await settled(eventOf([userOf("hi")]), { model: OPUS, modelRegistry: registry }, true);
+    expect(result).toBeUndefined();
+  });
+
+  test("rejects a refusal turn prefix as the checkpoint instead of saving the refusal", async () => {
+    const { registry } = registryOf(async () => responseOf(REFUSAL_TEXT));
+    const event = eventOf([], { isSplitTurn: true, turnPrefixMessages: [userOf("later")] });
+    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
+    expect(result).toBeUndefined();
+  });
+
+  test("keeps a well-formed checkpoint instead of falling back to pi's own compaction", async () => {
+    const { registry } = registryOf(async () => responseOf(historySummaryOf("Checkpoint work.")));
+    const result = await settled(eventOf([userOf("hi")]), { model: OPUS, modelRegistry: registry }, true);
+    expect(result?.compaction?.summary).toContain("Checkpoint work.");
+  });
+
+  test("keeps a split-turn checkpoint under its own headings instead of falling back to pi's own compaction", async () => {
+    const seen: string[] = [];
+    const { registry } = registryOf(async (_model, context) => {
+      seen.push(context.messages[0]?.content[0]?.text ?? expect.unreachable("a user message is sent"));
+      return responseOf(seen.length === 1 ? historySummaryOf("Split history.") : prefixSummaryOf("Split prefix."));
+    });
+    const event = eventOf([userOf("early")], { isSplitTurn: true, turnPrefixMessages: [userOf("later")] });
+    const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
+    expect(result?.compaction?.summary).toContain("Split history.");
+    expect(result?.compaction?.summary).toContain("Split prefix.");
+    expect(result?.compaction?.summary).toContain("**Turn Context (split turn):**");
+  });
+
   test("fails open on abort", async () => {
     const { registry, calls } = registryOf(async () => responseOf("summary"));
     const controller = new AbortController();
@@ -282,7 +346,7 @@ describe("haiku-compaction", () => {
     const seen: string[] = [];
     const { registry, calls } = registryOf(async (_model, context) => {
       seen.push(context.messages[0]?.content[0]?.text ?? expect.unreachable("a user message is sent"));
-      return responseOf(seen.length === 1 ? "## Goal\nHistory." : "Prefix checkpoint.", usageOf(seen.length, seen.length * 10));
+      return responseOf(seen.length === 1 ? historySummaryOf("History.") : prefixSummaryOf("Prefix checkpoint."), usageOf(seen.length, seen.length * 10));
     });
     const event = eventOf(
       [userOf("early work")],
@@ -305,7 +369,7 @@ describe("haiku-compaction", () => {
   });
 
   test("reuses a previous summary without a second history call when nothing new arrived", async () => {
-    const { registry, calls } = registryOf(async () => responseOf("Prefix checkpoint.", usageOf(7, 8)));
+    const { registry, calls } = registryOf(async () => responseOf(prefixSummaryOf("Prefix checkpoint."), usageOf(7, 8)));
     const event = eventOf([], { isSplitTurn: true, turnPrefixMessages: [userOf("later")], previousSummary: "OLD" });
     const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
     expect(calls).toHaveLength(1);
@@ -315,7 +379,7 @@ describe("haiku-compaction", () => {
   });
 
   test("marks absent history the way pi does", async () => {
-    const { registry } = registryOf(async () => responseOf("Prefix checkpoint."));
+    const { registry } = registryOf(async () => responseOf(prefixSummaryOf("Prefix checkpoint.")));
     const event = eventOf([], { isSplitTurn: true, turnPrefixMessages: [userOf("later")] });
     const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
     expect(result?.compaction?.summary).toContain("No prior history.");
@@ -388,7 +452,7 @@ describe("haiku-compaction", () => {
       { messagesToSummarize: [], isSplitTurn: true, turnPrefixMessages: [userOf("current")] },
     ];
     for (const scenario of scenarios) {
-      const { registry } = registryOf(async () => responseOf("## Goal\nDone."));
+      const { registry } = registryOf(async () => responseOf(historySummaryOf("Done.")));
       const fileOps = { read: new Set(["c.ts", "b.ts"]), written: new Set(["a.ts"]), edited: new Set(["f.ts"]) };
       const event = eventOf(
         [userOf("new work")],
@@ -405,11 +469,12 @@ describe("haiku-compaction", () => {
 
   test("lists every file of a large span instead of capping at the newest 20", async () => {
     const names = Array.from({ length: 25 }, (_, index) => `f${String(index).padStart(2, "0")}.ts`);
-    const { registry } = registryOf(async () => responseOf("S"));
+    const historyS = historySummaryOf("S.");
+    const { registry } = registryOf(async () => responseOf(historyS));
     const event = eventOf([userOf("read everything")], { fileOps: { read: new Set(names), written: new Set<string>(), edited: new Set(names.slice(0, 3)) } });
     const result = await settled(event, { model: OPUS, modelRegistry: registry }, true);
     expect(result?.compaction?.details).toEqual({ readFiles: names.slice(3), modifiedFiles: names.slice(0, 3) });
-    expect(result?.compaction?.summary).toBe(`S\n\n<read-files>\n${names.slice(3).join("\n")}\n</read-files>\n\n<modified-files>\nf00.ts\nf01.ts\nf02.ts\n</modified-files>`);
+    expect(result?.compaction?.summary).toBe(`${historyS}\n\n<read-files>\n${names.slice(3).join("\n")}\n</read-files>\n\n<modified-files>\nf00.ts\nf01.ts\nf02.ts\n</modified-files>`);
     expect(result?.compaction?.summary).not.toContain("more files not listed");
   });
 
@@ -505,7 +570,11 @@ describe("haiku-compaction", () => {
 
   test("every Haiku call has room for a 5,000-character Cyrillic summary yet stays far below the session reserve", async () => {
     const cyrillicTokensFor5000Chars = 2500;
-    const { registry, calls } = registryOf(async () => responseOf("## Goal\nShort."));
+    const seenShort: string[] = [];
+    const { registry, calls } = registryOf(async (_model, context) => {
+      seenShort.push(context.messages[0]?.content[0]?.text ?? expect.unreachable("a user message is sent"));
+      return responseOf(seenShort.length === 1 ? historySummaryOf("Short.") : prefixSummaryOf("Short prefix."));
+    });
     await settled(
       eventOf([userOf("earlier")], { isSplitTurn: true, turnPrefixMessages: [userOf("current")] }),
       { model: OPUS, modelRegistry: registry },
