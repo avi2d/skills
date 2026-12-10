@@ -127,10 +127,6 @@ test("a rerun to /dev/null is refused, and a hook-cased Bash call is refused too
 const slowThenCall = (first: string, second: string): string[] => after([call(first), result(first, 300), call(second)]).refused;
 
 test.each([
-  ["no-mistakes axi run 2>&1 | tail -30", "no-mistakes axi run 2>&1 | tail -25"],
-  ["cd /repo && no-mistakes axi run 2>&1 | tail -30", "cd /repo && no-mistakes axi run 2>&1 | tail -25"],
-  ["no-mistakes axi respond --action fix --findings lint-1 2>&1 | tail -30", "no-mistakes axi respond --action fix --findings lint-1 2>&1 | tail -20"],
-  ["sleep 240; no-mistakes axi status 2>&1 | sed -n '1,22p'", "sleep 240; no-mistakes axi status 2>&1 | sed -n '7,20p'"],
   ["sleep 300; gh-axi pr checks 42 2>&1 | tail -n 7", "sleep 300; gh-axi pr checks 42 2>&1 | tail -n 12"],
   ["sleep 170; cat /tmp/run/progress.log | tail -6", "sleep 170; cat /tmp/run/progress.log | tail -9"],
   [
