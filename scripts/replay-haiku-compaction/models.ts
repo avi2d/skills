@@ -1,7 +1,7 @@
 import { Console, Effect } from "effect";
 import { ModelRegistry, createAgentSessionServices } from "@earendil-works/pi-coding-agent";
-import type { AssistantMessage, Context } from "@earendil-works/pi-ai";
-import { SUMMARIZATION_SYSTEM_PROMPT, summaryTextOf } from "../../harness/pi/extensions/haiku-compaction";
+import type { AssistantMessage } from "@earendil-works/pi-ai";
+import { SUMMARIZATION_SYSTEM_PROMPT, summaryTextOf, type SummaryRegistry, type SummaryRequest } from "../../harness/pi/extensions/haiku-compaction";
 import { ModelError } from "./scoring";
 import { DEFAULT_MAX_OUTPUT_TOKENS, estimatedTokens, splitModelRef, type ArmTokens } from "./report";
 
@@ -25,7 +25,7 @@ export function resolveModel(registry: ModelRegistry, ref: string): Effect.Effec
 }
 
 export function runArm(
-  registry: ModelRegistry,
+  registry: SummaryRegistry,
   model: Model,
   prompt: string,
   maxOutputTokens: number,
@@ -55,16 +55,16 @@ export function runArm(
 }
 
 function completeWithRetry(
-  registry: ModelRegistry,
+  registry: SummaryRegistry,
   model: Model,
-  resolved: NonNullable<ReturnType<ModelRegistry["find"]>>,
+  resolved: NonNullable<ReturnType<SummaryRegistry["find"]>>,
   prompt: string,
   maxOutputTokens: number,
   requiredHeadings: readonly string[],
 ): Effect.Effect<AssistantMessage, ModelError> {
   return Effect.tryPromise({
     try: () => {
-      const context: Context = {
+      const context: SummaryRequest = {
         systemPrompt: SUMMARIZATION_SYSTEM_PROMPT,
         messages: [{ role: "user", content: [{ type: "text", text: prompt }], timestamp: Date.now() }],
       };

@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
-import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
-import { historyPromptOf, turnPrefixPromptOf } from "../../harness/pi/extensions/haiku-compaction";
+import { historyPromptOf, turnPrefixPromptOf, type SummaryRegistry } from "../../harness/pi/extensions/haiku-compaction";
 import { HISTORY_SUMMARY_HEADINGS, TURN_PREFIX_SUMMARY_HEADINGS } from "../../harness/pi/extensions/haiku-compaction/prompts";
 import { runArm } from "../../scripts/replay-haiku-compaction/models";
 import historySummary from "../fixtures/haiku-compaction-session-2026-12-09.json";
@@ -11,7 +10,7 @@ const prefixSummary = "## Original Request\nContinue the work.\n\n## Still Open\
 
 const model = { provider: "claude-bridge", id: "claude-haiku-5-5", maxTokens: 4000 };
 
-function registryOf(replies: readonly string[]): { registry: ModelRegistry; calls: () => number } {
+function registryOf(replies: readonly string[]): { registry: SummaryRegistry; calls: () => number } {
   let calls = 0;
   const registry = {
     find: () => model,
@@ -31,7 +30,7 @@ function registryOf(replies: readonly string[]): { registry: ModelRegistry; call
         },
       });
     },
-  } as unknown as ModelRegistry;
+  };
   return { registry, calls: () => calls };
 }
 
