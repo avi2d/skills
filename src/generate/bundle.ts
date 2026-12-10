@@ -81,6 +81,7 @@ export const PI_BUNDLE: Bundle = {
     ...CORE_FILES,
     "src/dispatcher/pi-bash.ts": "pi-bash.ts",
     "src/dispatcher/pi-support.ts": "pi-support.ts",
+    "src/dispatcher/pi-placement.ts": "pi-placement.ts",
     "src/dispatcher/pi-redact.ts": "pi-redact.ts",
     "src/dispatcher/redact.ts": "redact.ts",
   },

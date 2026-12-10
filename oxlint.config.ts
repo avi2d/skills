@@ -26,6 +26,7 @@ export default defineConfig({
       "src/dispatcher/pi-bash.ts",
       "src/dispatcher/pi-dispatcher.ts",
       "src/dispatcher/pi-support.ts",
+      "src/dispatcher/pi-placement.ts",
       "src/dispatcher/process-stamp.ts",
       "src/dispatcher/pi-redact.ts",
       "src/dispatcher/project.ts",

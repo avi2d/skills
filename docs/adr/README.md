@@ -103,5 +103,6 @@
 | [0117](0117-sonnet-runs-the-no-mistakes-pipeline-steps-in-place-of-muse-spark.md) | Sonnet runs the no-mistakes pipeline steps in place of Muse Spark | Accepted | `src/generate/no-mistakes-config.ts`, `tests/unit/no-mistakes-config.test.ts`, `selection.toml` |
 | [0118](0118-the-workflows-are-the-set-the-checks-kit-writes.md) | The workflows are the set the checks kit writes | Accepted | `.github/workflows/ci.yml`, `.github/actions/setup/action.yml`, `scripts/ci-test.sh`, `package.json`, `.no-mistakes.yaml` |
 | [0119](0119-firstmate-and-orc-leave-the-harness.md) | Firstmate and orc leave the harness | Accepted | `src/generate/link.ts`, `harness/pi/extensions/herdr-model-label.ts`, `harness/pi/extensions/transcript-style/index.ts`, `tests/unit/budget.test.ts` |
+| [0120](0120-a-rule-that-comes-into-force-later-stays-where-it-went-in.md) | A Rule that comes into force later stays where it went in | Accepted | `src/dispatcher/pi-dispatcher.ts`, `src/dispatcher/pi-placement.ts` |
 
 <!-- end generated adr-index -->

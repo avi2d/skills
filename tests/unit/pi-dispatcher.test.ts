@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Index, IndexedProfile } from "../../src/dispatcher/dispatch";
-import { HELD, closeSessions, load, loadRaw } from "../lib/pi";
+import { HELD, closeSessions, load, loadRaw, type Sent } from "../lib/pi";
 
 afterAll(closeSessions);
 
@@ -202,6 +202,49 @@ describe("a dispatcher whose index loads or does not", () => {
     expect(await dispatcher.call("write", { path: "src/a.ts", content: "run();\n" })).toBeUndefined();
     expect(await dispatcher.beforeSettle("done")).toBeUndefined();
     expect(readFileSync(logPath(dispatcher.home), "utf8")).toContain("broken dispatcher");
+  });
+});
+
+describe("a Rule coming into force mid-session", () => {
+  const index: Index = {
+    harness: "pi",
+    rules: [
+      { name: "unslop", triggers: [{ predicate: "always" }], text: "# unslop\n\nSay it plainly, every time." },
+      { name: "typescript", triggers: [{ predicate: "file-matches", glob: "**/*.ts" }], text: "# typescript\n\nType it." },
+    ],
+    profiles: [],
+    hub: [],
+  };
+  const write = { path: "src/a.ts", content: "run();\n" };
+  const opening: Sent[] = [
+    { role: "user", content: "add src/a.ts" },
+    { role: "assistant", content: "writing it" },
+  ];
+  const afterWrite: Sent[] = [...opening, { role: "toolResult", content: "wrote src/a.ts" }];
+
+  test("does not rewrite the messages an earlier request already sent", async () => {
+    const dispatcher = await load(index);
+    await dispatcher.prompt("add src/a.ts");
+    const before = await dispatcher.requested(opening);
+    await dispatcher.call("write", write);
+    await dispatcher.result("write", write);
+    const after = await dispatcher.requested(afterWrite);
+
+    expect(after.slice(0, before.length)).toEqual([...before]);
+    expect(JSON.stringify(before)).not.toContain("Type it.");
+    expect(JSON.stringify(after.slice(before.length))).toContain("Type it.");
+  });
+
+  test("stays where it first went on the requests after it, rather than following the end of the history", async () => {
+    const dispatcher = await load(index);
+    await dispatcher.prompt("add src/a.ts");
+    await dispatcher.requested(opening);
+    await dispatcher.call("write", write);
+    await dispatcher.result("write", write);
+    const placed = await dispatcher.requested(afterWrite);
+    const later = await dispatcher.requested([...afterWrite, { role: "assistant", content: "done" }, { role: "user", content: "thanks" }]);
+
+    expect(later.slice(0, placed.length)).toEqual([...placed]);
   });
 });
 

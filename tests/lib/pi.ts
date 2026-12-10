@@ -23,6 +23,11 @@ const decodeContextResult = Schema.decodeUnknownSync(
   Schema.UndefinedOr(Schema.Struct({ messages: Schema.optionalKey(Schema.Array(Schema.Struct({ content: Schema.optionalKey(Schema.Unknown) }))) })),
 );
 
+const Sent = Schema.Struct({ role: Schema.String, content: Schema.optionalKey(Schema.Unknown) });
+export type Sent = typeof Sent.Type;
+const decodeSent = Schema.decodeUnknownSync(Schema.Array(Sent));
+const decodeRequested = Schema.decodeUnknownSync(Schema.UndefinedOr(Schema.Struct({ messages: Schema.Array(Sent) })));
+
 type Ctx = {
   ui: Pick<ExtensionUIContext, "notify" | "setWorkingMessage">;
   sessionManager: { getSessionFile: () => string | undefined };
@@ -41,6 +46,7 @@ export type Driven = {
   beforeSettle: (said?: string) => Promise<SettleResult | undefined>;
   quit: () => Promise<void>;
   carried: () => Promise<string | undefined>;
+  requested: (history: readonly Sent[]) => Promise<readonly Sent[]>;
   call: (tool: string, input: Record<string, unknown>) => Promise<unknown>;
   result: (tool: string, input: Record<string, unknown>, isError?: boolean, produced?: Produced) => Promise<unknown>;
 };
@@ -180,6 +186,11 @@ export async function loadRaw(contents: string, options: LoadOptions = {}): Prom
         out = await handler({ type: "tool_result", toolName, toolCallId: "t1", input, isError, details: undefined, ...produced }, ctx);
       }
       return out;
+    },
+    requested: async (history) => {
+      let sent = decodeSent(history);
+      for (const handler of listeners.get("context") ?? []) sent = decodeRequested(await handler({ messages: sent }, ctx))?.messages ?? sent;
+      return sent;
     },
     carried: async () => {
       await emit("before_agent_start", {});
