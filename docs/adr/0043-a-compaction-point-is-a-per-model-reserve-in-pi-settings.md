@@ -37,13 +37,14 @@ uses the window pi's own catalog lists for it under `anthropic`, which is the
 window the Claude bridge registers, and each worker model uses the window pi's
 own catalog registers for it under its provider. Every model re-reads its whole
 conversation every turn. A worker model pays for that per token, and a Claude
-model pays for it out of the plan's five-hour window, so both compact near
-150,000:
+model pays for it out of the plan's five-hour window, so every model except
+Fable compacts near 150,000. Fable compacts near 300,000 on the user's
+decision of 2026-12-10:
 
 | key | point | reserveTokens |
 | --- | --- | --- |
-| `claude-bridge/claude-fable-5-1` | 150,000 | 1,000,000 - 150,000 = 850,000 |
-| `claude-bridge/claude-fable-5-2` | 150,000 | 1,000,000 - 150,000 = 850,000 |
+| `claude-bridge/claude-fable-5-1` | 300,000 | 1,000,000 - 300,000 = 700,000 |
+| `claude-bridge/claude-fable-5-2` | 300,000 | 1,000,000 - 300,000 = 700,000 |
 | `claude-bridge/claude-opus-5` | 150,000 | 1,000,000 - 150,000 = 850,000 |
 | `claude-bridge/claude-opus-5-5` | 150,000 | 1,000,000 - 150,000 = 850,000 |
 | `claude-bridge/claude-sonnet-5` | 150,000 | 1,000,000 - 150,000 = 850,000 |
@@ -112,7 +113,8 @@ shrink.
 - A model that wants its own point is one entry, keyed by the provider and id
   pi resolves it under, with the reserve worked out as above.
 - `tests/e2e/compaction-points.test.ts` fails an override whose point is not
-  150,000 against the window pi's catalog lists for its model. It also fails a
+  its expected point, 300,000 for either Fable model and 150,000 for every
+  other model, against the window pi's catalog lists for its model. It also fails a
   model the generated review config runs on pi with no override, and, when
   `SKILLS_DISPATCH_RULES_FILE` names the dispatch rules file, a model those
   rules run on pi with no override. The dispatch rules live outside this

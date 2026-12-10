@@ -3,7 +3,13 @@ import { Schema } from "effect";
 import { noMistakesConfigOf } from "../../../src/generate/no-mistakes-config";
 import { piSettings, piSettingsFile } from "../../lib/harness-settings";
 
-const COMPACTION_POINT = 150_000;
+const DEFAULT_COMPACTION_POINT = 150_000;
+const COMPACTION_POINTS: Record<string, number> = {
+  "claude-bridge/claude-fable-5-1": 300_000,
+  "claude-bridge/claude-fable-5-2": 300_000,
+};
+
+const pointFor = (key: string): number => COMPACTION_POINTS[key] ?? DEFAULT_COMPACTION_POINT;
 
 const overrides = piSettings.compaction?.modelOverrides ?? {};
 
@@ -46,7 +52,7 @@ const catalogWindowOf = async ({ provider, id }: ModelKey): Promise<number | und
   return remote?.contextWindow;
 };
 
-export type CompactionPoint = { readonly key: string; readonly window: number | undefined; readonly reserve: number; readonly compactsAtPoint: boolean };
+export type CompactionPoint = { readonly key: string; readonly point: number; readonly window: number | undefined; readonly reserve: number; readonly compactsAtPoint: boolean };
 
 export const compactionPoints = async (): Promise<CompactionPoint[]> => {
   const { SettingsManager, shouldCompact } = await import("@earendil-works/pi-coding-agent");
@@ -54,11 +60,12 @@ export const compactionPoints = async (): Promise<CompactionPoint[]> => {
   return Promise.all(
     Object.keys(overrides).map(async (key) => {
       const model = modelKeyOf(key);
+      const point = pointFor(key);
       const window = await catalogWindowOf(model);
       const compaction = settings.getCompactionSettings(model);
       const compactsAtPoint =
-        window !== undefined && !shouldCompact(COMPACTION_POINT, window, compaction) && shouldCompact(COMPACTION_POINT + 1, window, compaction);
-      return { key, window, reserve: compaction.reserveTokens, compactsAtPoint };
+        window !== undefined && !shouldCompact(point, window, compaction) && shouldCompact(point + 1, window, compaction);
+      return { key, point, window, reserve: compaction.reserveTokens, compactsAtPoint };
     }),
   );
 };

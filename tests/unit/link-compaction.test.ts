@@ -1,16 +1,23 @@
 import { expect, test } from "bun:test";
 import { piSettings, piSettingsFile } from "../lib/harness-settings";
 
-test("pi compacts each claude-bridge model and each per-token worker model at 150k of its registered window, and no other model early", async () => {
+test("pi compacts each Fable model at 300k and each other claude-bridge model and each per-token worker model at 150k of its registered window, and no other model early", async () => {
   const { SettingsManager, shouldCompact } = await import("@earendil-works/pi-coding-agent");
   const { getBuiltinModel } = await import("@earendil-works/pi-ai/providers/all");
   const settings = SettingsManager.inMemory(piSettingsFile);
   const defaults = SettingsManager.inMemory({});
   const bridgeCompactsAt = ({ id, contextWindow }: { id: string; contextWindow: number }, tokens: number) =>
     shouldCompact(tokens, contextWindow, settings.getCompactionSettings({ provider: "claude-bridge", id }));
+  for (const claude of [getBuiltinModel("anthropic", "claude-fable-5-1"), getBuiltinModel("anthropic", "claude-fable-5-2")]) {
+    const { id } = claude;
+    expect(bridgeCompactsAt(claude, 300_000), `${id} compacts at 300k rather than past it`).toBe(false);
+    expect(bridgeCompactsAt(claude, 300_001), `${id} runs past 300k`).toBe(true);
+    expect(
+      settings.getCompactionKeepRecentTokens({ provider: "claude-bridge", id }),
+      `${id} keeps a 10k tail, under pi's 20k default`,
+    ).toBe(10_000);
+  }
   for (const claude of [
-    getBuiltinModel("anthropic", "claude-fable-5-1"),
-    getBuiltinModel("anthropic", "claude-fable-5-2"),
     getBuiltinModel("anthropic", "claude-opus-5"),
     getBuiltinModel("anthropic", "claude-opus-5-5"),
     getBuiltinModel("anthropic", "claude-sonnet-5"),

@@ -20,11 +20,11 @@
   "compaction": {
     "modelOverrides": {
       "claude-bridge/claude-fable-5-1": {
-        "reserveTokens": 850000,
+        "reserveTokens": 700000,
         "keepRecentTokens": 10000
       },
       "claude-bridge/claude-fable-5-2": {
-        "reserveTokens": 850000,
+        "reserveTokens": 700000,
         "keepRecentTokens": 10000
       },
       "claude-bridge/claude-opus-5": {
