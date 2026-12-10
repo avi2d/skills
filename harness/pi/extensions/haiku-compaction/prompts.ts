@@ -2,35 +2,62 @@ export const SUMMARIZATION_SYSTEM_PROMPT = `You are a context summarization assi
 
 Do NOT continue the conversation. Do NOT respond to any questions in the conversation. ONLY output the structured summary.`;
 
+export const HISTORY_SUMMARY_HEADINGS = [
+  "Goal",
+  "Constraints",
+  "Open items",
+  "Decisions in force",
+  "Next",
+  "Context to continue",
+  "Finished",
+] as const;
+
+export const TURN_PREFIX_SUMMARY_HEADINGS = [
+  "Original Request",
+  "Still Open",
+  "Context Needed to Continue",
+] as const;
+
+function escapeHeading(heading: string): string {
+  return heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function hasRequiredHeadings(text: string, headings: readonly string[]): boolean {
+  const matched = headings.map((heading) =>
+    new RegExp(`^#{1,6}[\\t ]+${escapeHeading(heading)}(?:\\s|$)`, "mi").test(text),
+  );
+  return matched[0] === true && matched.filter((present) => present).length >= Math.ceil(headings.length / 2);
+}
+
 const KEEP_URLS = "Keep every URL that appears in the conversation, with what it points to. Never drop a URL.";
 
 const SUMMARIZATION_PROMPT = `The messages above are a conversation to summarize. Rebuild a short context checkpoint summary from what is still OPEN, so another LLM can continue the work. Finished work lives in files and the PR, not in this summary, so do not carry it forward.
 
 Use this EXACT format:
 
-## Goal
+## ${HISTORY_SUMMARY_HEADINGS[0]}
 [What the user is trying to accomplish, in one or two sentences.]
 
-## Constraints
+## ${HISTORY_SUMMARY_HEADINGS[1]}
 - [Only constraints the person stated]
 - [Or "(none)" when the person stated none]
 
-## Open items
+## ${HISTORY_SUMMARY_HEADINGS[2]}
 - [ ] [One line per open item with its exact path or id in backticks: each unanswered question, unkept promise, blocker, half-done action, or words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL, each with its path or id]
 - [Or "(none)" when nothing is open]
 
-## Decisions in force
+## ${HISTORY_SUMMARY_HEADINGS[3]}
 - **[Decision still in force]**: [One-line rationale. Drop anything superseded]
 - [Or "(none)"]
 
-## Next
+## ${HISTORY_SUMMARY_HEADINGS[4]}
 1. [The immediate next step only]
 
-## Context to continue
+## ${HISTORY_SUMMARY_HEADINGS[5]}
 - [Every exact path still to be read, edited, or opened from Open items and Next, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. With the PR URL when there is one and the last failing error verbatim when there is one]
 - [Or "(none)"]
 
-## Finished
+## ${HISTORY_SUMMARY_HEADINGS[6]}
 [One line naming where finished work is recorded, such as the backlog or the PR.]
 
 Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Keep the standing write targets a brief names, the status file, the inbox directory, and the report path, until the task ends even when no step on them is open. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
@@ -39,7 +66,7 @@ const SUMMARIZATION_PROMPT_MUSE = `${SUMMARIZATION_PROMPT} ${KEEP_URLS}`;
 
 const UPDATE_SUMMARIZATION_INSTRUCTIONS = `Rebuild the summary from what is still OPEN. RULES:
 - Read the previous summary in <previous-summary> tags and keep each previous item unless the new messages show it is done, answered, merged or superseded.
-- DROP anything now done, answered, merged, or superseded. Finished work gets one line under ## Finished naming where it lives, never a list of done items.
+- DROP anything now done, answered, merged, or superseded. Finished work gets one line under ## ${HISTORY_SUMMARY_HEADINGS[6]} naming where it lives, never a list of done items.
 - ADD newly opened questions, promises, blockers, half-done work, and decisions still in force from the new messages.
 - Keep the goal and the stated constraints, changing them only when the person changed them.
 - Keep every exact path still to be read, edited, or opened, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. Keep PR URLs, function names, and the last failing error verbatim.
@@ -47,29 +74,29 @@ const UPDATE_SUMMARIZATION_INSTRUCTIONS = `Rebuild the summary from what is stil
 
 Use this EXACT format:
 
-## Goal
+## ${HISTORY_SUMMARY_HEADINGS[0]}
 [What the user is trying to accomplish, in one or two sentences.]
 
-## Constraints
+## ${HISTORY_SUMMARY_HEADINGS[1]}
 - [Only constraints the person stated]
 - [Or "(none)" when the person stated none]
 
-## Open items
+## ${HISTORY_SUMMARY_HEADINGS[2]}
 - [ ] [One line per open item with its exact path or id in backticks: each unanswered question, unkept promise, blocker, half-done action, or words of the person not yet written to a file. For a worker session also note its task, current step, open decisions, and PR URL, each with its path or id]
 - [Or "(none)" when nothing is open]
 
-## Decisions in force
+## ${HISTORY_SUMMARY_HEADINGS[3]}
 - **[Decision still in force]**: [One-line rationale. Drop anything superseded]
 - [Or "(none)"]
 
-## Next
+## ${HISTORY_SUMMARY_HEADINGS[4]}
 1. [The immediate next step only]
 
-## Context to continue
+## ${HISTORY_SUMMARY_HEADINGS[5]}
 - [Every exact path still to be read, edited, or opened from Open items and Next, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. With the PR URL when there is one and the last failing error verbatim when there is one]
 - [Or "(none)"]
 
-## Finished
+## ${HISTORY_SUMMARY_HEADINGS[6]}
 [One line naming where finished work is recorded, such as the backlog or the PR.]
 
 Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Keep the standing write targets a brief names, the status file, the inbox directory, and the report path, until the task ends even when no step on them is open. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
@@ -88,13 +115,13 @@ const TURN_PREFIX_SUMMARIZATION_PROMPT = `The messages above are earlier context
 
 Create a short checkpoint of the user request and the work still open above. This checkpoint will be placed before the later messages so the conversation can continue with the necessary context.
 
-## Original Request
+## ${TURN_PREFIX_SUMMARY_HEADINGS[0]}
 [What did the user ask for?]
 
-## Still Open
+## ${TURN_PREFIX_SUMMARY_HEADINGS[1]}
 [One line per open question, promise, blocker, and half-done work visible above, each with its exact path or id in backticks]
 
-## Context Needed to Continue
+## ${TURN_PREFIX_SUMMARY_HEADINGS[2]}
 [Every exact path still to be read, edited, or opened above, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. With the PR URL when there is one and the last failing error verbatim when there is one]
 
 Keep the whole checkpoint about 2-5 thousand characters. Only summarize information explicitly present above. Do not infer or recreate later messages. Keep the standing write targets a brief names, the status file, the inbox directory, and the report path, until the task ends even when no step on them is open. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;

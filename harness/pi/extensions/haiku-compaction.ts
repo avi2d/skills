@@ -11,7 +11,7 @@ import type {
   SummaryModel,
   SummaryRegistry,
 } from "./haiku-compaction/file-ops";
-import { historyPromptOf, SUMMARIZATION_SYSTEM_PROMPT, turnPrefixPromptOf } from "./haiku-compaction/prompts";
+import { hasRequiredHeadings, HISTORY_SUMMARY_HEADINGS, historyPromptOf, SUMMARIZATION_SYSTEM_PROMPT, TURN_PREFIX_SUMMARY_HEADINGS, turnPrefixPromptOf } from "./haiku-compaction/prompts";
 import { historyConversationOf } from "./haiku-compaction/tool-output";
 
 export { historyPromptOf, SUMMARIZATION_SYSTEM_PROMPT, turnPrefixPromptOf } from "./haiku-compaction/prompts";
@@ -125,11 +125,12 @@ export function combineUsage(first: Usage, second: Usage): Usage {
   };
 }
 
-export function summaryTextOf(response: AssistantMessage): string | undefined {
+export function summaryTextOf(response: AssistantMessage, requiredHeadings: readonly string[]): string | undefined {
   if (response.stopReason === "error" || response.stopReason === "length") return undefined;
   if (response.content.some((block) => block.type === "toolCall")) return undefined;
   const text = contentText(response.content);
-  return text.trim() === "" ? undefined : text;
+  if (text.trim() === "") return undefined;
+  return hasRequiredHeadings(text, requiredHeadings) ? text : undefined;
 }
 
 export function conversationOf(messages: readonly AgentMessage[]): string {
@@ -146,6 +147,7 @@ export async function summarize(
   prompt: string,
   maxTokens: number,
   signal: AbortSignal,
+  requiredHeadings: readonly string[],
 ): Promise<{ text: string; usage: Usage } | undefined> {
   try {
     const response = await registry.complete(
@@ -156,7 +158,7 @@ export async function summarize(
       },
       { maxTokens, signal, cacheRetention: "none", sessionId: uuidv7() },
     );
-    const text = summaryTextOf(response);
+    const text = summaryTextOf(response, requiredHeadings);
     return text === undefined ? undefined : { text, usage: response.usage };
   } catch {
     return undefined;
@@ -179,6 +181,7 @@ async function summarizeHistory(
     historyPromptOf(historyConversationOf(preparation.messagesToSummarize), preparation.previousSummary, customInstructions, keepUrls),
     Math.min(historyBudget(preparation.settings.reserveTokens, haiku.maxTokens), SUMMARY_MAX_TOKENS),
     signal,
+    HISTORY_SUMMARY_HEADINGS,
   );
   if (!done || signal.aborted) return undefined;
   return done;
@@ -218,6 +221,7 @@ async function summarizeSplitTurn(
     turnPrefixPromptOf(conversationOf(preparation.turnPrefixMessages), keepUrls),
     Math.min(turnPrefixBudget(preparation.settings.reserveTokens, haiku.maxTokens), SUMMARY_MAX_TOKENS),
     signal,
+    TURN_PREFIX_SUMMARY_HEADINGS,
   );
   if (!prefix || signal.aborted) return undefined;
   const usage = historyUsage ? combineUsage(historyUsage, prefix.usage) : prefix.usage;

@@ -2,6 +2,7 @@
 import { Config, Console, Effect, FileSystem, Path } from "effect";
 import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 import { NO_PRIOR_HISTORY, conversationOf, historyConversationOf, historyPromptOf, isMuseSession, turnPrefixPromptOf } from "../harness/pi/extensions/haiku-compaction";
+import { HISTORY_SUMMARY_HEADINGS, TURN_PREFIX_SUMMARY_HEADINGS } from "../harness/pi/extensions/haiku-compaction/prompts";
 import { registryOf, resolveModel, runArm, type Model } from "./replay-haiku-compaction/models";
 import { runMain } from "@avi2dg/checks/core/main.ts";
 import {
@@ -172,12 +173,12 @@ function runSummaryArms(
     let referenceCost = 0;
     let candidateTokens = NO_TOKENS;
     if (historyPrompt) {
-      const historyDone = yield* runArm(registry, candidate, historyPrompt, maxOutputTokens);
+      const historyDone = yield* runArm(registry, candidate, historyPrompt, maxOutputTokens, HISTORY_SUMMARY_HEADINGS);
       historyCandidate = historyDone.text;
       candidateCost += historyDone.cost;
       candidateTokens = addTokens(candidateTokens, historyDone.tokens);
       if (reference) {
-        const historyRef = yield* runArm(registry, reference, historyPrompt, maxOutputTokens);
+        const historyRef = yield* runArm(registry, reference, historyPrompt, maxOutputTokens, HISTORY_SUMMARY_HEADINGS);
         historyReference = historyRef.text;
         referenceCost += historyRef.cost;
       }
@@ -185,12 +186,12 @@ function runSummaryArms(
     let prefixCandidate = "";
     let prefixReference = "";
     if (prefixPrompt) {
-      const prefixDone = yield* runArm(registry, candidate, prefixPrompt, maxOutputTokens);
+      const prefixDone = yield* runArm(registry, candidate, prefixPrompt, maxOutputTokens, TURN_PREFIX_SUMMARY_HEADINGS);
       prefixCandidate = prefixDone.text;
       candidateCost += prefixDone.cost;
       candidateTokens = addTokens(candidateTokens, prefixDone.tokens);
       if (reference) {
-        const prefixRef = yield* runArm(registry, reference, prefixPrompt, maxOutputTokens);
+        const prefixRef = yield* runArm(registry, reference, prefixPrompt, maxOutputTokens, TURN_PREFIX_SUMMARY_HEADINGS);
         prefixReference = prefixRef.text;
         referenceCost += prefixRef.cost;
       }
