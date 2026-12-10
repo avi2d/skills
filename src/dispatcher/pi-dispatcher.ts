@@ -27,6 +27,7 @@ import {
   type Index,
 } from "./dispatch";
 import { because, buildId, HOME, mintName, model, onDisk } from "./pi-support";
+import { placeRules, woven } from "./pi-placement";
 import { START, type RunState } from "./run-state";
 import { logLine } from "./dispatch-log";
 import { releasedText } from "./verdict";
@@ -66,6 +67,7 @@ type DispatcherBase = {
   failed: string | undefined;
   shutDown: boolean;
   inForce: Set<string>;
+  placed: Map<string, number>;
   looked: { cwd: string; files: string[]; walked?: Listed } | undefined;
   bashStarted: Map<string, { command: string; at: number }>;
 };
@@ -112,6 +114,7 @@ function perform(dispatcher: Dispatcher, action: Action, ui: ExtensionUIContext 
       return;
     case "withdraw":
       dispatcher.inForce.delete(action.rule);
+      dispatcher.placed.delete(action.rule);
       return;
     case "trim":
       dispatcher.pi.setActiveTools(action.tools);
@@ -160,6 +163,7 @@ function onSessionStart(dispatcher: Dispatcher, event: SessionStartEvent, ctx: E
   dispatcher.shutDown = false;
   note(dispatcher, `build ${BUILD_ID}`);
   dispatcher.inForce.clear();
+  dispatcher.placed.clear();
   dispatcher.bashStarted.clear();
   dispatcher.failed = undefined;
 
@@ -211,12 +215,14 @@ function onContext(dispatcher: Dispatcher, event: ContextEvent): ContextEventRes
     case "broken":
       return undefined;
     case "loaded": {
-      const content = carriage(dispatcher.index, [...dispatcher.inForce]);
-      step(dispatcher, { type: "requested", carrying: content ?? "", read: "request" });
-      if (!content) return undefined;
-      return {
-        messages: [{ role: "custom" as const, customType: RULES, content, display: false, timestamp: Date.now() }, ...event.messages],
-      };
+      const placed = [...placeRules(dispatcher.placed, dispatcher.inForce, event.messages.length)].flatMap(([at, rules]) => {
+        const content = carriage(dispatcher.index, rules);
+        return content ? [[at, content] as const] : [];
+      });
+      step(dispatcher, { type: "requested", carrying: placed.map(([, content]) => content).join("\n\n"), read: "request" });
+      if (placed.length === 0) return undefined;
+      const rule = (content: string) => ({ role: "custom" as const, customType: RULES, content, display: false, timestamp: Date.now() });
+      return { messages: woven<ContextEvent["messages"][number]>(event.messages, new Map(placed.map(([at, content]) => [at, [rule(content)]]))) };
     }
   }
 }
@@ -347,6 +353,7 @@ function loaded(pi: ExtensionAPI): Dispatcher {
     failed: undefined,
     shutDown: false,
     inForce: new Set<string>(),
+    placed: new Map(),
     looked: undefined,
     bashStarted: new Map(),
   };
@@ -371,6 +378,7 @@ export default function (pi: ExtensionAPI): void {
     return redact(dispatcher, event, ctx);
   });
   pi.on("session_compact", () => {
+    dispatcher.placed.clear();
     step(dispatcher, { type: "compaction" });
   });
   pi.on("session_shutdown", () => {
