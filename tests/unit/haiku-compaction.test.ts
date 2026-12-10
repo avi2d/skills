@@ -11,6 +11,8 @@ import {
   fileListsOf,
   mergeSplitSummary,
   haikuCompactionEnabled,
+  historyPromptOf,
+  turnPrefixPromptOf,
   isMuseSession,
   summarizeSession,
   withFileOps,
@@ -344,6 +346,21 @@ describe("haiku-compaction", () => {
       }
     }
     expect(emitted).toEqual(promptContract);
+  });
+
+  test("a standing write target is not dropped when no step on it is open", () => {
+    const prompts = [
+      historyPromptOf("chat", undefined, undefined),
+      historyPromptOf("chat", "OLD", undefined),
+      turnPrefixPromptOf("chat"),
+    ];
+    for (const prompt of prompts) {
+      expect(prompt).toContain("standing write targets");
+      expect(prompt).toContain("status file");
+      expect(prompt).toContain("inbox directory");
+      expect(prompt).toContain("report path");
+      expect(prompt).toContain("until the task ends");
+    }
   });
 
   test("only a Muse session counts as Muse, not another provider carrying a Muse id", () => {

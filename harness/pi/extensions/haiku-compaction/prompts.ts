@@ -33,7 +33,7 @@ Use this EXACT format:
 ## Finished
 [One line naming where finished work is recorded, such as the backlog or the PR.]
 
-Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Keep the standing write targets a brief names, the status file, the inbox directory, and the report path, until the task ends even when no step on them is open. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const SUMMARIZATION_PROMPT_MUSE = `${SUMMARIZATION_PROMPT} ${KEEP_URLS}`;
 
@@ -72,7 +72,7 @@ Use this EXACT format:
 ## Finished
 [One line naming where finished work is recorded, such as the backlog or the PR.]
 
-Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+Keep the whole summary about 2-5 thousand characters. Shorter is better when nothing is open. Keep every exact path still to be read, edited, or opened and drop a path only when its read is done and finished. Keep the standing write targets a brief names, the status file, the inbox directory, and the report path, until the task ends even when no step on them is open. Preserve function names, PR URLs, and error messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const UPDATE_SUMMARIZATION_INSTRUCTIONS_MUSE = `${UPDATE_SUMMARIZATION_INSTRUCTIONS} ${KEEP_URLS}`;
 
@@ -97,7 +97,7 @@ Create a short checkpoint of the user request and the work still open above. Thi
 ## Context Needed to Continue
 [Every exact path still to be read, edited, or opened above, with test and fixture files, skill files, and CI run ids. Drop a path only when its read is done and finished. With the PR URL when there is one and the last failing error verbatim when there is one]
 
-Keep the whole checkpoint about 2-5 thousand characters. Only summarize information explicitly present above. Do not infer or recreate later messages. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
+Keep the whole checkpoint about 2-5 thousand characters. Only summarize information explicitly present above. Do not infer or recreate later messages. Keep the standing write targets a brief names, the status file, the inbox directory, and the report path, until the task ends even when no step on them is open. When a fact already lives in a file the conversation names, name the file path instead of restating its content.`;
 
 const TURN_PREFIX_SUMMARIZATION_PROMPT_MUSE = `${TURN_PREFIX_SUMMARIZATION_PROMPT} ${KEEP_URLS}`;
 
