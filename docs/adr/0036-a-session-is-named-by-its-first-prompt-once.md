@@ -14,6 +14,7 @@ sweep (docs/adr/0023) took the prose out of the code.
 
 Amended by 0081: a Firstmate session is named by its role rather than its first
 prompt, and a resume applies that name over the one the session carries.
+Superseded by 0119: no session-naming extension is linked into pi.
 
 ## Context
 

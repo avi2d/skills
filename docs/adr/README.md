@@ -102,5 +102,6 @@
 | [0116](0116-repository-settings-live-in-skills-json-and-local-tests-stay-refused-by-default.md) | Repository settings live in .skills.json and local tests stay refused by default | Accepted | `.skills.json`, `schema/skills.schema.json`, `harness/local-tests/project-settings.ts`, `src/dispatcher/project.ts` |
 | [0117](0117-sonnet-runs-the-no-mistakes-pipeline-steps-in-place-of-muse-spark.md) | Sonnet runs the no-mistakes pipeline steps in place of Muse Spark | Accepted | `src/generate/no-mistakes-config.ts`, `tests/unit/no-mistakes-config.test.ts`, `selection.toml` |
 | [0118](0118-the-workflows-are-the-set-the-checks-kit-writes.md) | The workflows are the set the checks kit writes | Accepted | `.github/workflows/ci.yml`, `.github/actions/setup/action.yml`, `scripts/ci-test.sh`, `package.json`, `.no-mistakes.yaml` |
+| [0119](0119-firstmate-and-orc-leave-the-harness.md) | Firstmate and orc leave the harness | Accepted | `src/generate/link.ts`, `harness/pi/extensions/herdr-model-label.ts`, `harness/pi/extensions/transcript-style/index.ts`, `tests/unit/budget.test.ts` |
 
 <!-- end generated adr-index -->
