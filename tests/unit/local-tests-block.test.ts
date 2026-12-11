@@ -386,13 +386,15 @@ test("still refuses a configured runner when another key is bad instead of faili
 
 test("pi turns a refused test run into a failing command rather than a block that aborts the calling script", () => {
   delete process.env.CI;
-  const event = { type: "tool_call" as const, toolName: "bash" as const, toolCallId: "parent/1", parentToolCallId: "parent", input: { command: "bun test 'it''s'" } };
+  const event = { type: "tool_call" as const, toolName: "bash" as const, toolCallId: "parent/1", parentToolCallId: "parent", input: { command: "bun test" } };
   const clock = new Map();
   const lines: string[] = [];
   expect(bashCall(clock, event, root, (line) => { lines.push(line); })).toBeUndefined();
   expect(clock.size).toBe(0);
   expect(lines).toContain(LOCAL_TESTS_LINE);
-  expect(event.input.command).toBe(refusedCommand(refuseLocalTests("bun test 'it''s'", root) ?? ""));
+  const refusal = refuseLocalTests("bun test", root);
+  expect(refusal).toContain("Agents do not run the whole test suite locally");
+  expect(event.input.command).toBe(refusedCommand(refusal ?? ""));
 });
 
 test("the hook ignores a foreign tool instead of refusing outside its shape", () => {
