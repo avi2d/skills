@@ -45,6 +45,15 @@ describe("pickFrom", () => {
     expect(pick.skipped).toEqual([{ model: "opencode-go/muse", reason: "opencode-go/opencode-go has 10% left, below 15%" }]);
   });
 
+  test("skips a candidate below the map floor even with no floor of its own", () => {
+    const floored = { ...map, quota: { ...map.quota, floorPercent: 10 } };
+    const accounts = quota(reading("codex", "codex", [window("weekly", "all", 9)]));
+    expect(pickFrom(floored, accounts, [terra], now).picked).toBeNull();
+    expect(pickFrom(floored, accounts, [terra], now).skipped).toEqual([
+      { model: "openai/terra", reason: "codex/codex has 9% left, below 10%" },
+    ]);
+  });
+
   test("counts the lowest window, not the first or the highest", () => {
     const accounts = quota(reading("opencode-go", "opencode-go", [window("rolling", "all", 100), window("weekly", "all", 74), window("monthly", "all", 87)]));
     expect(pickFrom(map, accounts, docs, now).picked?.percentLeft).toBe(74);
@@ -105,6 +114,11 @@ describe("the dispatch map", () => {
   test("rejects a repeated rule id", () => {
     const rule = { id: "a", when: "x", use: [{ model: "openai/terra" }] };
     expect(String(decode({ ...base, rules: [rule, rule] }))).toMatch(/the rule id "a" repeats/);
+  });
+
+  test("the shipped map holds the quota floor at 10", () => {
+    const shipped = Schema.decodeUnknownSync(DispatchMap)(JSON.parse(readFileSync(join(REPO, MAP_PATH), "utf8")));
+    expect(shipped.quota.floorPercent).toBe(10);
   });
 
   test("the shipped map decodes and lists its rules", async () => {
