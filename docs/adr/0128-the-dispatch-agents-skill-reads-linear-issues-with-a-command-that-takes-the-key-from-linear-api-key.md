@@ -13,7 +13,7 @@ Accepted.
 
 The owner asked for the `dispatch-agents` Skill to start agents from Linear issues.
 An agent given only an identifier such as `ENG-123` has nothing to work from, so the issue's text has to reach its brief.
-Linear's API key is a secret: the owner keeps it in Bitwarden, and the dotfiles export it in interactive zsh as `LINEAR_API_KEY`.
+Linear's API key is a secret: the owner keeps it in Bitwarden, and their shell configuration exports it in interactive zsh as `LINEAR_API_KEY`.
 A Skill step that called the API with `curl` would put the key on a command line the agent writes, and would leave the agent to read GraphQL errors by eye.
 
 ## Decision
