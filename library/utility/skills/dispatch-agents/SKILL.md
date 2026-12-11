@@ -53,14 +53,14 @@ Done when every task has a model and an effort from `picked`, or a reason it wil
 
 ## 3. Write each task's worktree and brief
 
-A task that changes files works in a worktree of its own:
+A task that changes files works in a worktree of its own, under `~/.avi2d/worktrees` rather than beside the repository:
 
 ```sh
 git -C <repo> fetch origin
-git -C <repo> worktree add <repo>.worktrees/<task> -b <type>/<task> origin/<base>
+git -C <repo> worktree add ~/.avi2d/worktrees/<name>/<task> -b <type>/<task> origin/<base>
 ```
 
-`<repo>` is the repository's main checkout, `<type>` is the conventional commit type of the change, such as `feat` or `fix`, and `<base>` is the default branch unless the person names another.
+`<repo>` is the repository's main checkout, `<name>` is the last part of its path, `<type>` is the conventional commit type of the change, such as `feat` or `fix`, and `<base>` is the default branch unless the person names another.
 A task that only reads, such as research, runs in `<repo>` with no worktree.
 
 Write the brief to `/tmp/dispatch-agents/<task>.md`, outside the worktree so it is never committed.
