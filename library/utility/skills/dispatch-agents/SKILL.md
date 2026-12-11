@@ -13,7 +13,11 @@ This skill starts exactly one agent per task and does none of the tasks itself.
 
 ## 1. Split the message into tasks
 
-1. List the tasks in the person's message.
+1. When the message names Linear issues, by an identifier such as `ENG-123` or by an issue URL, read them first:
+   `bun run --cwd <skills checkout> --silent linear issues <each identifier or URL>`, where the checkout is `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
+   It prints each issue's title, description, URL, state, team, project, labels and `branch`, and reads the key from `LINEAR_API_KEY`.
+   When it fails, start nothing for those issues and give the person its message.
+1. List the tasks in the person's message, each issue read above counting as one.
    Work that edits the same files, or needs another task's result before it can start, stays one task.
 1. Name each task with 1 to 32 characters from `a-z`, `0-9`, `-` and `_`, because the name becomes the terminal's name.
 1. Read the **flag**.
@@ -60,13 +64,14 @@ git -C <repo> worktree add ~/.avi2d/worktrees/<name>/<task> -b <type>/<task> ori
 
 `<repo>` is the repository's main checkout, `<name>` is the last part of its path, `<type>` is the conventional commit type of the change, such as `feat` or `fix`, and `<base>` is the default branch unless the person names another.
 A task that only reads, such as research, runs in `<repo>` with no worktree.
+A task from a Linear issue takes the issue's `branch` in place of `<type>/<task>`, so Linear links the pull request to the issue.
 
 Write the brief to `/tmp/dispatch-agents/<task>.md`, outside the worktree so it is never committed.
 The brief stands on its own, because the agent never saw this conversation.
 It holds:
 
 - the repository, the worktree and its branch, and that the agent works only there;
-- the task in the person's words, with every detail they gave;
+- the task in the person's words, with every detail they gave, and for a Linear issue its URL, title and description;
 - the checks to run before reporting, from the repository's `AGENTS.md`;
 - that the agent starts no other agents;
 - how to report.

@@ -18,6 +18,7 @@ The repository layout is every top-level path and what it holds.
 | `src/context/` | what `bun run context-index` and `bun run context-report` run to read the opening context of stored sessions |
 | `src/docs/`, `src/report/` | what `bun run docs` and `bun run dispatch-report` run |
 | `src/model-pick/` | what `bun run model-pick` runs to pick the model for an agent the `dispatch-agents` Skill starts |
+| `src/linear/` | what `bun run linear` runs to read the Linear issues the `dispatch-agents` Skill turns into tasks |
 | `src/monitor/` | the standalone CLI for verification, report collection and session load receipts |
 | `src/platform/` | the Effect layer, file access, frontmatter field readers and failures the rest of `src/` shares |
 | `tests/` | the suite, run with `bunx checks-test --changed` |
