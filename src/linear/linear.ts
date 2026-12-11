@@ -29,7 +29,7 @@ export const parseCommand = (argv: readonly string[]): Effect.Effect<Command, Ba
   return Effect.succeed({ kind, identifiers: [...new Set(references.map((reference) => identifierOf(reference) ?? reference))] });
 };
 
-const FIELDS = "identifier title description url branchName priority priorityLabel state { name type } team { key } project { name } labels { nodes { name } }";
+const FIELDS = "identifier title description url branchName priority priorityLabel state { name type } team { key } project { name externalLinks { nodes { label url } } } labels { nodes { name } }";
 
 const aliasOf = (index: number): string => `i${index}`;
 
@@ -49,6 +49,10 @@ export const projectRequestOf = (name: string): string =>
 
 const Named = Schema.Struct({ name: Schema.String });
 
+const Link = Schema.Struct({ label: Schema.String, url: Schema.String });
+
+const ProjectNode = Schema.Struct({ name: Schema.String, externalLinks: Schema.Struct({ nodes: Schema.Array(Link) }) });
+
 const IssueNode = Schema.Struct({
   identifier: Schema.String,
   title: Schema.String,
@@ -59,7 +63,7 @@ const IssueNode = Schema.Struct({
   priorityLabel: Schema.String,
   state: Schema.Struct({ name: Schema.String, type: Schema.String }),
   team: Schema.Struct({ key: Schema.String }),
-  project: Schema.NullOr(Named),
+  project: Schema.NullOr(ProjectNode),
   labels: Schema.Struct({ nodes: Schema.Array(Named) }),
 });
 
@@ -98,6 +102,7 @@ const issueOf = (node: typeof IssueNode.Type) => ({
   stateType: node.state.type,
   team: node.team.key,
   project: node.project?.name ?? null,
+  links: (node.project?.externalLinks.nodes ?? []).map(({ label, url }) => ({ label, url })),
   labels: node.labels.nodes.map(({ name }) => name),
   priority: node.priorityLabel,
 });

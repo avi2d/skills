@@ -104,7 +104,14 @@ describe("a Linear reply", () => {
     const { post } = answering(ok({ data: { i1: node("OPS-2"), i0: node("ENG-1") } }));
     const issues = await valueOf(run(command("ENG-1", "OPS-2"), post));
     expect(issues.map(({ identifier }) => identifier)).toEqual(["ENG-1", "OPS-2"]);
-    expect(issues[0]).toMatchObject({ branch: "eng-1-read-tickets", state: "Todo", team: "ENG", project: null, labels: ["Feature"] });
+    expect(issues[0]).toMatchObject({ branch: "eng-1-read-tickets", state: "Todo", team: "ENG", project: null, labels: ["Feature"], links: [] });
+  });
+
+  test("an issue carries its project's links rather than the project name alone", async () => {
+    const links = [{ label: "Repository", url: "https://github.com/acme/mobile" }, { label: "Design", url: "https://www.figma.com/file/abc/Mobile" }];
+    const { post } = answering(ok({ data: { i0: { ...node("ENG-1"), project: { name: "Mobile", externalLinks: { nodes: links } } } } }));
+    const [issue] = await valueOf(run(command("ENG-1"), post));
+    expect(issue).toMatchObject({ project: "Mobile", links });
   });
 
   test("a missing issue fails naming the identifier asked for rather than the query alias", async () => {
