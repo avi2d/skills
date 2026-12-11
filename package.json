@@ -29,7 +29,6 @@
     "eval": "vitest run --config evals/vitest.config.ts --configLoader runner"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "1.5.1",
     "@earendil-works/pi-coding-agent": "1.5.1",
     "@earendil-works/pi-tui": "1.5.1",
     "@effect/tsgo": "0.45.0",
@@ -48,6 +47,7 @@
   },
   "dependencies": {
     "@avi2dg/checks": "0.119.1",
+    "@earendil-works/pi-ai": "1.5.1",
     "@effect/platform-bun": "4.1.4",
     "effect": "4.1.4"
   },

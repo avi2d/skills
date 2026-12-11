@@ -4,27 +4,32 @@ import { BadArguments, FetchFailed, MalformedRecord, type FileFailure } from "..
 import { attempt, outputOf } from "../platform/files";
 import { main } from "../platform/platform";
 import { pickFrom } from "./pick";
-import { DispatchMap, Snapshot, type QuotaAccount } from "./schemas";
+import { chooseRule, jevClassify, type Classify } from "./rule-choice";
+import { DEFAULT_RULE, DispatchMap, Snapshot, type QuotaAccount } from "./schemas";
 
 export const MAP_PATH = "library/utility/skills/dispatch-agents/dispatch-map.json";
 
 export const NO_ROOM = 2;
+export const NEEDS_AGENT = 3;
 
-const USAGE = "usage: bun run model-pick rules | bun run model-pick pick [--rule <id>] [--quota <subquo snapshot.json>]";
+const USAGE = "usage: bun run model-pick rules | bun run model-pick pick [--rule <id> | --task <text>] [--quota <subquo snapshot.json>]";
 
-export type Command = { readonly kind: "rules" } | { readonly kind: "pick"; readonly rule?: string; readonly quota?: string };
+type Select = { readonly by: "default" } | { readonly by: "rule"; readonly rule: string } | { readonly by: "task"; readonly task: string };
+
+export type Command = { readonly kind: "rules" } | { readonly kind: "pick"; readonly select: Select; readonly quota?: string };
 
 export const parseCommand = (argv: readonly string[]): Effect.Effect<Command, BadArguments> => {
   const [kind, ...flags] = argv;
   if (kind === "rules" && flags.length === 0) return Effect.succeed({ kind });
   if (kind !== "pick" || flags.length % 2 !== 0) return Effect.fail(new BadArguments({ message: USAGE }));
   const names = flags.filter((_, i) => i % 2 === 0);
-  const unknown = names.find((flag) => flag !== "--rule" && flag !== "--quota");
+  const unknown = names.find((flag) => flag !== "--rule" && flag !== "--task" && flag !== "--quota");
   if (unknown !== undefined) return Effect.fail(new BadArguments({ message: `unknown flag ${unknown}\n${USAGE}` }));
-  const value = (flag: string) => flags[flags.lastIndexOf(flag) + 1];
-  const rule = names.includes("--rule") ? value("--rule") : undefined;
-  const quota = names.includes("--quota") ? value("--quota") : undefined;
-  return Effect.succeed({ kind, ...(rule === undefined ? {} : { rule }), ...(quota === undefined ? {} : { quota }) });
+  const value = (flag: string) => (names.includes(flag) ? flags[flags.lastIndexOf(flag) + 1] : undefined);
+  const [rule, task, quota] = [value("--rule"), value("--task"), value("--quota")];
+  if (rule !== undefined && task !== undefined) return Effect.fail(new BadArguments({ message: `--rule and --task each choose the rule; give one\n${USAGE}` }));
+  const select: Select = rule !== undefined ? { by: "rule", rule } : task !== undefined ? { by: "task", task } : { by: "default" };
+  return Effect.succeed({ kind, select, ...(quota === undefined ? {} : { quota }) });
 };
 
 const decodeMap = Schema.decodeUnknownEffect(Schema.fromJsonString(DispatchMap), { onExcessProperty: "error" });
@@ -57,18 +62,23 @@ const readQuota = Effect.fnUntraced(function* (
   return snapshot.accounts;
 });
 
-export const run = Effect.fnUntraced(function* (repo: string, command: Command) {
+export const run = Effect.fnUntraced(function* (repo: string, command: Command, classify: Classify = jevClassify) {
   const map = yield* readMap(repo);
   if (command.kind === "rules") {
     return { output: map.rules.map(({ id, when, approval }) => ({ id, when, ...(approval === undefined ? {} : { approval }) })), code: 0 };
   }
-  const rule = command.rule === undefined ? undefined : map.rules.find(({ id }) => id === command.rule);
-  if (command.rule !== undefined && rule === undefined) {
-    return yield* new BadArguments({ message: `no rule "${command.rule}"; bun run model-pick rules lists them` });
+  const { select } = command;
+  const choice = select.by === "task" ? chooseRule(map, yield* classify(map, select.task)) : undefined;
+  if (choice?.by === "agent") return { output: { ruleBy: "agent", reason: choice.reason, candidates: choice.candidates }, code: NEEDS_AGENT };
+  const ruleId = choice?.by === "jev" ? choice.rule : select.by === "rule" ? select.rule : DEFAULT_RULE;
+  const rule = map.rules.find(({ id }) => id === ruleId);
+  if (ruleId !== DEFAULT_RULE && rule === undefined) {
+    return yield* new BadArguments({ message: `no rule "${ruleId}"; bun run model-pick rules lists them` });
   }
   const pick = pickFrom(map, yield* readQuota(map, command.quota), rule?.use ?? map.default, yield* Clock.currentTimeMillis);
   const approval = rule?.approval === undefined ? {} : { approval: rule.approval };
-  return { output: { rule: rule?.id ?? "default", ...approval, ...pick }, code: pick.picked === null ? NO_ROOM : 0 };
+  const byJev = choice === undefined ? {} : { ruleBy: choice.by, confidence: choice.confidence };
+  return { output: { rule: ruleId, ...byJev, ...approval, ...pick }, code: pick.picked === null ? NO_ROOM : 0 };
 });
 
 if (import.meta.main) {
