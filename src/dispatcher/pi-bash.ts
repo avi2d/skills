@@ -2,6 +2,7 @@ import type { ToolCallEvent, ToolCallEventResult, ToolResultEvent } from "@earen
 import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import { steer, steeredLine } from "./job-queue";
 import { refuseLocalTests } from "./local-tests";
+import { refuseMainCheckoutCommit } from "./main-checkout";
 import type { Event } from "./dispatch";
 
 export type BashClock = Map<string, { command: string; at: number }>;
@@ -16,6 +17,8 @@ export const bashCall = (
   const { command } = event.input;
   const refusal = refuseLocalTests(command, cwd, note);
   if (refusal !== undefined) return { block: true, reason: refusal };
+  const main = refuseMainCheckoutCommit(command, cwd, note);
+  if (main !== undefined) return { block: true, reason: main };
   const steered = steer(command, cwd);
   if (steered === undefined) {
     clock.set(event.toolCallId, { command, at: Date.now() });

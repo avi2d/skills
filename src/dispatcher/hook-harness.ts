@@ -10,6 +10,7 @@ import { credentialRead, refusedLine, refusedText } from "./credential-reads";
 import type { Change } from "./forbid";
 import { steer, steeredLine, type Steered } from "./job-queue";
 import { refusedTests as harnessRefusedTests } from "./local-tests";
+import { refusedMainCheckout as harnessRefusedMainCheckout } from "./main-checkout";
 import { readProject, type Project } from "./project";
 import { cappedNote, repoFiles } from "./repo-walk";
 import { hear, isPlace, listenFor, readTranscript, type EntryReader, type Place } from "./transcript";
@@ -345,6 +346,10 @@ export function refusedCommit(hook: Hook, payload: Payload): string | undefined 
 
 export function refusedTests(hook: Hook, payload: Payload): string | undefined {
   return harnessRefusedTests(hook, payload, (line) => note(sessionOf(payload), line));
+}
+
+export function refusedMainCheckout(hook: Hook, payload: Payload): string | undefined {
+  return harnessRefusedMainCheckout(hook, payload, (line) => note(sessionOf(payload), line));
 }
 
 export async function answer(payload: Payload, reply: () => Promise<string | undefined>): Promise<void> {

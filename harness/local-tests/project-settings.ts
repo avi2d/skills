@@ -6,7 +6,11 @@ export const SETTINGS_FILE = ".skills.json";
 type ReadSettings =
   | {
       path: string;
-      settings: { agentTests: Exclude<ReturnType<typeof agentTests>, string>; rules: Exclude<ReturnType<typeof rules>, string> };
+      settings: {
+        agentTests: Exclude<ReturnType<typeof agentTests>, string>;
+        agentWorktree: Exclude<ReturnType<typeof agentWorktree>, string>;
+        rules: Exclude<ReturnType<typeof rules>, string>;
+      };
       migration?: string;
     }
   | { path: string; unreadable: string; lenient?: { testCommands: string[]; testScripts: string[] } };
@@ -62,6 +66,14 @@ function agentTests(value: unknown, legacy: boolean) {
   return { allowLocal, testCommands, testScripts, notTestCommands, evalConfigs };
 }
 
+function agentWorktree(value: unknown) {
+  const read = object(value === undefined ? {} : value, ["allowMainCheckout"], "agentWorktree");
+  if (typeof read === "string") return read;
+  const allow = read.allowMainCheckout;
+  if (allow !== undefined && typeof allow !== "boolean") return "agentWorktree.allowMainCheckout must be a boolean";
+  return { allowMainCheckout: allow ?? false };
+}
+
 function rules(value: unknown) {
   const read = object(value === undefined ? {} : value, ["on", "off"], "rules");
   if (typeof read === "string") return read;
@@ -93,16 +105,18 @@ function decode(path: string, value: unknown): ReadSettings {
   const lenient = lenientLists(value);
   const failed = (reason: string): ReadSettings =>
     ({ path, unreadable: reason, ...(lenient === undefined ? {} : { lenient }) });
-  const read = object(value, ["$schema", "agentTests", "localTests", "rules"]);
+  const read = object(value, ["$schema", "agentTests", "localTests", "agentWorktree", "rules"]);
   if (typeof read === "string") return failed(read);
   if (read.$schema !== undefined && typeof read.$schema !== "string") return failed("$schema must be a string");
   const legacy = read.localTests !== undefined;
   if (legacy && read.agentTests !== undefined) return failed("sets both localTests and agentTests. Use agentTests only");
   const tests = agentTests(legacy ? read.localTests : read.agentTests, legacy);
   if (typeof tests === "string") return failed(tests);
+  const worktree = agentWorktree(read.agentWorktree);
+  if (typeof worktree === "string") return failed(worktree);
   const switches = rules(read.rules);
   if (typeof switches === "string") return failed(switches);
-  const settings = { agentTests: tests, rules: switches };
+  const settings = { agentTests: tests, agentWorktree: worktree, rules: switches };
   if (!legacy) return { path, settings };
   const renames = Object.entries(LEGACY_KEYS).map(([key, old]) => `${old} to agentTests.${key}`);
   return { path, settings, migration: `Replace localTests in ${path}: rename ${renames.join(", ")} and invert blocked.` };
