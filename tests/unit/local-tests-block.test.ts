@@ -406,3 +406,28 @@ test("lets CI run tests instead of applying the local block", () => {
   process.env.CI = "true";
   expect(refuseLocalTests("bun test", root)).toBeUndefined();
 });
+
+function scriptedRepo(name: string, scripts: Record<string, string>): string {
+  const dir = repoWith(name, { testCommands: ["checks-test"] });
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts }));
+  mkdirSync(join(dir, "tests", "unit"), { recursive: true });
+  writeFileSync(join(dir, "tests", "unit", "a.test.ts"), "");
+  return dir;
+}
+
+test.each(["bunx checks-test --changed", "bun run test:fast", "vitest run --changed", "vitest --changed=HEAD~1"])(
+  "leaves %s available rather than reading a run of the changed tests as the whole suite",
+  (command) => {
+    delete process.env.CI;
+    expect(runsTests(command, scriptedRepo("changed", { "test:fast": "checks-test --changed" }))).toBe(false);
+  },
+);
+
+test.each(["bun run test:unit", "bun run test:unit --bail", "bun run test tests/unit/a.test.ts", "bun run test:fast tests/unit/a.test.ts"])(
+  "still refuses %s rather than treating any script argument as a narrowing",
+  (command) => {
+    delete process.env.CI;
+    const dir = scriptedRepo("unnarrowed", { "test:unit": "checks-test --tier=unit", test: "checks-test --tier=unit && checks-test --tier=e2e", "test:fast": "bun run test:unit; echo done" });
+    expect(runsTests(command, dir)).toBe(true);
+  },
+);

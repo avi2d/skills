@@ -8,7 +8,7 @@ import { readSkillsSettings } from "./project-settings";
 export const LOCAL_TESTS_LINE = "local-tests: refused a test command";
 
 const REFUSAL = "Agents do not run the whole test suite locally. Run only the tests your task touches, named by file, directory or test name, such as `bun test tests/unit/parser.test.ts`, `bun test -t parser` or `pytest -k parser`.";
-const FILTER_FLAGS = new Set(["-t", "--test-name-pattern", "--testNamePattern", "-k", "-m", "-g", "--grep", "-run"]);
+const FILTER_FLAGS = new Set(["-t", "--test-name-pattern", "--testNamePattern", "-k", "-m", "-g", "--grep", "-run", "--changed"]);
 const PATH_FLAGS = new Set([
   "--preload", "--require", "--import", "-r", "-c", "--config", "--cwd", "--root", "--dir", "--rootdir", "--manifest-path", "--coverage-dir", "--env-file", "--setupFiles",
 ]);
@@ -149,6 +149,13 @@ function recognisedRunner(words: readonly string[], cwd: string, scan: Scan): bo
   return extraAt(cachedRoot(cwd, scan), scan).includes(tool);
 }
 
+function namesRunner(command: string, cwd: string, scan: Scan): boolean {
+  return segments(command).some((segment) => {
+    const words = commandWords(texts(segment)).map((word, at) => (at === 0 ? program(word) : word));
+    return recognisedRunner(uvDelegated(words) ?? words, cwd, scan);
+  });
+}
+
 function managerRunner(words: readonly string[], cwd: string, scan: Scan): boolean {
   const tool = words[0] ?? "";
   if (!PACKAGES.has(tool)) return false;
@@ -183,6 +190,13 @@ function checksBody(body: string, cwd: string, scan: Scan): boolean {
   });
 }
 
+function bodyDirectories(script: string, called: string, home: string, scan: Scan): string[] | undefined {
+  const inner = testDirectories(called, home, scan);
+  if (inner.length > 0) return inner;
+  if (checksBody(script, home, scan) || namesRunner(called, home, scan)) return [];
+  return undefined;
+}
+
 function scriptDirectories(words: readonly string[], cwd: string, scan: Scan): string[] {
   const { name: script, rest } = scriptCall(words);
   if (!script || script === "eval") return [];
@@ -195,12 +209,8 @@ function scriptDirectories(words: readonly string[], cwd: string, scan: Scan): s
     return [home];
   }
   const value = scriptsAt(home)[script];
-  if (typeof value === "string") {
-    const depth = childScan(scan, key);
-    const inner = testDirectories(value, home, depth);
-    if (inner.length > 0) return inner;
-    if (checksBody(value, home, depth)) return [];
-  }
+  const body = typeof value === "string" ? bodyDirectories(value, value, home, childScan(scan, key)) : undefined;
+  if (body !== undefined) return body;
   if (directRunner([script, ...rest], commandDir(words, cwd), scan)) return [home];
   return TEST_SCRIPT.test(script) ? [home] : [];
 }
