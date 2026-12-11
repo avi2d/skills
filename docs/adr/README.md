@@ -106,5 +106,6 @@
 | [0120](0120-a-rule-that-comes-into-force-later-stays-where-it-went-in.md) | A Rule that comes into force later stays where it went in | Accepted | `src/dispatcher/pi-dispatcher.ts`, `src/dispatcher/pi-placement.ts` |
 | [0121](0121-no-mistakes-leaves-the-harness.md) | no-mistakes leaves the harness | Accepted | `src/generate/generate.ts`, `src/generate/link.ts`, `src/monitor/build-manifest.ts`, `src/monitor/installed.ts`, `scripts/ci-test.sh` |
 | [0122](0122-the-verdict-gate-leaves-the-dispatcher.md) | The verdict gate leaves the Dispatcher | Accepted | `src/dispatcher/dispatch.ts`, `src/dispatcher/hook-harness.ts`, `src/dispatcher/pi-dispatcher.ts`, `src/dispatcher/run-state.ts`, `.github/workflows/ci.yml`, `.github/actions/setup/action.yml`, `scripts/ci-test.sh`, `package.json` |
+| [0123](0123-agents-edit-in-a-git-worktree-and-the-main-checkout-refuses-writes-and-commits.md) | Agents edit in a git worktree, and the main checkout refuses writes and commits | Accepted | `harness/main-checkout/main-checkout.ts`, `src/dispatcher/pi-bash.ts`, `src/dispatcher/pi-dispatcher.ts`, `src/dispatcher/hook-harness.ts`, `src/dispatcher/claude-dispatcher.ts`, `src/dispatcher/codex-dispatcher.ts`, `schema/skills.schema.json`, `harness/local-tests/project-settings.ts`, `docs/repository-settings.md` |
 
 <!-- end generated adr-index -->
