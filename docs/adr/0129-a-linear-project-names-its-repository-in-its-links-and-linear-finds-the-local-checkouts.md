@@ -28,5 +28,5 @@ The folders are read only when some issue's project has a link.
 
 A project gets its repository in Linear's interface, on any machine, with no change to this repository.
 A repository cloned outside `~/Projects`, or not cloned on this machine, shows no checkouts, and the Skill asks the person rather than guessing.
-A project with several repositories needs each issue to say which one, so the Skill reads a `Repository:` line in the issue's description and otherwise asks.
+An issue's `Repository:` line in its description wins over the project's links, so a project with several repositories says per issue which one, and the Skill asks when neither settles it.
 Two folders with the same origin, such as a second clone, both appear, and the Skill takes the one named like the repository.

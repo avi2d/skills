@@ -77,13 +77,15 @@ git -C <repo> worktree add --no-track ~/.avi2d/worktrees/<name>/<task> -b <type>
 A task that only reads, such as research, runs in `<repo>` with no worktree.
 A task from a Linear issue takes the issue's `branch` in place of `<type>/<task>`, so Linear links the pull request to the issue.
 
-A task from a Linear issue takes `<repo>` from the issue's `links`, because a project names its repository in its Resources:
+A task from a Linear issue finds `<repo>` in this order, because an issue can name its repository and a project names its repositories in its Resources:
 
-- When one link has `checkouts`, `<repo>` is its checkout.
-  When it has several, take the one whose folder name is the last part of the link's URL, and otherwise ask the person.
-- When several links have `checkouts`, take the one the issue's description names in a `Repository:` line, and otherwise ask the person.
-- When no link has `checkouts`, start nothing for that issue.
-  Ask the person where its repository is, and suggest adding the repository's URL to the project's Resources in Linear.
+1. A `Repository:` line in the issue's description names it, as a folder or as one of the issue's `links`.
+   When that folder does not exist, start nothing for that issue and ask the person.
+1. Otherwise, when one link has `checkouts`, `<repo>` is its checkout.
+   When it has several, take the one whose folder name is the last part of the link's URL, and otherwise ask the person.
+1. Otherwise, when several links have `checkouts`, ask the person which one.
+1. When no link has `checkouts`, start nothing for that issue.
+   Ask the person where its repository is, and suggest adding the repository's URL to the project's Resources in Linear.
 
 Your file tools and `git -C` reach only this machine. For a task on another machine:
 
