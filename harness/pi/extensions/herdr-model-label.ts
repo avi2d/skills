@@ -1,9 +1,8 @@
 import net from "node:net";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { onSessionEvents } from "./herdr-model-label/session-events";
+import type { Env, Handler, ModelRef, Pi, ThinkingLevel, Usage } from "./herdr-model-label/types";
 
 export const SOURCE = "skills:pi-model";
-
-export type Env = Readonly<Record<string, string | undefined>>;
 
 export type HerdrPane = { readonly socket: string; readonly pane: string };
 
@@ -17,12 +16,9 @@ export function herdrPane(env: Env, os: NodeJS.Platform = process.platform): Her
 import { hcTerminalId, installHcLabel, runHcLabel } from "./herdr-model-label/hc-label";
 
 export { hcLabelArgs, hcTerminalId, HC_TIMEOUT_MS, installHcLabel, MODEL_LABEL_KEY, modelLabel, runHcLabel, type LabelSink } from "./herdr-model-label/hc-label";
+export type { Context, ModelRef, Pi, ThinkingLevel, Usage } from "./herdr-model-label/types";
 
 export const MAX_TOKEN = 79;
-
-export type Usage = { readonly tokens: number | null; readonly contextWindow: number };
-
-export type ModelRef = { readonly provider: string; readonly id: string };
 
 export type Family = "claude" | "codex" | "deepseek" | "muse";
 
@@ -73,8 +69,6 @@ function markedName(model: ModelRef): string {
   const rest = model.id.startsWith(prefix) ? model.id.slice(prefix.length) : model.id;
   return `${FAMILY_MARK[name]}  ${shownName(rest)}`;
 }
-
-export type ThinkingLevel = ReturnType<ExtensionAPI["getThinkingLevel"]>;
 
 const THINKING_MARK = {
   off: "",
@@ -270,25 +264,6 @@ export function deliverAsPaneAgent(
   };
 }
 
-export type Context = {
-  readonly mode: ExtensionContext["mode"];
-  readonly model: ModelRef | undefined;
-  getContextUsage(): Usage | undefined;
-};
-
-type Handler = (event: unknown, ctx: Context) => void;
-
-export type Pi = {
-  on(event: "session_start", handler: Handler): unknown;
-  on(event: "model_select", handler: Handler): unknown;
-  on(event: "thinking_level_select", handler: Handler): unknown;
-  on(event: "turn_end", handler: Handler): unknown;
-  on(event: "session_compact", handler: Handler): unknown;
-  on(event: "session_tree", handler: Handler): unknown;
-  on(event: "session_shutdown", handler: () => Promise<void>): unknown;
-  getThinkingLevel(): ThinkingLevel;
-};
-
 export type Clock = {
   readonly now: () => number;
   readonly every: (ms: number, tick: () => void) => () => void;
@@ -348,11 +323,7 @@ export function install(pi: Pi, pane: string, deliver: (request: Request) => unk
     stopTimer = clock.every(REFRESH_MS, report);
     observe(event, ctx);
   });
-  pi.on("model_select", observe);
-  pi.on("thinking_level_select", observe);
-  pi.on("turn_end", observe);
-  pi.on("session_compact", observe);
-  pi.on("session_tree", observe);
+  onSessionEvents(pi, observe);
   pi.on("session_shutdown", async () => {
     stop();
     latest = undefined;

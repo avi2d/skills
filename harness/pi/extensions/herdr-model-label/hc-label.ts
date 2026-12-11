@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import type { Context, Env, ModelRef, Pi } from "../herdr-model-label";
+import { onSessionEvents } from "./session-events";
+import type { Env, Handler, ModelRef, Pi } from "./types";
 
 export const MODEL_LABEL_KEY = "pi.model";
 
@@ -43,7 +44,7 @@ export function installHcLabel(pi: Pi, terminalId: string, setLabel: LabelSink):
     }
   };
 
-  const observe = (_event: unknown, ctx: Context): void => {
+  const observe: Handler = (_event, ctx) => {
     if (ctx.mode !== "tui") return;
     const next = modelLabel(ctx.model);
     if (next === undefined) return;
@@ -53,11 +54,7 @@ export function installHcLabel(pi: Pi, terminalId: string, setLabel: LabelSink):
   };
 
   pi.on("session_start", observe);
-  pi.on("model_select", observe);
-  pi.on("thinking_level_select", observe);
-  pi.on("turn_end", observe);
-  pi.on("session_compact", observe);
-  pi.on("session_tree", observe);
+  onSessionEvents(pi, observe);
   pi.on("session_shutdown", async () => {
     if (current === undefined) return;
     current = undefined;
