@@ -3,11 +3,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { compileGlob, expandHome, flagDir, hasConfig, program, SCRIPT_RUNNERS, segments, skipFlags, stripped, texts } from "./shell-commands";
 
-import { readSkillsSettings, SETTINGS_FILE } from "./project-settings";
+import { readSkillsSettings } from "./project-settings";
 
 export const LOCAL_TESTS_LINE = "local-tests: refused a test command";
 
-const REFUSAL = `Local agent tests are blocked. To allow them, set agentTests.allowLocal to true in ${SETTINGS_FILE}. CI is the test run.`;
+const REFUSAL = "Agents do not run the whole test suite locally. Run only the tests your task touches, named by file, directory or test name, such as `bun test tests/unit/parser.test.ts`, `bun test -t parser` or `pytest -k parser`.";
+const FILTER_FLAGS = new Set(["-t", "--test-name-pattern", "--testNamePattern", "-k", "-m", "-g", "--grep", "-run"]);
+const PATH_FLAGS = new Set([
+  "--preload", "--require", "--import", "-r", "-c", "--config", "--cwd", "--root", "--dir", "--rootdir", "--manifest-path", "--coverage-dir", "--env-file", "--setupFiles",
+]);
+const WHOLE_TREE = new Set([".", "./", "./...", "..."]);
+const VITEST_COMMANDS = new Set(["run", "watch", "dev", "related"]);
 const RUNNERS = new Set(["pytest", "vitest", "jest", "playwright", "mocha", "ava", "tap", "stryker"]);
 const PACKAGES = new Set(["npm", "pnpm", "yarn", "bun"]);
 
@@ -28,10 +34,14 @@ function scriptCall(words: readonly string[]): { name: string | undefined; rest:
   return { name: undefined, rest: [] };
 }
 
-function packageDir(words: readonly string[], cwd: string): string {
+function commandDir(words: readonly string[], cwd: string): string {
   const dash = words.indexOf("--");
   const scoped = dash === -1 ? words.slice(1) : words.slice(1, dash);
-  const here = flagDir(scoped, cwd, words[0] ?? "", true);
+  return flagDir(scoped, cwd, words[0] ?? "", true);
+}
+
+function packageDir(words: readonly string[], cwd: string): string {
+  const here = commandDir(words, cwd);
   let at = here;
   for (;;) {
     if (existsSync(join(at, "package.json"))) return at;
@@ -50,6 +60,41 @@ function scriptsAt(cwd: string): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+function filterFlag(word: string): boolean {
+  return FILTER_FLAGS.has(word.split("=")[0] ?? "");
+}
+
+// A word after an option the list does not know may be that option's value, so only a path that exists counts there.
+function target(word: string, afterOption: boolean, cwd: string): boolean {
+  if (word.startsWith("-") || WHOLE_TREE.has(word) || /[$`]/.test(word)) return false;
+  return !afterOption || existsSync(resolve(cwd, expandHome(word)));
+}
+
+function narrowsTheSuite(args: readonly string[], cwd: string): boolean {
+  for (let at = 0; at < args.length; at += 1) {
+    const word = args[at] ?? "";
+    if (filterFlag(word)) return true;
+    if (PATH_FLAGS.has(word)) at += 1;
+    else if (target(word, (args[at - 1] ?? "").startsWith("-") && args[at - 1] !== "--", cwd)) return true;
+  }
+  return false;
+}
+
+function runnerArgs(words: readonly string[]): readonly string[] {
+  const tool = words[0] ?? "";
+  if (tool === "vitest" && VITEST_COMMANDS.has(words[1] ?? "")) return words.slice(2);
+  if (tool === "playwright") return words.slice(2);
+  if (bunLikeTool(tool)) return words.slice(skipFlags(words, 1) + 1);
+  if (pythonTool(tool)) return words.slice(words.indexOf("-m") + 2);
+  if (tool === "node") return words.slice(1).filter((word) => word !== "--test");
+  return words.slice(1);
+}
+
+function suiteRun(words: readonly string[], cwd: string): boolean {
+  if (words[0] === "stryker") return true;
+  return !narrowsTheSuite(runnerArgs(words), cwd);
 }
 
 function playwrightTarget(tool: string, arg: string): boolean {
@@ -126,18 +171,20 @@ function extraAt(root: string, scan: Scan): string[] {
   return listAt(root, scan, "testCommands");
 }
 
-function uvDelegated(words: readonly string[], tool: string, cwd: string, scan: Scan): boolean | undefined {
-  if (tool === "uvx") {
-    const rest = words.slice(skipFlags(words, 1));
-    return rest.length > 0 && directRunner(rest, cwd, scan);
-  }
+function uvDelegated(words: readonly string[]): string[] | undefined {
+  const tool = words[0] ?? "";
+  if (tool === "uvx") return words.slice(skipFlags(words, 1));
   if (tool !== "uv" && tool !== "poetry") return undefined;
   const at = skipFlags(words, 1);
-  if (words[at] !== "run") return false;
-  const rest = words.slice(skipFlags(words, at + 1));
-  return rest.length > 0 && directRunner(rest, cwd, scan);
+  return words[at] === "run" ? words.slice(skipFlags(words, at + 1)) : [];
 }
 function directRunner(words: readonly string[], cwd: string, scan: Scan): boolean {
+  const delegated = uvDelegated(words);
+  if (delegated !== undefined) return delegated.length > 0 && directRunner(delegated, cwd, scan);
+  return recognisedRunner(words, cwd, scan) && suiteRun(words, cwd);
+}
+
+function recognisedRunner(words: readonly string[], cwd: string, scan: Scan): boolean {
   const tool = words[0] ?? "";
   if (tool === "playwright" || tool === "stryker") return playwrightTarget(tool, words[1] ?? "");
   if (tool === "vitest" && hasConfig(words.slice(1), pathsAt(cachedRoot(cwd, scan), scan, "evalConfigs"))) return false;
@@ -145,8 +192,6 @@ function directRunner(words: readonly string[], cwd: string, scan: Scan): boolea
   if (bunLikeTool(tool)) return (words[skipFlags(words, 1)] ?? "") === "test";
   if (tool === "node") return words.slice(1).includes("--test");
   if (pythonTool(tool)) return pythonModuleTest(words);
-  const delegated = uvDelegated(words, tool, cwd, scan);
-  if (delegated !== undefined) return delegated;
   return extraAt(cachedRoot(cwd, scan), scan).includes(tool);
 }
 
@@ -204,7 +249,7 @@ function scriptDirectories(words: readonly string[], cwd: string, scan: Scan): s
     if (inner.length > 0) return inner;
     if (checksBody(value, home, depth)) return [];
   }
-  if (directRunner([script, ...rest], home, scan)) return [home];
+  if (directRunner([script, ...rest], commandDir(words, cwd), scan)) return [home];
   return TEST_SCRIPT.test(script) ? [home] : [];
 }
 

@@ -28,7 +28,7 @@ test.each([
     });
     expect(ran.status).toBe(0);
     expect(ran.stdout).toContain('"permissionDecision":"deny"');
-    expect(ran.stdout).toContain("CI is the test run");
+    expect(ran.stdout).toContain("Agents do not run the whole test suite locally");
     const log = readFileSync(join(root, "state", "skills", "dispatch.log"), "utf8");
     expect(log).toContain(LOCAL_TESTS_LINE);
     const migration = log.split("\n").filter((line) => line.includes("Replace localTests"));
