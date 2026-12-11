@@ -35,6 +35,7 @@ export type Bundle = {
 
 const CORE_FILES = {
   "harness/local-tests/local-tests.ts": "local-tests.ts",
+  "harness/main-checkout/main-checkout.ts": "main-checkout.ts",
   "src/dispatcher/dispatch.ts": "dispatch.ts",
   "src/dispatcher/dispatch-types.ts": "dispatch-types.ts",
   "src/dispatcher/dispatch-log.ts": "dispatch-log.ts",

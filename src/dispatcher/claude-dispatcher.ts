@@ -16,6 +16,7 @@ import {
   readOf,
   readPayload,
   refusedCommit,
+  refusedMainCheckout,
   refusedRead,
   refusedTests,
   sessionOf,
@@ -210,7 +211,7 @@ if (import.meta.main) {
     await answer(payload, async () =>
       carrier
         ? carry(payload, slot)
-        : (refusedRead(name, payload) ?? refusedCommit(name, payload) ?? refusedTests(name, payload) ?? handle(CLAUDE, loadedHook(INDEX_PATH, "claude-code", name, payload, EXECUTING_BUILD), name, payload)),
+        : (refusedRead(name, payload) ?? refusedCommit(name, payload) ?? refusedTests(name, payload) ?? refusedMainCheckout(name, payload) ?? handle(CLAUDE, loadedHook(INDEX_PATH, "claude-code", name, payload, EXECUTING_BUILD), name, payload)),
     );
     if (name === "UserPromptSubmit" && !carrier) release(payload);
   }
