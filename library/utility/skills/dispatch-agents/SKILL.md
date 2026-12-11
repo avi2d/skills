@@ -1,6 +1,6 @@
 ---
 name: dispatch-agents
-description: "Dispatch a person's message to agents in herdr: split it into independent tasks, pick each task's model from agent-dispatch's rules and the current quota, and start one pi agent per task, bound to this session or in a tab of its own. Use when a person asks to dispatch, delegate or hand out work to agents."
+description: "Dispatch a person's message to agents in herdr: split it into independent tasks, pick each task's model from the dispatch map and the current quota, and start one pi agent per task, bound to this session or in a tab of its own. Use when a person asks to dispatch, delegate or hand out work to agents."
 kind: skill
 source: local
 harnesses: [pi, claude-code, codex]
@@ -25,29 +25,22 @@ Done when every request in the message belongs to exactly one task.
 
 ## 2. Pick each task's model
 
-The rules live in the repository `avi2d/agent-dispatch`.
-Read them through its CLI, from a clone of its default branch, so the rules and the quota logic keep one source.
+The rules are in [dispatch-map.json](dispatch-map.json), one map for every project.
+`bun run model-pick` in the skills checkout reads them, so the rules and the quota walk keep one source.
 
-1. Get the clone:
-
-   ```sh
-   gh repo clone avi2d/agent-dispatch /tmp/dispatch-agents/agent-dispatch -- --depth 1 || git -C /tmp/dispatch-agents/agent-dispatch pull --ff-only
-   ```
-
-   If both fail, start nothing and give the person the error.
-   Below, `dispatch` stands for `bun /tmp/dispatch-agents/agent-dispatch/src/cli.ts`.
-1. The project is the folder in `/tmp/dispatch-agents/agent-dispatch/projects` named for the repository the task works in, and `maracuya_bots_backend` when there is none.
-1. Run `dispatch rules --project <project>`.
+1. Find the checkout: `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
+   Below, `model-pick` stands for `bun run --cwd <that checkout> --silent model-pick`.
+1. Run `model-pick rules`.
    It prints each rule's `id` and `when`.
    Give each task the first rule whose `when` fits it.
    A task that no rule fits gets no `--rule`, which takes the default list.
-1. Run `dispatch pick-model --project <project> --rule <id>` for each task.
+1. Run `model-pick pick --rule <id>` for each task.
    It reads `subquo read --json` and walks the rule's `use` list in order: the first candidate whose account has quota above its floor is `picked`, with its `model` and `effort`, and every earlier one is in `skipped` with its reason.
    - Exit code 2 means no candidate has quota: start nothing for that task, and give the person the `skipped` reasons.
    - `"approval": "person"` in the output means the person approves that task before it starts.
 1. Check that pi takes the model: `pi --list-models <model>` prints a row whose provider and model are the two halves of the id.
-   The rules name models as `<provider>/<model>` in pi's own providers, `claude-bridge`, `openai` and `opencode-go`, so the id passes to `--model` unchanged.
-   When pi prints no such row, start nothing for that task and tell the person which id agent-dispatch has to change.
+   The map names models as `<provider>/<model>` in pi's own providers, `claude-bridge`, `openai` and `opencode-go`, so the id passes to `--model` unchanged.
+   When pi prints no such row, start nothing for that task and tell the person which id the map has to change.
 
 Done when every task has a model and an effort from `picked`, or a reason it will not start.
 
