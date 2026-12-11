@@ -112,5 +112,6 @@
 | [0126](0126-jev-picks-a-dispatched-tasks-rule-and-the-agent-picks-below-a-threshold.md) | Jev picks a dispatched task's rule, and the agent picks below a threshold | Accepted | `src/model-pick/rule-choice.ts` |
 | [0127](0127-the-dispatch-agents-skill-starts-agents-on-another-machine-through-hc.md) | The dispatch-agents Skill starts agents on another machine through hc | Accepted | `library/utility/skills/dispatch-agents/SKILL.md` |
 | [0128](0128-the-dispatch-agents-skill-reads-linear-issues-with-a-command-that-takes-the-key-from-linear-api-key.md) | The dispatch-agents Skill reads Linear issues with a command that takes the key from LINEAR_API_KEY | Accepted | `src/linear/linear.ts` |
+| [0129](0129-a-linear-project-names-its-repository-in-its-links-and-linear-finds-the-local-checkouts.md) | A Linear project names its repository in its links, and linear finds the local checkouts | Accepted | `src/linear/checkouts.ts` |
 
 <!-- end generated adr-index -->
