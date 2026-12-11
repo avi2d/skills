@@ -91,7 +91,7 @@ Done when each task has a brief, and each task that changes files has a worktree
 
 ## 4. Start the agents
 
-A bound agent is a child of your terminal: it ends when you end, and herdr shows it under your terminal.
+A bound agent is a child of your terminal: it ends when you end, and the terminal app shows it under your terminal.
 
 ```sh
 hc run --bg --name <task> --cwd <worktree> pi --model <model> --thinking <effort> @/tmp/dispatch-agents/<task>.md

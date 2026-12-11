@@ -14,7 +14,7 @@ Amends 0125: a task can run on a machine other than the one the Skill runs on.
 
 The owner works on several machines, and asked whether a session on one can start agents on another, bound to it or not.
 `hc` already reaches the machines that `hc machine ls` lists: `hc run --on` starts a terminal there, `hc exec --on` runs a command, and `hc file write --on` writes a file.
-Herdr App keeps a space and its tabs on one machine, and `space.new --machine` makes a space on another.
+The terminal app keeps a space and its tabs on one machine, and `space.new --machine` makes a space on another.
 Trials on the owner's second machine showed what holds across machines:
 a child there keeps the session's terminal as its parent, `hc wait --children all` counts it, and its exit reaches the parent.
 A child that sends to its parent by the bare id fails there, while the address in its own `parent` field, which carries the machine's name, reaches the parent.
@@ -32,7 +32,7 @@ Every bound agent, here or there, reports to the address in its own `parent` fie
 
 ## Consequences
 
-An unbound agent on another machine shows in Herdr App under that machine's space, not in the space the session runs in.
+An unbound agent on another machine shows in the terminal app under that machine's space, not in the space the session runs in.
 The quota `model-pick` reads is this machine's, so a pick holds on the other machine only when its pi is logged in to the same accounts.
 The checkout has to sit at the same path under each home; a repository elsewhere stops for the person.
 
