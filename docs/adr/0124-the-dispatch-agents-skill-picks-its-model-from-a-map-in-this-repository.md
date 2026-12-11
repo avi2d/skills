@@ -1,7 +1,7 @@
 ---
 governs: [src/model-pick/model-pick.ts, src/model-pick/pick.ts, src/model-pick/schemas.ts, library/utility/skills/dispatch-agents/dispatch-map.json]
 ---
-# 123. The dispatch-agents Skill picks its model from a map in this repository
+# 124. The dispatch-agents Skill picks its model from a map in this repository
 
 Date: 2026-12-11
 

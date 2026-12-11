@@ -3,7 +3,7 @@ kind: reference
 ---
 # Repository settings
 
-The Dispatcher reads `.skills.json` at the repository root for Rule switches and agent test settings.
+The Dispatcher reads `.skills.json` at the repository root for Rule switches, agent test settings, and worktree settings.
 The file is optional.
 It holds JSON because the Dispatcher reads it on shell calls without running repository code.
 
@@ -18,6 +18,8 @@ It holds JSON because the Dispatcher reads it on shell calls without running rep
 | `agentTests.testScripts` | array of strings | `[]` | Lists globs for script paths that start tests and enter the test queue. |
 | `agentTests.notTestCommands` | array of strings | `[]` | Names checks that do not run tests, so a test-named package script that runs only those checks can run. |
 | `agentTests.evalConfigs` | array of strings | `[]` | Lists globs for Vitest config paths that run evaluations and enter the eval queue. |
+| `agentWorktree` | object | `{}` | Groups settings for main checkout edits. |
+| `agentWorktree.allowMainCheckout` | boolean | `false` | Lets agents write and commit in the main checkout when `true`. |
 | `rules` | object | `{}` | Groups switches for catalogued Rules. |
 | `rules.on` | array of strings | `[]` | Activates Rules the session's Profile leaves out, without changing their triggers. |
 | `rules.off` | array of strings | `[]` | Deactivates Rules and their write refusals. |
@@ -37,6 +39,15 @@ It does not inspect arbitrary scripts or computed shell commands.
 In a glob, `*` matches characters within one path component, not across a `/`.
 The glob matches the end of the path as typed, so `evals/vitest.config.ts` matches `./evals/vitest.config.ts` too.
 The Dispatcher ignores invalid globs.
+
+## Main checkout
+
+Without an opt-in, the Dispatcher refuses file writes and git commits in the main checkout.
+A main checkout is the original clone, where `git rev-parse --git-dir` equals `git rev-parse --git-common-dir`.
+A linked worktree passes, and a path outside any repository passes.
+With `CI=true`, the Dispatcher does not apply the main checkout block.
+The refusal tells the agent to create a worktree and work there.
+A repository that opts out sets `agentWorktree.allowMainCheckout` to `true`.
 
 ## Errors
 

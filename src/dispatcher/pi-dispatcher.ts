@@ -29,6 +29,7 @@ import { START, type RunState } from "./run-state";
 import { logLine } from "./dispatch-log";
 import { COMMIT_IDENTITY_LINE, commitIdentity } from "./commit-identity";
 import { credentialRead, refusedLine, refusedText } from "./credential-reads";
+import { refuseMainCheckoutWrite } from "./main-checkout";
 import type { Change, ClaudeEdit } from "./forbid";
 import { bashCall, finishedBash } from "./pi-bash";
 import { readProject } from "./project";
@@ -213,6 +214,8 @@ function onToolCall(dispatcher: Dispatcher, event: ToolCallEvent, ctx: Extension
     note(dispatcher, COMMIT_IDENTITY_LINE);
     return { block: true, reason: identity };
   }
+  const mainWrite = (isToolCallEventType("write", event) || isToolCallEventType("edit", event)) ? refuseMainCheckoutWrite(event.input.path, ctx.cwd, (line) => note(dispatcher, line)) : undefined;
+  if (mainWrite !== undefined) return { block: true, reason: mainWrite };
   const writing = isToolCallEventType("write", event) || isToolCallEventType("edit", event);
   const changes: Change[] = [];
   if (isToolCallEventType("write", event)) {

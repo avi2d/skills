@@ -46,6 +46,19 @@
         }
       }
     },
+    "agentWorktree": {
+      "type": "object",
+      "description": "Whether agents may edit the repository main checkout directly.",
+      "default": {},
+      "additionalProperties": false,
+      "properties": {
+        "allowMainCheckout": {
+          "type": "boolean",
+          "description": "Whether agents may write and commit in the main checkout. CI may run there in either case.",
+          "default": false
+        }
+      }
+    },
     "rules": {
       "type": "object",
       "description": "Rule switches for this repository.",
