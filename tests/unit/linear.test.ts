@@ -113,11 +113,11 @@ describe("a Linear reply", () => {
   test("a project link to a cloned repository carries its checkouts and any other link carries none", async () => {
     const links = [{ label: "Repository", url: "https://github.com/acme/mobile" }, { label: "Design", url: "https://www.figma.com/file/abc/Mobile" }];
     const { post } = answering(ok({ data: { i0: { ...node("ENG-1"), project: { name: "Mobile", externalLinks: { nodes: links } } } } }));
-    const cloned = Effect.succeed<Checkouts>(new Map([["github.com/acme/mobile", ["/home/a/Projects/mobile"]]]));
+    const cloned = Effect.succeed<Checkouts>(new Map([["github.com/acme/mobile", ["/work/mobile"]]]));
     const [issue] = await valueOf(run(command("ENG-1"), post, cloned));
     expect(issue?.project).toBe("Mobile");
     expect(issue?.links).toEqual([
-      { label: "Repository", url: "https://github.com/acme/mobile", checkouts: ["/home/a/Projects/mobile"] },
+      { label: "Repository", url: "https://github.com/acme/mobile", checkouts: ["/work/mobile"] },
       { label: "Design", url: "https://www.figma.com/file/abc/Mobile", checkouts: [] },
     ]);
   });

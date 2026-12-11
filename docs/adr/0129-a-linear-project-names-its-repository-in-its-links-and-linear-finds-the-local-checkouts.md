@@ -14,7 +14,7 @@ Accepted.
 The owner wants every one of their projects worked through Linear, so the `dispatch-agents` Skill has to learn from an issue which repository its work happens in.
 Linear records nothing about repositories on an issue or a project.
 The owner's projects live in about forty folders under `~/Projects`, on GitHub under their own account, on GitHub under other organisations, and on a self-hosted GitLab.
-The owner chose to keep the link in Linear, over a list in their dotfiles or a field in each repository: one source, seen where they plan the work, and no commit into repositories other people own.
+The owner chose to keep the link in Linear, over a list in their shell configuration or a field in each repository: one source, seen where they plan the work, and no commit into repositories other people own.
 
 ## Decision
 
