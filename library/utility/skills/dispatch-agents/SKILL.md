@@ -21,9 +21,10 @@ This skill starts exactly one agent per task and does none of the tasks itself.
    They also print the project's `links`, each with `checkouts`: the folders under `~/Projects` whose `origin` is the repository the link names.
    When it fails, start nothing for those issues and give the person its message.
    When the person only asked to see issues, show one line per issue with its identifier, priority, state and title, and start nothing until they say which to start.
+   When the person picks issues by a word rather than by identifier, such as "the priority ones", and the word does not name one value of a field, such as `Urgent` priority or the `Todo` state, show the issues you read it as and start nothing until they confirm.
 1. List the tasks in the person's message, each issue read above counting as one.
    Work that edits the same files, or needs another task's result before it can start, stays one task.
-1. Name each task with 1 to 32 characters from `a-z`, `0-9`, `-` and `_`, because the name becomes the terminal's name.
+1. Name each task with 1 to 32 characters from `a-z`, `0-9`, `-` and `_`, because the name becomes a bound agent's terminal name and an unbound agent's tab name.
 1. Read the **flag**.
    The agents are **bound** when the message asks for that in any language, such as "bound", "as children" or "привязанные".
    Otherwise they are **unbound**.
@@ -144,6 +145,7 @@ With none, `herdr-app do space.new --machine <machine> --name "<name>" --folder 
 
 `tab.new` prints the new tab and terminal.
 For each agent, `hc get <terminal>` shows it `live`, with `parent` set to your terminal when bound and `null` when unbound, and `hc read <terminal> --lines 20` shows pi working on the brief.
+An unbound agent's terminal shows `name` as `null`, because `tab.new` names the tab, which its `where` label ends with.
 
 Done when every task that was to start has a live agent on its brief.
 
