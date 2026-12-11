@@ -20,7 +20,8 @@ A Skill step that called the API with `curl` would put the key on a command line
 
 `bun run linear issues <identifier or URL>...` reads every named issue in one GraphQL request and prints each one's title, description, URL, state, team, project, labels and branch as JSON.
 It takes an identifier in any case or a `linear.app` issue URL, and refuses anything else before sending a request.
-Each identifier travels as a GraphQL variable, never inside the query text.
+`bun run linear project <name>` reads a project's open issues in the same shape, Urgent first and no priority last, and fails rather than print a list cut at one page.
+Each identifier and project name travels as a GraphQL variable, never inside the query text.
 It reads the key from `LINEAR_API_KEY` and nowhere else.
 Any issue Linear does not return fails the whole command, naming the identifier.
 A worktree for an issue's task is on the branch Linear names for it.

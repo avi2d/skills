@@ -1,16 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { Effect, Schema } from "effect";
 import { FetchFailed } from "../../src/platform/failures";
-import { identifierOf, parseCommand, requestOf, run, type Answer, type Post } from "../../src/linear/linear";
+import { identifierOf, parseCommand, projectRequestOf, requestOf, run, type Answer, type Post } from "../../src/linear/linear";
 import { said, saidBy, value, valueOf } from "../lib/effect";
 
-const node = (identifier: string) => ({
+const node = (identifier: string, priority = 0) => ({
   identifier,
   title: "Read tickets",
   description: null,
   url: `https://linear.app/acme/issue/${identifier.toLowerCase()}/read-tickets`,
   branchName: `${identifier.toLowerCase()}-read-tickets`,
-  priorityLabel: "No priority",
+  priority,
+  priorityLabel: ["No priority", "Urgent", "High", "Medium", "Low"][priority],
   state: { name: "Todo", type: "unstarted" },
   team: { key: identifier.slice(0, identifier.indexOf("-")) },
   project: null,
@@ -44,7 +45,12 @@ describe("an issue reference", () => {
 
 describe("the issues command", () => {
   test("the same issue named twice is fetched once rather than twice", () => {
-    expect(command("ENG-1", "https://linear.app/acme/issue/eng-1/x", "OPS-2").identifiers).toEqual(["ENG-1", "OPS-2"]);
+    expect(command("ENG-1", "https://linear.app/acme/issue/eng-1/x", "OPS-2")).toEqual({ kind: "issues", identifiers: ["ENG-1", "OPS-2"] });
+  });
+
+  test("a project name in several words is read as one name rather than refused", () => {
+    expect(value(parseCommand(["project", "Mobile", "app"]))).toEqual({ kind: "project", name: "Mobile app" });
+    expect(said(parseCommand(["project"]))).toContain("usage:");
   });
 
   test("no reference or an unreadable one is refused before any request rather than sent", () => {
@@ -59,6 +65,37 @@ describe("the issues command", () => {
     })))(requestOf(["ENG-1", "OPS-2"]));
     expect(request.variables).toEqual({ i0: "ENG-1", i1: "OPS-2" });
     expect(request.query).not.toContain("ENG-1");
+  });
+});
+
+const projectReply = (nodes: unknown[], projects = [{ name: "Mobile" }], hasNextPage = false) =>
+  ok({ data: { projects: { nodes: projects }, issues: { pageInfo: { hasNextPage }, nodes } } });
+
+describe("a project's issues", () => {
+  test("the project name travels as a variable rather than inside the query text", () => {
+    const request = Schema.decodeSync(Schema.fromJsonString(Schema.Struct({
+      query: Schema.String,
+      variables: Schema.Record(Schema.String, Schema.String),
+    })))(projectRequestOf('Mobile" } }'));
+    expect(request.variables).toEqual({ project: 'Mobile" } }' });
+    expect(request.query).not.toContain("Mobile");
+  });
+
+  test("Urgent comes first and no priority comes last rather than first for its 0", async () => {
+    const { post } = answering(projectReply([node("ENG-4", 0), node("ENG-3", 4), node("ENG-2", 2), node("ENG-1", 1), node("ENG-5", 3)]));
+    const issues = await valueOf(run(value(parseCommand(["project", "Mobile"])), post));
+    expect(issues.map(({ identifier, priority }) => `${identifier} ${priority}`))
+      .toEqual(["ENG-1 Urgent", "ENG-2 High", "ENG-5 Medium", "ENG-3 Low", "ENG-4 No priority"]);
+  });
+
+  test("an unknown project fails naming it rather than printing an empty list", async () => {
+    const { post } = answering(projectReply([], []));
+    expect(await saidBy(run(value(parseCommand(["project", "Nope"])), post))).toBe('Linear has no project named "Nope"');
+  });
+
+  test("a project with more open issues than one page fails rather than printing a cut list", async () => {
+    const { post } = answering(projectReply([node("ENG-1", 1)], [{ name: "Mobile" }], true));
+    expect(await saidBy(run(value(parseCommand(["project", "Mobile"])), post))).toContain("more than 100 open issues");
   });
 });
 

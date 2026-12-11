@@ -1,6 +1,6 @@
 ---
 name: dispatch-agents
-description: "Dispatch a person's message to agents in herdr: split it into independent tasks, pick each task's model from the dispatch map and the current quota, and start one pi agent per task, bound to this session or in a tab of its own. Use when a person asks to dispatch, delegate or hand out work to agents."
+description: "Dispatch a person's message to agents in herdr: split it into independent tasks, pick each task's model from the dispatch map and the current quota, and start one pi agent per task, bound to this session or in a tab of its own. Use when a person asks to dispatch, delegate or hand out work to agents, or to list or start Linear issues."
 kind: skill
 source: local
 harnesses: [pi, claude-code, codex]
@@ -13,10 +13,13 @@ This skill starts exactly one agent per task and does none of the tasks itself.
 
 ## 1. Split the message into tasks
 
-1. When the message names Linear issues, by an identifier such as `ENG-123` or by an issue URL, read them first:
-   `bun run --cwd <skills checkout> --silent linear issues <each identifier or URL>`, where the checkout is `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
-   It prints each issue's title, description, URL, state, team, project, labels and `branch`, and reads the key from `LINEAR_API_KEY`.
+1. When the message is about Linear issues, read them first with `linear`, which stands for `bun run --cwd <skills checkout> --silent linear`, where the checkout is `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
+   - `linear issues <each identifier or URL>` reads issues named by an identifier such as `ENG-123` or by an issue URL.
+   - `linear project "<project name>"` reads a project's open issues, most urgent first.
+
+   Both print each issue's title, description, URL, priority, state, team, project, labels and `branch`, and read the key from `LINEAR_API_KEY`.
    When it fails, start nothing for those issues and give the person its message.
+   When the person only asked to see issues, show one line per issue with its identifier, priority, state and title, and start nothing until they say which to start.
 1. List the tasks in the person's message, each issue read above counting as one.
    Work that edits the same files, or needs another task's result before it can start, stays one task.
 1. Name each task with 1 to 32 characters from `a-z`, `0-9`, `-` and `_`, because the name becomes the terminal's name.
