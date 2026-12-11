@@ -39,7 +39,8 @@ When it says `subquo is not on PATH`, start nothing and tell the person to insta
 
 1. Find the checkout: `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
    Below, `model-pick` stands for `bun run --cwd <that checkout> --silent model-pick`.
-1. Run `model-pick pick --task "<the task in one or two sentences>"` for each task.
+1. Run `model-pick pick --task '<the task in one or two sentences>'` for each task.
+   Single quotes pass the backticks and `$` of an issue's text to Jev as written, where double quotes would run them; write each `'` in the task as `'\''`.
    It asks the classifier Jev which rule's `when` fits the task, with `default` when none fits, and sends it the task text and the rules.
    - Exit code 0 and `"ruleBy": "jev"`: Jev chose `rule` with a `confidence` at or above the map's threshold, and the output already holds the pick.
    - Exit code 3 and `"ruleBy": "agent"`: Jev was unsure or unavailable, and `reason` says which. You choose the rule.
