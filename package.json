@@ -23,6 +23,7 @@
     "docs:build": "bun run docs --check && bun test tests/e2e/fleet-names.test.ts",
     "prepare": "checks-vendor --library effect --package effect --repository https://github.com/Effect-TS/effect.git --tag 'effect@{version}' --path packages/effect/package.json",
     "dispatch-report": "bun run src/report/dispatch-report.ts",
+    "model-pick": "bun run src/model-pick/model-pick.ts",
     "context-index": "bun run src/context/context-index.ts",
     "context-report": "bun run src/context/context-report.ts",
     "eval": "vitest run --config evals/vitest.config.ts --configLoader runner"

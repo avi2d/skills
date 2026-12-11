@@ -20,6 +20,10 @@ export class FetchFailed extends Schema.TaggedError<FetchFailed>()("FetchFailed"
   message: Schema.String,
 }) {}
 
+export class BadArguments extends Schema.TaggedError<BadArguments>()("BadArguments", {
+  message: Schema.String,
+}) {}
+
 export class UnloadableBundle extends Schema.TaggedError<UnloadableBundle>()("UnloadableBundle", {
   message: Schema.String,
 }) {}

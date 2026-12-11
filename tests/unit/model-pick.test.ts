@@ -1,0 +1,140 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Exit, Schema } from "effect";
+import { MAP_PATH, NO_ROOM, parseCommand, run } from "../../src/model-pick/model-pick";
+import { pickFrom } from "../../src/model-pick/pick";
+import { DispatchMap, Snapshot } from "../../src/model-pick/schemas";
+import { REPO } from "../../src/generate/link";
+import { said, saidBy, value, valueOf } from "../lib/effect";
+
+const now = Date.parse("2026-12-10T20:00:00Z");
+const later = "2026-12-10T21:00:00Z";
+
+const muse = { model: "opencode-go/muse", effort: "high", floor: 15 };
+const terra = { model: "openai/terra", effort: "high" };
+const fable = { model: "claude-bridge/fable", effort: "medium", scope: "fable" };
+const docs = [muse, terra, fable];
+
+const map = Schema.decodeUnknownSync(DispatchMap)({
+  quota: { command: ["subquo", "read", "--json"], floorPercent: 5 },
+  accounts: { "claude-bridge": { subquo: "claude", account: "main" }, openai: { subquo: "codex" }, "opencode-go": { subquo: "opencode-go" } },
+  rules: [
+    {
+      id: "docs",
+      when: "Docs work",
+      use: docs,
+    },
+  ],
+  default: [{ model: "claude-bridge/opus", effort: "medium" }],
+});
+
+const reading = (provider: string, id: string, windows: unknown[], status = "fresh", validUntil: string | null = later) =>
+  ({ provider, id, observation: { status, validUntil, windows } });
+const window = (id: string, scope: string, percentLeft: number | null, status?: string) =>
+  ({ id, scope, percentLeft, ...(status === undefined ? {} : { status }) });
+const quota = (...accounts: unknown[]) => Schema.decodeUnknownSync(Snapshot)({ accounts }).accounts;
+
+describe("pickFrom", () => {
+  test("skips a candidate under its own floor even when the map's floor is lower", () => {
+    const pick = pickFrom(map, quota(reading("opencode-go", "opencode-go", [window("weekly", "all", 10)]), reading("codex", "codex", [window("weekly", "all", 40)])), docs, now);
+    expect(pick.picked).toEqual({ model: "openai/terra", effort: "high", account: "codex/codex", percentLeft: 40 });
+    expect(pick.skipped).toEqual([{ model: "opencode-go/muse", reason: "opencode-go/opencode-go has 10% left, below 15%" }]);
+  });
+
+  test("counts the lowest window, not the first or the highest", () => {
+    const accounts = quota(reading("opencode-go", "opencode-go", [window("rolling", "all", 100), window("weekly", "all", 74), window("monthly", "all", 87)]));
+    expect(pickFrom(map, accounts, docs, now).picked?.percentLeft).toBe(74);
+  });
+
+  test("ignores another scope's window for a model outside that scope, but counts it for a model inside", () => {
+    const accounts = quota(reading("claude", "main", [window("weekly", "all", 60), window("fable-weekly", "fable", 3)]));
+    expect(pickFrom(map, accounts, map.default, now).picked?.percentLeft).toBe(60);
+    expect(pickFrom(map, accounts, [fable], now).picked).toBeNull();
+  });
+
+  test("does not read a window subquo did not return as zero quota", () => {
+    const accounts = quota(reading("claude", "main", [window("weekly", "all", 22), window("five-hour", "all", null, "not_returned")]));
+    expect(pickFrom(map, accounts, map.default, now).picked?.percentLeft).toBe(22);
+  });
+
+  test("refuses a stale or expired reading instead of trusting its old numbers", () => {
+    const stale = quota(reading("claude", "main", [window("weekly", "all", 90)], "stale"));
+    const expired = quota(reading("claude", "main", [window("weekly", "all", 90)], "fresh", "2026-12-10T19:00:00Z"));
+    expect(pickFrom(map, stale, map.default, now).skipped).toEqual([{ model: "claude-bridge/opus", reason: "claude/main is stale" }]);
+    expect(pickFrom(map, expired, map.default, now).skipped).toEqual([
+      { model: "claude-bridge/opus", reason: "claude/main reading expired at 2026-12-10T19:00:00Z" },
+    ]);
+  });
+
+  test("matches the claude account by id, not the first claude reading", () => {
+    const accounts = quota(reading("claude", "other", [window("weekly", "all", 90)]), reading("claude", "main", [window("weekly", "all", 1)]));
+    expect(pickFrom(map, accounts, map.default, now).picked).toBeNull();
+  });
+});
+
+describe("the dispatch map", () => {
+  const base = {
+    quota: { command: ["subquo"], floorPercent: 0 },
+    accounts: { openai: { subquo: "codex" } },
+    rules: [],
+    default: [{ model: "openai/terra" }],
+  };
+  const decode = Schema.decodeUnknownExit(DispatchMap, { onExcessProperty: "error" });
+
+  test("rejects a misspelt key instead of ignoring it", () => {
+    expect(Exit.isFailure(decode({ ...base, defualt: [] }))).toBe(true);
+  });
+
+  test("rejects a candidate whose provider has no account", () => {
+    expect(String(decode({ ...base, default: [{ model: "anthropic/opus" }] }))).toMatch(/no account for the provider of "anthropic\/opus"/);
+  });
+
+  test("rejects a repeated rule id", () => {
+    const rule = { id: "a", when: "x", use: [{ model: "openai/terra" }] };
+    expect(String(decode({ ...base, rules: [rule, rule] }))).toMatch(/the rule id "a" repeats/);
+  });
+
+  test("the shipped map decodes and lists its rules", async () => {
+    const { output, code } = await valueOf(run(REPO, { kind: "rules" }));
+    expect(code).toBe(0);
+    expect(Array.isArray(output) && output.length > 0).toBe(true);
+  });
+});
+
+describe("the model-pick command", () => {
+  const dir = mkdtempSync(join(tmpdir(), "model-pick-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const snapshot = (percentLeft: number) => {
+    const file = join(dir, `quota-${percentLeft}.json`);
+    const accounts = ["claude", "codex", "opencode-go"].map((provider) =>
+      reading(provider, provider === "claude" ? "main" : provider, [window("weekly", "all", percentLeft)], "fresh", "2099-01-01T00:00:00Z"));
+    writeFileSync(file, JSON.stringify({ version: 1, accounts }));
+    return file;
+  };
+
+  test("exits with NO_ROOM rather than 0 when no candidate has quota", async () => {
+    const { output, code } = await valueOf(run(REPO, { kind: "pick", quota: snapshot(0) }));
+    expect(code).toBe(NO_ROOM);
+    expect(output).toMatchObject({ rule: "default", picked: null });
+  });
+
+  test("picks the first default candidate when every account has room, not a later one", async () => {
+    const { output, code } = await valueOf(run(REPO, { kind: "pick", quota: snapshot(100) }));
+    const shipped = Schema.decodeSync(Schema.fromJsonString(DispatchMap))(await Bun.file(join(REPO, MAP_PATH)).text());
+    expect(code).toBe(0);
+    expect(output).toMatchObject({ rule: "default", picked: { model: shipped.default[0].model }, skipped: [] });
+  });
+
+  test("refuses a rule the map does not hold instead of falling back to the default list", async () => {
+    expect(await saidBy(run(REPO, { kind: "pick", rule: "no-such-rule", quota: snapshot(100) }))).toMatch(/no rule "no-such-rule"/);
+  });
+
+  test("reads --rule and --quota and refuses an unknown flag instead of ignoring it", () => {
+    expect(value(parseCommand(["pick", "--rule", "docs", "--quota", "q.json"]))).toEqual({ kind: "pick", rule: "docs", quota: "q.json" });
+    expect(value(parseCommand(["rules"]))).toEqual({ kind: "rules" });
+    expect(said(parseCommand(["pick", "--model", "x"]))).toMatch(/unknown flag --model/);
+    expect(said(parseCommand(["rules", "--rule", "x"]))).toMatch(/usage/);
+  });
+});
