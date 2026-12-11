@@ -56,6 +56,9 @@ The run fails before any test runs when `origin/main` is missing, because then t
 `bun run docs --check` exits 1 and names each generated page whose committed text differs from what `bun run docs` would write, and writes nothing.
 
 `bun test` preloads `@avi2dg/checks/local-test-preload` before `tests/lib/emitted.ts`.
+The preload refuses every test run an agent starts outside CI unless `checks.config.ts` sets `agentTests.allowLocal`.
+This repository sets it, so the Dispatcher alone decides which runs an agent may start, and it still refuses the whole suite.
+The `agentTests.allowLocal` in `.skills.json` is a different switch: it lifts that Dispatcher refusal.
 `tests/lib/emitted.ts` generates into a `generated-<pid>/` of the test process's own.
 A fresh clone and a fresh worktree are green without a command anyone has to remember, parallel test processes never read each other's output, and the suite writes none of the `generated/` tree the harnesses load.
 One test holds the emitted tree to exactly what the generator would write, and asserts it had something to look at.
