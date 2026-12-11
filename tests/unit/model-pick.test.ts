@@ -106,29 +106,29 @@ describe("the dispatch map", () => {
 describe("the model-pick command", () => {
   const dir = mkdtempSync(join(tmpdir(), "model-pick-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
-  const snapshot = (percentLeft: number) => {
-    const file = join(dir, `quota-${percentLeft}.json`);
+  const snapshot = (status: "fresh" | "stale") => {
+    const file = join(dir, `quota-${status}.json`);
     const accounts = ["claude", "codex", "opencode-go"].map((provider) =>
-      reading(provider, provider === "claude" ? "main" : provider, [window("weekly", "all", percentLeft)], "fresh", "2099-01-01T00:00:00Z"));
+      reading(provider, provider === "claude" ? "main" : provider, [window("weekly", "all", 100)], status, "2099-01-01T00:00:00Z"));
     writeFileSync(file, JSON.stringify({ version: 1, accounts }));
     return file;
   };
 
-  test("exits with NO_ROOM rather than 0 when no candidate has quota", async () => {
-    const { output, code } = await valueOf(run(REPO, { kind: "pick", quota: snapshot(0) }));
+  test("exits with NO_ROOM rather than 0 when no candidate has a usable reading", async () => {
+    const { output, code } = await valueOf(run(REPO, { kind: "pick", quota: snapshot("stale") }));
     expect(code).toBe(NO_ROOM);
     expect(output).toMatchObject({ rule: "default", picked: null });
   });
 
   test("picks the first default candidate when every account has room, not a later one", async () => {
-    const { output, code } = await valueOf(run(REPO, { kind: "pick", quota: snapshot(100) }));
+    const { output, code } = await valueOf(run(REPO, { kind: "pick", quota: snapshot("fresh") }));
     const shipped = Schema.decodeSync(Schema.fromJsonString(DispatchMap))(await Bun.file(join(REPO, MAP_PATH)).text());
     expect(code).toBe(0);
     expect(output).toMatchObject({ rule: "default", picked: { model: shipped.default[0].model }, skipped: [] });
   });
 
   test("refuses a rule the map does not hold instead of falling back to the default list", async () => {
-    expect(await saidBy(run(REPO, { kind: "pick", rule: "no-such-rule", quota: snapshot(100) }))).toMatch(/no rule "no-such-rule"/);
+    expect(await saidBy(run(REPO, { kind: "pick", rule: "no-such-rule", quota: snapshot("fresh") }))).toMatch(/no rule "no-such-rule"/);
   });
 
   test("reads --rule and --quota and refuses an unknown flag instead of ignoring it", () => {
