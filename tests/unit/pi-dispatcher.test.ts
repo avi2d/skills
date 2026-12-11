@@ -295,3 +295,24 @@ describe("a read of a Body's SKILL.md", () => {
     expect(readFileSync(logPath(dispatcher.home), "utf8")).not.toContain("pull unslop");
   });
 });
+
+describe("a shell command starting an agent", () => {
+  test("a hand-written hc run is blocked, and the reason names the dispatch-agents skill", async () => {
+    const dispatcher = await load(ruled);
+    const result = await dispatcher.call("bash", {
+      command: 'hc run --bg --name survey pi --model claude-bridge/claude-opus-5-5 --thinking high "survey auth"',
+    });
+    expect(result).toEqual({ block: true, reason: expect.stringContaining("dispatch-agents") });
+    expect(JSON.stringify(result)).toContain("model-pick");
+    expect(readFileSync(logPath(dispatcher.home), "utf8")).toContain("agent-launch: refused a direct agent launch");
+  });
+
+  test("the skill's own step-4 launch passes, so the hook never blocks the path it names", async () => {
+    const dispatcher = await load(ruled);
+    expect(
+      await dispatcher.call("bash", {
+        command: "hc run --bg --name t --cwd /tmp/w pi --model openai/gpt-6-luna --thinking medium @/tmp/dispatch-agents/t.md",
+      }),
+    ).toBeUndefined();
+  });
+});

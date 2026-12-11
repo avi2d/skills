@@ -57,6 +57,7 @@ const CORE_FILES = {
   "src/dispatcher/rerun.ts": "rerun.ts",
   "src/dispatcher/rerun-mutation.ts": "rerun-mutation.ts",
   "src/dispatcher/credential-reads.ts": "credential-reads.ts",
+  "src/dispatcher/agent-launch.ts": "agent-launch.ts",
   "src/dispatcher/commit-identity.ts": "commit-identity.ts",
   "src/dispatcher/shell-vars.ts": "shell-vars.ts",
   "harness/common/shell-words.ts": "shell-words.ts",

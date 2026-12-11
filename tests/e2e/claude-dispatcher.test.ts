@@ -433,3 +433,28 @@ describe("a read of a Body's SKILL.md", () => {
     expect(after.log.join("\n")).toContain("pull unslop: Read unslop/SKILL.md");
   });
 });
+describe("a shell command starting an agent", () => {
+  test("a hand-written hc run is denied, and the denial names the dispatch-agents skill", async () => {
+    const driven = await install(ALWAYS);
+    await driven.fire("SessionStart", { source: "startup" });
+    const { reply, log } = await driven.fire("PreToolUse", {
+      tool_name: "Bash",
+      tool_input: { command: 'hc run --bg --name survey pi --model claude-bridge/claude-opus-5-5 --thinking high "survey auth"' },
+    });
+    expect(reply?.hookSpecificOutput?.permissionDecision, "the hand-written launch ran past the hook").toBe("deny");
+    expect(carried(reply)).toContain("dispatch-agents");
+    expect(log.join("\n")).toContain("agent-launch: refused a direct agent launch");
+  });
+
+  test("the skill's own step-4 launch is not denied", async () => {
+    const driven = await install(ALWAYS);
+    await driven.fire("SessionStart", { source: "startup" });
+    const { reply } = await driven.fire("PreToolUse", {
+      tool_name: "Bash",
+      tool_input: {
+        command: "hc run --bg --name t --cwd /tmp/w pi --model openai/gpt-6-luna --thinking medium @/tmp/dispatch-agents/t.md",
+      },
+    });
+    expect(reply?.hookSpecificOutput?.permissionDecision, "the skill's own launch was denied").not.toBe("deny");
+  });
+});

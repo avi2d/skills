@@ -7,6 +7,7 @@ export default defineConfig({
       "evals/**",
       "harness/**",
       // A Dispatcher bundles these for a host that runs without Effect.
+      "src/dispatcher/agent-launch.ts",
       "src/dispatcher/claude-dispatcher.ts",
       "src/dispatcher/codex-dispatcher.ts",
       "src/dispatcher/commit-identity.ts",
