@@ -9,6 +9,7 @@ Date: 2026-12-11
 
 Accepted.
 Amended by 0126: the classifier Jev picks a task's rule, and the agent picks only below a threshold.
+Amended by 0127: a task can run on another machine that hc reaches.
 
 ## Context
 
