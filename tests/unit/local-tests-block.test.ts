@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOCAL_TESTS_LINE, refuseLocalTests, runsTests } from "../../harness/local-tests/local-tests";
-import { bashCall } from "../../src/dispatcher/pi-bash";
+import { bashCall, refusedCommand } from "../../src/dispatcher/pi-bash";
 
 const root = mkdtempSync(join(tmpdir(), "skills-local-tests-"));
 const { refusedTests } = await import("../../src/dispatcher/hook-harness");
@@ -384,14 +384,15 @@ test("still refuses a configured runner when another key is bad instead of faili
   expect(refuseLocalTests("example-runner", dir)).toBe(`${join(dir, ".skills.json")}: agentTests.allowLocal must be a boolean.`);
 });
 
-test("pi refuses a nested bash call instead of sending it to the queue", () => {
+test("pi turns a refused test run into a failing command rather than a block that aborts the calling script", () => {
   delete process.env.CI;
-  const event = { type: "tool_call", toolName: "bash", toolCallId: "parent/1", parentToolCallId: "parent", input: { command: "bun test" } } as const;
+  const event = { type: "tool_call" as const, toolName: "bash" as const, toolCallId: "parent/1", parentToolCallId: "parent", input: { command: "bun test 'it''s'" } };
   const clock = new Map();
   const lines: string[] = [];
-  expect(bashCall(clock, event, root, (line) => { lines.push(line); })).toEqual({ block: true, reason: expect.stringContaining("Agents do not run the whole test suite locally") });
+  expect(bashCall(clock, event, root, (line) => { lines.push(line); })).toBeUndefined();
   expect(clock.size).toBe(0);
   expect(lines).toContain(LOCAL_TESTS_LINE);
+  expect(event.input.command).toBe(refusedCommand(refuseLocalTests("bun test 'it''s'", root) ?? ""));
 });
 
 test("the hook ignores a foreign tool instead of refusing outside its shape", () => {

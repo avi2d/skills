@@ -5,6 +5,13 @@ import { refuseLocalTests } from "./local-tests";
 import { refuseMainCheckoutCommit } from "./main-checkout";
 import type { Event } from "./dispatch";
 
+const REFUSED_EXIT = 126;
+
+const shellQuoted = (text: string): string => `'${text.replaceAll("'", "'\\''")}'`;
+
+// A block rejects the codemode call and aborts the whole script; a failing command only fails itself.
+export const refusedCommand = (reason: string): string => `printf '%s\\n' ${shellQuoted(reason)} >&2; exit ${REFUSED_EXIT}`;
+
 export type BashClock = Map<string, { command: string; at: number }>;
 
 export const bashCall = (
@@ -16,7 +23,10 @@ export const bashCall = (
   if (!isToolCallEventType("bash", event)) return undefined;
   const { command } = event.input;
   const refusal = refuseLocalTests(command, cwd, note);
-  if (refusal !== undefined) return { block: true, reason: refusal };
+  if (refusal !== undefined) {
+    event.input.command = refusedCommand(refusal);
+    return undefined;
+  }
   const main = refuseMainCheckoutCommit(command, cwd, note);
   if (main !== undefined) return { block: true, reason: main };
   const steered = steer(command, cwd);
