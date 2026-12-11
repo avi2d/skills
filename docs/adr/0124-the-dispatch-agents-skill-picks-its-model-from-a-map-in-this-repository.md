@@ -8,6 +8,7 @@ Date: 2026-12-11
 ## Status
 
 Accepted.
+Amended by 0125: the classifier Jev picks a task's rule, and the agent picks only below a threshold.
 
 ## Context
 

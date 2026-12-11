@@ -30,12 +30,15 @@ The rules are in [dispatch-map.json](dispatch-map.json), one map for every proje
 
 1. Find the checkout: `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
    Below, `model-pick` stands for `bun run --cwd <that checkout> --silent model-pick`.
-1. Run `model-pick rules`.
-   It prints each rule's `id` and `when`.
-   Give each task the first rule whose `when` fits it.
-   A task that no rule fits gets no `--rule`, which takes the default list.
-1. Run `model-pick pick --rule <id>` for each task.
-   It reads `subquo read --json` and walks the rule's `use` list in order: the first candidate whose account has quota above its floor is `picked`, with its `model` and `effort`, and every earlier one is in `skipped` with its reason.
+1. Run `model-pick pick --task "<the task in one or two sentences>"` for each task.
+   It asks the classifier Jev which rule's `when` fits the task, with `default` when none fits, and sends it the task text and the rules.
+   - Exit code 0 and `"ruleBy": "jev"`: Jev chose `rule` with a `confidence` at or above the map's threshold, and the output already holds the pick.
+   - Exit code 3 and `"ruleBy": "agent"`: Jev was unsure or unavailable, and `reason` says which. You choose the rule.
+     Run `model-pick rules`, which prints each rule's `id` and `when`.
+     Weigh Jev's `candidates` first, give the task the first rule whose `when` fits it, then run `model-pick pick --rule <id>`.
+     A task that no rule fits takes `model-pick pick` with no flag, which walks the default list.
+1. Read the pick.
+   `model-pick` reads `subquo read --json` and walks the rule's `use` list in order: the first candidate whose account has quota above its floor is `picked`, with its `model` and `effort`, and every earlier one is in `skipped` with its reason.
    - Exit code 2 means no candidate has quota: start nothing for that task, and give the person the `skipped` reasons.
    - `"approval": "person"` in the output means the person approves that task before it starts.
 1. Check that pi takes the model: `pi --list-models <model>` prints a row whose provider and model are the two halves of the id.
@@ -92,7 +95,7 @@ Done when every task that was to start has a live agent on its brief.
 
 ## 5. Report
 
-Give the person one line per task: the task, the rule, the model and effort, the worktree and branch, and the terminal or the tab.
+Give the person one line per task: the task, the rule and who chose it, Jev with its confidence or you, the model and effort, the worktree and branch, and the terminal or the tab.
 Then list each task that did not start, with its reason.
 
 Bound agents report to you.
