@@ -32,14 +32,6 @@ function narrate(action: Action): string {
       return `withdraw ${action.rule}: ${action.why}`;
     case "trim":
       return `trim ${action.profile}: ${action.why}, keeping rules [${action.rules.join(", ")}] and tools [${action.tools.join(", ")}]`;
-    case "verify":
-      return `verify ${action.tree}: ${action.checks.map((check) => `${check.name} (${check.command})`).join(", ")} in ${action.root}`;
-    case "passed":
-      return `passed ${action.tree}: ${action.checks.join(", ")} in ${action.seconds}s`;
-    case "hold":
-      return `hold ${action.tree}: ${action.check} failed, hold ${action.held} of ${action.of}`;
-    case "release":
-      return `release ${action.tree}: ${action.why}`;
     default:
       throw new Error(`no dispatch log line for ${JSON.stringify(action satisfies never)}`);
   }

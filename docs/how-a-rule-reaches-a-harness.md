@@ -61,7 +61,8 @@ The two modules not taken from `src/` are `comments.ts` and `prose.ts`, the chec
 ## Where dispatch logic goes
 
 Two seams, and no third.
-The core is `src/dispatcher/dispatch.ts`, a pure function of the generated index, one event and the run state, with the verdict gate's judgment in `src/dispatcher/verdict.ts`, the Profile judgment in `src/dispatcher/model-scope.ts`, and each action's log line in `src/dispatcher/dispatch-log.ts`.
+The core is `src/dispatcher/dispatch.ts`, a pure function of the generated index, one event and the run state.
+The Profile judgment is in `src/dispatcher/model-scope.ts`, and each action's log line in `src/dispatcher/dispatch-log.ts`.
 Every decision about what fires lives in the core and is tested in `tests/unit/dispatch.test.ts` and its `tests/unit/dispatch-*.test.ts` siblings without starting a harness.
 
 `src/dispatcher/pi-dispatcher.ts` and `src/dispatcher/claude-dispatcher.ts` translate their harness's events into that function's inputs and its actions back into that harness's primitives, and hold no judgment of their own.
@@ -78,7 +79,6 @@ What a launch tracked by `skills session run` read is recorded by `src/dispatche
 Which shell command goes to the job queue is decided in `src/dispatcher/job-queue.ts`, which reads a command's words through `harness/common/shell-words.ts`, and each adapter hands it the command and applies what it returns, as [Heavy commands go to the job queue](#heavy-commands-go-to-the-job-queue) describes.
 Whether a shell command may start its tests locally is decided in `harness/local-tests/local-tests.ts`, which every bundle carries into all three Dispatchers.
 Whether a call reads a credential file is decided in `src/dispatcher/credential-reads.ts`, and each adapter refuses the call it names, as [A credential file is not read](#a-credential-file-is-not-read) describes.
-`src/dispatcher/gate.ts` is I/O the three adapters share for the verdict gate, reading `.no-mistakes.yaml` through `src/dispatcher/gate-config.ts`, and whether a settle is checked, held or let go is decided in `src/dispatcher/verdict.ts`, as [record 0048](adr/0048-a-session-that-changed-the-tree-settles-past-the-checks-its-push-gate-runs.md) records.
 
 A Profile is declared in `selection.toml` and nowhere else.
 `bun run generate` resolves each Profile's additions and removals against the default into the dispatch index, and `dispatch.ts` withdraws Rules a model's Profile drops.
@@ -122,7 +122,6 @@ The first prompt hook cuts the Rules into parts between Rules, each within the l
 Codex's hook model is Claude Code's in almost every particular, with the same events, the same JSON on stdin and the same keys on the way out.
 The Codex adapter is close to a copy of Claude Code's, and differs in the places [record 0022](adr/0022-codex-hooks-like-claude-codes-and-a-hub-that-is-pis.md) lists.
 An edit arrives as one `apply_patch` carrying a whole patch rather than as a call per file, so a `file-matches` Rule is asked about every path in it.
-Blocking the stop starts the next turn with the reason as its prompt, instead of refusing to end this one.
 Rules are sent with `additionalContextLimit: 0`, because by default Codex replaces anything over about 2,500 tokens with a preview of its head and tail, which is a Rule that did not arrive.
 
 ## The hand-off is checked
@@ -237,33 +236,6 @@ A top-level session is named for its session file.
 A Context pi gives no session file for, such as an in-process sub-agent, is given a minted name, so two sub-agents running at once can be told apart.
 A minted name is new every time, so a Context that has one cannot be resumed under it.
 A start that carries the session on, such as pi's reload or Claude Code's and Codex's resume, keeps what the session has already injected, so a resumed session is not sent the whole rule set again at its next prompt.
-
-## The verdict gate
-
-A repository's primary working tree with a `no-mistakes` remote, whose `.no-mistakes.yaml` declares checks for its push gate, gets those checks at the end of a turn as well.
-A linked worktree does not.
-A checkout with `skills.verdictGate` set to `off` in its local git config has no gate either.
-Run `git config --local skills.verdictGate off` there to opt out.
-When a session there settles on a tree that differs from the tree the human handed it, the Dispatcher runs `commands.test` and `commands.lint`, read from `origin/HEAD` the way no-mistakes reads them.
-When `refuseLocalTests` refuses `commands.test`, the gate skips that check and reports it as left to CI with the refusal reason.
-This covers the recognised test commands described in [Repository settings](repository-settings.md#test-commands), the same commands the Dispatcher would refuse in an agent's shell call.
-Lint still runs.
-A failure holds the turn open with the command and the last of its output.
-Claude Code and Codex block the stop, and pi continues the run from `agent_before_settle`.
-The gate holds twice a prompt at most, then lets the session go and tells the human.
-Every check shares one budget of two minutes, and a tree already judged is not checked again.
-A check still running when the budget ends is killed with every process still under it, and a job whose parent already exited is out of reach.
-Each check runs with `SKILLS_CHANGED_FILES` holding the files the settle changed, one repo-root-relative path per line: what landed since the prompt's commit and what the working tree changed, less anything that is no longer a file or symlink.
-A command that does not read it sees no difference, and a lint that takes paths opts in by naming it in its own declaration.
-A listing past 64 KiB leaves the variable unset, so an opted-in lint gets no paths and walks its full set.
-The check runs under `sh`, so the declaration splits the variable on newlines alone and turns globbing off, to pass each path as one argument even when it holds a space or a `*`:
-
-```sh
-set -f; IFS=$(printf '\n_'); IFS=${IFS%_}; bin/fm-lint.sh $SKILLS_CHANGED_FILES
-```
-
-Records [0076](adr/0076-the-verdict-gate-hands-each-check-the-files-the-settle-changed.md) and [0077](adr/0077-the-verdict-gate-diffs-against-the-settle-baseline-commit.md) hold why.
-The log carries `verify`, `passed`, `hold` and `release` lines for each, and [record 0048](adr/0048-a-session-that-changed-the-tree-settles-past-the-checks-its-push-gate-runs.md) holds the bounds and the reasons for them.
 
 ## Related topics
 

@@ -14,7 +14,7 @@ import { valueOf } from "../lib/effect";
 
 const repo = new URL("../../", import.meta.url).pathname;
 
-const reply = (rules: string[], text: string[] = []): Reply => ({ rules, text, refuse: false, told: [] });
+const reply = (rules: string[], text: string[] = []): Reply => ({ rules, text, refuse: false });
 
 const sized = (name: string, size: number) => ({
   name,

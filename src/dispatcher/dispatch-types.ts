@@ -2,7 +2,6 @@ import type { Change, Forbid } from "./forbid";
 import type { Harness } from "./harness";
 import type { Project } from "./project";
 import type { ScopeCondition } from "./scope-condition";
-import type { GateAction, Settled, Tree, Verdict } from "./verdict";
 import type { IndexedProfile, Trim } from "./model-scope";
 import type { RunState } from "./run-state";
 
@@ -25,7 +24,7 @@ export type Index = {
 
 export type Event =
   | { type: "session-start"; carrying?: boolean; model?: string; holding?: string[] }
-  | { type: "prompt"; files?: string[]; project?: Project; model?: string; baseline?: Tree; text?: string }
+  | { type: "prompt"; files?: string[]; project?: Project; model?: string; text?: string }
   | { type: "model-switch"; model?: string }
   | { type: "session-end" }
   | {
@@ -54,9 +53,7 @@ export type Event =
       saved?: boolean;
     }
   | { type: "requested"; carrying: string; read: "request" | "transcript"; rules?: readonly string[] }
-  | { type: "compaction" }
-  | Settled
-  | Verdict;
+  | { type: "compaction" };
 
 export type Action =
   | { type: "inject"; rule: string; why: string; text: string }
@@ -71,7 +68,6 @@ export type Action =
   | { type: "refuse"; rule: string; why: string; text: string }
   | { type: "rerun-refused"; why: string; text: string }
   | { type: "withdraw"; rule: string; why: string }
-  | Trim
-  | GateAction;
+  | Trim;
 
 export type Step = { actions: Action[]; state: RunState };

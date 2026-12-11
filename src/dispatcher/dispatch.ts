@@ -4,7 +4,6 @@ import { compileGlob } from "./glob";
 import type { Harness } from "./harness";
 import type { Project } from "./project";
 import { toolCallFired } from "./tool-call-fired";
-import { onSettled, onVerdict, promptedGate, type Judged } from "./verdict";
 import { handedBack, scopedFor, trimming } from "./model-scope";
 import { onRequested, placed, unchecked } from "./requested";
 import { checkedRerun, clearedSlow, slowResult } from "./rerun";
@@ -71,7 +70,7 @@ function onModelSwitch(index: Index, event: Extract<Event, { type: "model-switch
 }
 
 function onSessionStart(index: Index, event: Extract<Event, { type: "session-start" }>, state: RunState): Step {
-  const { walked: _walked, gate: _gate, project: _project, model: _model, holding: _holding, ...fresh } = state;
+  const { walked: _walked, project: _project, model: _model, holding: _holding, ...fresh } = state;
   const identity = { ...(event.model === undefined ? {} : { model: event.model }), ...(event.holding ? { holding: event.holding } : {}) };
   const opening = trimming(index, event.model, event.holding);
 
@@ -163,7 +162,6 @@ function dueAtPrompt(index: Index, event: Extract<Event, { type: "prompt" }>, st
 function onPrompt(index: Index, event: Extract<Event, { type: "prompt" }>, state: RunState): Step {
   const { project } = event;
   const due = dueAtPrompt(index, event, state);
-  const gate = promptedGate(state.gate, event);
   const { project: _, ...rest } = state;
   const rules: Record<string, RuleLifecycle> = {};
   for (const [name, lifecycle] of Object.entries(state.rules)) {
@@ -178,7 +176,6 @@ function onPrompt(index: Index, event: Extract<Event, { type: "prompt" }>, state
     state: {
       ...rest,
       rules,
-      ...(gate ? { gate } : {}),
       ...(project ? { project } : {}),
       ...(event.model === undefined ? {} : { model: event.model }),
     },
@@ -264,13 +261,6 @@ function forbidding(rule: IndexedRule, harness: Harness, changes: readonly Chang
   return [...actions, { type: "refuse", rule: rule.name, why: refusals.join("; "), text }];
 }
 
-function gated(state: RunState, { actions, gate }: Judged): Step {
-  if (gate === state.gate) return { actions, state };
-  if (gate !== undefined) return { actions, state: { ...state, gate } };
-  const { gate: _released, ...rest } = state;
-  return { actions, state: rest };
-}
-
 export function dispatch(index: Index, event: Event, state: RunState): Step {
   switch (event.type) {
     case "session-start":
@@ -293,10 +283,6 @@ export function dispatch(index: Index, event: Event, state: RunState): Step {
       return slowResult(event, state);
     case "read":
       return onRead(index, event, state);
-    case "settled":
-      return gated(state, onSettled(event, state.gate));
-    case "verdict":
-      return gated(state, onVerdict(event, state.gate));
     default:
       throw new Error(`the dispatch core was handed ${JSON.stringify(event satisfies never)}`);
   }

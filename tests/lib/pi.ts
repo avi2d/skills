@@ -13,12 +13,6 @@ await import("@earendil-works/pi-coding-agent");
 
 const repo = new URL("../../", import.meta.url).pathname;
 
-const SettleResult = Schema.Struct({
-  continue: Schema.optionalKey(Schema.Boolean),
-  entries: Schema.optionalKey(Schema.Array(Schema.Struct({ type: Schema.String, content: Schema.optionalKey(Schema.Unknown) }))),
-});
-type SettleResult = typeof SettleResult.Type;
-const decodeSettleResult = Schema.decodeUnknownSync(Schema.UndefinedOr(SettleResult));
 const decodeContextResult = Schema.decodeUnknownSync(
   Schema.UndefinedOr(Schema.Struct({ messages: Schema.optionalKey(Schema.Array(Schema.Struct({ content: Schema.optionalKey(Schema.Unknown) }))) })),
 );
@@ -29,7 +23,7 @@ const decodeSent = Schema.decodeUnknownSync(Schema.Array(Sent));
 const decodeRequested = Schema.decodeUnknownSync(Schema.UndefinedOr(Schema.Struct({ messages: Schema.Array(Sent) })));
 
 type Ctx = {
-  ui: Pick<ExtensionUIContext, "notify" | "setWorkingMessage">;
+  ui: Pick<ExtensionUIContext, "notify">;
   sessionManager: { getSessionFile: () => string | undefined };
   cwd: string;
   model: { provider: string; id: string } | undefined;
@@ -38,12 +32,10 @@ type Ctx = {
 
 export type Driven = {
   home: string;
-  notified: string[];
   tools: () => string[];
   switchTo: (provider: string, id?: string) => Promise<void>;
   prompt: (text: string) => Promise<void>;
   custom: (text: string) => Promise<void>;
-  beforeSettle: (said?: string) => Promise<SettleResult | undefined>;
   quit: () => Promise<void>;
   carried: () => Promise<string | undefined>;
   requested: (history: readonly Sent[]) => Promise<readonly Sent[]>;
@@ -89,10 +81,9 @@ export async function loadRaw(contents: string, options: LoadOptions = {}): Prom
   for (const [dest, bytes] of await valueOf(bundle(PI_BUNDLE, repo))) writeFileSync(join(dir, basename(dest)), bytes);
   writeFileSync(join(dir, INDEX), contents);
 
-  const notified: string[] = [];
   const listeners = new Map<string, Array<(event: unknown, ctx: Ctx) => unknown>>();
   let ctx: Ctx = {
-    ui: { notify: (message) => notified.push(message), setWorkingMessage: () => {} },
+    ui: { notify: () => {} },
     sessionManager: { getSessionFile: () => (options.sessionFile === false ? undefined : (options.sessionFile ?? join(dir, "session.jsonl"))) },
     cwd: options.cwd ?? home,
     model: options.provider ? { provider: options.provider, id: options.modelId ?? "a-model" } : undefined,
@@ -140,7 +131,6 @@ export async function loadRaw(contents: string, options: LoadOptions = {}): Prom
 
   return {
     home,
-    notified,
     tools: () => active,
     switchTo: async (provider, id = "another-model") => {
       const previousModel = ctx.model;
@@ -156,16 +146,6 @@ export async function loadRaw(contents: string, options: LoadOptions = {}): Prom
         messageType: "custom",
         message: { customType: "test", content: text, display: false },
       });
-    },
-    beforeSettle: async (said = "") => {
-      const content = said ? [{ type: "text", text: said }] : [];
-      await emit("message_end", { message: { role: "assistant", content, stopReason: "stop" } });
-      let result: SettleResult | undefined;
-      for (const handler of listeners.get("agent_before_settle") ?? []) {
-        const returned = decodeSettleResult(await handler({ type: "agent_before_settle" }, ctx));
-        result = returned ?? result;
-      }
-      return result;
     },
     quit: async () => {
       await emit("session_shutdown", { type: "session_shutdown", reason: "quit" });

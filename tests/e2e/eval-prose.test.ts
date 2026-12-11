@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { proseOf } from "../../evals/prose";
-import { git } from "./gated-repo";
+import { git } from "./scratch-repo";
 
 const repo = mkdtempSync(join(tmpdir(), "skills-eval-prose-"));
 const DIR = "library/a-domain/rules/a-rule";

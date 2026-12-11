@@ -7,7 +7,7 @@ Date: 2026-11-11
 
 ## Status
 
-Accepted.
+Superseded by 0121: no no-mistakes config is generated.
 Amends 0112: the reviewer chain gains GPT-6.1 Sol on the Codex sign-in between the account main and the account second, and no entry carries a floor.
 
 ## Context

@@ -7,7 +7,7 @@ Date: 2026-11-24
 
 ## Status
 
-Accepted.
+Superseded by 0121: no no-mistakes config is generated.
 
 ## Context
 

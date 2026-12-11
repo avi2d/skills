@@ -200,7 +200,6 @@ describe("a dispatcher whose index loads or does not", () => {
     const dispatcher = await loadRaw("not json\n");
     expect(await dispatcher.carried()).toBeUndefined();
     expect(await dispatcher.call("write", { path: "src/a.ts", content: "run();\n" })).toBeUndefined();
-    expect(await dispatcher.beforeSettle("done")).toBeUndefined();
     expect(readFileSync(logPath(dispatcher.home), "utf8")).toContain("broken dispatcher");
   });
 });

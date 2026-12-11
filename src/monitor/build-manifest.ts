@@ -4,13 +4,11 @@ import { DEFAULT_GENERATED_ROOT, embeddedBuildOf, ENTRY, INDEX, readGeneratedRoo
 import { active, DISPATCHERS, emitted } from "../generate/generate";
 import { hub, hubUnder } from "../generate/hub";
 import { linksUnder, MERGED, CLAUDE_CONFIG_GRAFT } from "../generate/link";
-import { noMistakesConfigOf, noMistakesConfigUnder, noMistakesYaml } from "../generate/no-mistakes-config";
-import { UserConfigSource } from "../generate/user-config";
 import { FileFailure } from "../platform/failures";
 import { entryAt } from "../platform/files";
 import { main } from "../platform/platform";
 import { parseCommit, readCheckout } from "./checkout";
-import { canonicalJson, decodeSettings, digest, DispatcherIdentities, managedDigest, TEMPLATE_HOME, TEMPLATE_GRAFT, type Manifest } from "./manifest";
+import { canonicalJson, decodeSettings, digest, DispatcherIdentities, managedDigest, type Manifest } from "./manifest";
 import { fileDigest, realPath, textAt, treeDigests } from "./read-files";
 
 const dispatcherIdentities = Effect.fnUntraced(function* (files: ReadonlyMap<string, Uint8Array>, generated: string) {
@@ -32,7 +30,6 @@ const dispatcherIdentities = Effect.fnUntraced(function* (files: ReadonlyMap<str
 const build = Effect.fnUntraced(function* (repo: string, commit: string) {
   const generated = yield* readGeneratedRoot;
   const hubTarget = hubUnder(generated);
-  const yamlTarget = noMistakesConfigUnder(generated);
   const root = `${repo}/`;
   const { bodies, profiles, dormant } = yield* active(root);
   const files = yield* emitted(root, bodies, profiles, dormant);
@@ -43,7 +40,6 @@ const build = Effect.fnUntraced(function* (repo: string, commit: string) {
       hubHomes.push(home);
       continue;
     }
-    if (target === yamlTarget) continue;
     const inBundle = [...files].filter(([name]) => name.startsWith(`${target}/`));
     if (inBundle.length > 0) {
       const hashes = yield* Effect.forEach(inBundle, ([name, bytes]) => digest(bytes).pipe(
@@ -72,13 +68,8 @@ const build = Effect.fnUntraced(function* (repo: string, commit: string) {
   const graftSource = yield* decodeSettings(yield* textAt(`${root}${from}`));
   const graft = { keys, digest: yield* managedDigest(graftSource, (key) => keys.includes(key)) };
 
-  const yamlHome = Object.entries(linksUnder(generated)).find(([, target]) => target === yamlTarget)?.[0];
-  if (!yamlHome) return yield* new FileFailure({ path: yamlTarget, message: "The link map is missing its generated settings link." });
-  const defaultDigest = yield* digest(yield* noMistakesYaml(noMistakesConfigOf(TEMPLATE_HOME)));
-  const graftedDigest = yield* digest(yield* noMistakesYaml(noMistakesConfigOf(TEMPLATE_HOME, { claudeConfigDirs: [TEMPLATE_GRAFT] })));
   return {
     version: "skills.manifest.v2", commit, links, dispatchers: yield* dispatcherIdentities(files, generated), hub: { home: hubHomes, target: hubTarget, members }, merged, graft,
-    localYaml: { home: yamlHome, target: yamlTarget, defaultDigest, graftedDigest },
   } satisfies Manifest;
 });
 
@@ -98,8 +89,7 @@ const manifest = Effect.gen(function* () {
     return yield* new FileFailure({ path: "manifest", message: "Run the Bun version pinned in .bun-version." });
   }
   const built = yield* build(repo, commit.value).pipe(
-    Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv({ env: { SKILLS_GENERATED_ROOT: DEFAULT_GENERATED_ROOT, HOME: TEMPLATE_HOME } })),
-    Effect.provideService(UserConfigSource, Effect.succeed({})),
+    Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv({ env: { SKILLS_GENERATED_ROOT: DEFAULT_GENERATED_ROOT } })),
   );
   const after = yield* readCheckout(repo);
   if (after.head !== before.head || after.dirty !== false) return yield* badSource;

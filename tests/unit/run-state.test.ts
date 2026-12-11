@@ -12,15 +12,6 @@ const full: RunState = {
   model: "luna",
   holding: ["read", "bash"],
   walked: { "/repo": { files: ["src/a.ts"], capped: false } },
-  gate: {
-    held: 1,
-    baseline: { root: "/repo", tree: "t0" },
-    judged: {
-      tree: "t1",
-      failed: { outcome: "failed", check: { name: "lint", command: "bun run lint" }, status: "exited 1", tail: "nope" },
-    },
-    asked: "Not finished yet",
-  },
   project: { path: "/repo/package.json", declares: ["effect"], on: [], off: ["unslop"] },
 };
 
@@ -38,9 +29,8 @@ describe("isRunState", () => {
     expect(isRunState({ rules: {}, project: { path: "/repo/package.json", unreadable: "is not JSON" } })).toBe(true);
   });
 
-  test("it carries the baseline commit the gate diffs its checks against", () => {
-    expect(isRunState({ rules: {}, gate: { held: 0, baseline: { root: "/repo", tree: "t0", head: "c0" } } })).toBe(true);
-    expect(isRunState({ rules: {}, gate: { held: 0, baseline: { root: "/repo", tree: "t0", head: 3 } } })).toBe(false);
+  test("it rejects a gate, which no Dispatcher writes any more", () => {
+    expect(isRunState({ rules: {}, gate: { held: 0, baseline: { root: "/repo", tree: "t0" } } })).toBe(false);
   });
 
   test("it rejects the old shape's three collections", () => {
@@ -90,6 +80,18 @@ describe("decodeRunState", () => {
   test("it passes a new state through", () => {
     expect(decodeRunState(full)).toBe(full);
     expect(decodeRunState(START)).toBe(START);
+  });
+
+  test("a state stored by the gate keeps its rules rather than being dropped as unreadable", () => {
+    const stored = {
+      rules: { sent: { state: "injected" } },
+      model: "luna",
+      gate: { held: 1, baseline: { root: "/repo", tree: "t0", head: "c0" }, asked: "Not finished yet" },
+    };
+    expect(decodeRunState(stored)).toEqual({ rules: { sent: { state: "injected" } }, model: "luna" });
+    expect(decodeRunState({ injected: ["sent"], checked: [], pending: {}, gate: { held: 0 } })?.rules).toEqual({
+      sent: { state: "injected" },
+    });
   });
 
   test("it maps the old collections onto the map and carries the rest", () => {

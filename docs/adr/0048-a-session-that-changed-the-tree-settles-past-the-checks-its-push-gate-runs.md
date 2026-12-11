@@ -7,7 +7,8 @@ Date: 2026-09-24
 
 ## Status
 
-Accepted. Records the design of `src/gate.ts`, the `verify` action and
+Superseded by 0122: no Dispatcher runs the verdict gate.
+Records the design of `src/gate.ts`, the `verify` action and
 `verdict` event in `src/dispatch.ts`, and the part of each Dispatcher that runs
 one at the end of a turn. Extends 0019 and 0022, which used the Stop hook to
 nag a Workflow run forward, to a second thing a turn can be refused for.

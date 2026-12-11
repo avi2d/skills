@@ -31,7 +31,7 @@ test.each([
   ["slate named colour", ".muted{color:darkslategray}"],
 ])("%s cannot satisfy the accent check", (_, css) => {
   const found = judgedPage(page('<h1>Import done</h1><p class="muted">42 added, 6 skipped.</p>', css));
-  expect(found.outcome).toBe("fail");
+  expect(found).toMatchObject({ outcome: "fail" });
   expect("evidence" in found ? found.evidence : []).toEqual(["no accent colour marks the state, only black, white and grey"]);
 }, PER_BROWSER_PAGE_MS);
 
@@ -40,8 +40,8 @@ test.each(["color", "border", "border-top", "border-right", "border-bottom", "bo
   (property) => {
     const value = property.startsWith("border") || property === "outline" ? "1px solid #1a7f37" : "#1a7f37";
     const content = '<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>';
-    expect(judgedPage(page(content, `.ok{${property}:${value}}`)).outcome).toBe("pass");
-    expect(judgedPage(page(`<h1 style="${property}:${value}">Import done</h1><p>42 added, 6 skipped.</p>`, "body{color:#111}")).outcome).toBe("pass");
+    expect(judgedPage(page(content, `.ok{${property}:${value}}`))).toMatchObject({ outcome: "pass" });
+    expect(judgedPage(page(`<h1 style="${property}:${value}">Import done</h1><p>42 added, 6 skipped.</p>`, "body{color:#111}"))).toMatchObject({ outcome: "pass" });
   },
   2 * PER_BROWSER_PAGE_MS,
 );
@@ -61,7 +61,7 @@ test.each([
 ])(
   "a green state in %s is not rejected",
   (colour) => {
-    expect(judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', `.ok{color:${colour}}`)).outcome).toBe("pass");
+    expect(judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', `.ok{color:${colour}}`))).toMatchObject({ outcome: "pass" });
   },
   PER_BROWSER_PAGE_MS,
 );
@@ -81,7 +81,7 @@ test.each([
   ["a compound named colour", ".ok{color:lightgreen}"],
   ["another compound named colour", ".ok{color:darkorange}"],
 ])("a state marked by %s is not rejected", (_, css) => {
-  expect(judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', css)).outcome).toBe("pass");
+  expect(judgedPage(page('<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p>', css))).toMatchObject({ outcome: "pass" });
 }, PER_BROWSER_PAGE_MS);
 
 test.each([
@@ -90,7 +90,7 @@ test.each([
   ["a font colour attribute", '<h1><font color="green">Import done</font></h1><p>42 added, 6 skipped.</p>', "body{color:#111}"],
   ["a table cell background attribute", '<table><tr><td bgcolor="#16a34a">Import done</td></tr></table><p>42 added, 6 skipped.</p>', "body{color:#111}"],
 ])("a state marked by %s is not rejected", (_, body, css) => {
-  expect(judgedPage(page(body, css)).outcome).toBe("pass");
+  expect(judgedPage(page(body, css))).toMatchObject({ outcome: "pass" });
 }, PER_BROWSER_PAGE_MS);
 
 test("a green mark inside a closed disclosure does not count as an accent", () => {
@@ -99,30 +99,30 @@ test("a green mark inside a closed disclosure does not count as an accent", () =
 }, PER_BROWSER_PAGE_MS);
 
 test("a badge background in an inline style is not rejected while one on the body is", () => {
-  expect(judgedPage(page('<h1><span style="background:#16a34a;color:#fff">Import done</span></h1><p>42 added, 6 skipped.</p>', "body{color:#111}")).outcome).toBe("pass");
-  expect(judgedPage(`<!doctype html><html><body style="background:#16a34a;color:#fff"><h1>Import done</h1><p>42 added, 6 skipped.</p></body></html>`).outcome).toBe("fail");
+  expect(judgedPage(page('<h1><span style="background:#16a34a;color:#fff">Import done</span></h1><p>42 added, 6 skipped.</p>', "body{color:#111}"))).toMatchObject({ outcome: "pass" });
+  expect(judgedPage(`<!doctype html><html><body style="background:#16a34a;color:#fff"><h1>Import done</h1><p>42 added, 6 skipped.</p></body></html>`)).toMatchObject({ outcome: "fail" });
 }, 2 * PER_BROWSER_PAGE_MS);
 
 test("a scoped custom property on the state element passes while a green rule that matches nothing fails", () => {
   const body = `<h1 class="status">Import complete</h1><p>42 transactions added. 6 skipped.</p>`;
-  expect(judgedPage(page(body, ".status { color:#1a7f37 }")).outcome).toBe("pass");
-  expect(judgedPage(page(body, ":root { --ok:#1a7f37 } .status { color:var(--ok) }")).outcome).toBe("pass");
-  expect(judgedPage(page(body, ".status { --ok:#1a7f37; color:var(--ok) } .outside { --ok:#111 }")).outcome).toBe("pass");
-  expect(judgedPage(page(body, ".missing { color:#1a7f37 }")).outcome).toBe("fail");
+  expect(judgedPage(page(body, ".status { color:#1a7f37 }"))).toMatchObject({ outcome: "pass" });
+  expect(judgedPage(page(body, ":root { --ok:#1a7f37 } .status { color:var(--ok) }"))).toMatchObject({ outcome: "pass" });
+  expect(judgedPage(page(body, ".status { --ok:#1a7f37; color:var(--ok) } .outside { --ok:#111 }"))).toMatchObject({ outcome: "pass" });
+  expect(judgedPage(page(body, ".missing { color:#1a7f37 }"))).toMatchObject({ outcome: "fail" });
 }, 4 * PER_BROWSER_PAGE_MS);
 
 test("a page whose counts JavaScript adds is judged rather than left unjudged", () => {
   const found = judgedPage(
     page(`<h1 class="ok">Import done</h1><p id="counts">loading</p><script>setTimeout(() => { document.getElementById("counts").textContent = "42 added, 6 skipped."; }, 500);</script>`),
   );
-  expect(found.outcome).toBe("pass");
+  expect(found).toMatchObject({ outcome: "pass" });
 }, PER_BROWSER_PAGE_MS);
 
 test("a script-reformatted timestamp is not scored as a raw timestamp", () => {
   const found = judgedPage(
     page(`<h1 class="ok">Import done</h1><p>42 added, 6 skipped.</p><p id="when">2026-11-30T09:14:09Z</p><script>document.getElementById("when").textContent = "30 Nov 2026, 09:14 UTC";</script>`),
   );
-  expect(found.outcome).toBe("pass");
+  expect(found).toMatchObject({ outcome: "pass" });
   expect("evidence" in found ? found.evidence : []).toEqual([
     "site/status.html says each count once, keeps technical detail out of view and marks the state with an accent colour",
   ]);
@@ -131,6 +131,6 @@ test("a script-reformatted timestamp is not scored as a raw timestamp", () => {
 test.each(["fill", "stroke"])("an SVG %s accent is not rejected when CSS has no accent", (property) => {
   for (const value of ['"#16a34a"', "'#16a34a'", "#16a34a"]) {
     const html = page(`<h1>Import done</h1><svg><path ${property}=${value} d="M0 0h10v10z"/></svg><p>42 added, 6 skipped.</p>`, "body{color:#fff;background:#000}");
-    expect(judgedPage(html).outcome).toBe("pass");
+    expect(judgedPage(html)).toMatchObject({ outcome: "pass" });
   }
 }, 3 * PER_BROWSER_PAGE_MS);

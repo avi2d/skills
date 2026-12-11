@@ -7,7 +7,7 @@ Date: 2026-09-28
 
 ## Status
 
-Accepted.
+Superseded by 0122: no Dispatcher runs the verdict gate.
 Amends 0076: the files on `SKILLS_CHANGED_FILES` are the settle baseline commit's tree against the current one, united with the working tree's own changes, instead of the working tree's changes alone.
 
 ## Context

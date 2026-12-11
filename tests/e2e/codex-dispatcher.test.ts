@@ -21,7 +21,7 @@ import { carried } from "./lib/reply";
 const RIG = rigFor(CODEX_BUNDLE, "codex", "skills-codex-");
 afterAll(RIG.remove, { timeout: CAPPED_TREE_MS });
 setDefaultTimeout(HOOK_TEST_MS);
-const { install, indexWith, scratchRepo, temporary } = RIG;
+const { install, indexWith, temporary } = RIG;
 
 const ALWAYS = alwaysOn(RIG);
 const repo = new URL("../../", import.meta.url).pathname;
@@ -339,37 +339,6 @@ describe("what the repository's package.json declares", () => {
 });
 
 walksOutsideAGitRepository(RIG);
-
-describe("the verdict gate at the Stop hook", () => {
-  test("a hold Codex sends back as the next prompt does not reset the count, so failing checks still let the session go", async () => {
-    const scratch = scratchRepo("commands:\n  test: echo '(fail) the thing'; exit 1\n");
-    const driven = await install(indexWith());
-    await driven.fire("SessionStart", { source: "startup", cwd: scratch.dir });
-    await driven.fire("UserPromptSubmit", { prompt: "change it", cwd: scratch.dir });
-
-    const replies: Array<Record<string, unknown> | undefined> = [];
-    for (let n = 1; n <= 5; n += 1) {
-      writeFileSync(join(scratch.dir, "a.txt"), `edit ${n}\n`);
-      const { reply } = await driven.fire("Stop", { cwd: scratch.dir, last_assistant_message: "done", stop_hook_active: n > 1 });
-      replies.push(reply);
-      if (reply?.decision !== "block") break;
-      await driven.fire("UserPromptSubmit", { prompt: reply.reason, cwd: scratch.dir });
-    }
-    expect(replies.map((reply) => reply?.decision ?? "let go")).toEqual(["block", "block", "let go"]);
-    expect(replies[0]?.reason).toContain("(fail) the thing");
-    expect(replies[2]?.systemMessage).toContain("let go with it failing");
-  }, 30_000);
-
-  test("a stop where nothing changed since the prompt runs nothing", async () => {
-    const scratch = scratchRepo("commands:\n  test: exit 1\n");
-    const driven = await install(indexWith());
-    await driven.fire("SessionStart", { source: "startup", cwd: scratch.dir });
-    await driven.fire("UserPromptSubmit", { prompt: "what is this", cwd: scratch.dir });
-    const { reply, log } = await driven.fire("Stop", { cwd: scratch.dir, last_assistant_message: "it is a repo" });
-    expect(reply).toBeUndefined();
-    expect(log.join("\n")).not.toContain(" verify ");
-  });
-});
 
 describe("a read of a Body's SKILL.md", () => {
   test("Codex reads it through its shell, so the shell call that ran logs no pull", async () => {
