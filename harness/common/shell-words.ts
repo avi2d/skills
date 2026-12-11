@@ -78,9 +78,22 @@ function pastHeredocs(command: string, newline: number, delimiters: readonly str
   return at;
 }
 
+function definitionHeaderEnd(lexer: Lexer, command: string, at: number): number | undefined {
+  const words = lexer.segments.at(-1)?.map(({ text }) => text) ?? [];
+  const named = words.length === 1 || (words.length === 2 && words[0] === "function");
+  if (command.charAt(at) !== "(" || !named) return undefined;
+  const close = /^\(\s*\)/.exec(command.slice(at));
+  return close === null ? undefined : at + close[0].length - 1;
+}
+
 function separate(lexer: Lexer, command: string, at: number): number {
   const char = command.charAt(at);
   endWord(lexer);
+  const header = definitionHeaderEnd(lexer, command, at);
+  if (header !== undefined) {
+    lexer.segments.at(-1)?.splice(0);
+    return header;
+  }
   const past = char === "\n" && lexer.heredocs.length > 0 ? pastHeredocs(command, at, lexer.heredocs.splice(0)) : at;
   if (past > at) lexer.inside.fill(true, at, past + 1);
   if (SEPARATORS.has(char) && lexer.segments.at(-1)?.length !== 0) lexer.segments.push([]);
@@ -189,7 +202,8 @@ function scan(command: string): Scan {
   const lexer: Lexer = { segments: [[]], word: undefined, from: 0, to: 0, noExpand: false, target: undefined, heredocs: [], inside: new Array<boolean>(command.length).fill(false), arithmetic: 0 };
   for (let at = 0; at < command.length; at += 1) at = step(lexer, command, at);
   endWord(lexer);
-  return { segments: lexer.segments.filter((segment) => segment.length > 0), inside: lexer.inside };
+  const commands = lexer.segments.map((segment) => (segment[0]?.text === "function" ? segment.slice(2) : segment));
+  return { segments: commands.filter((segment) => segment.length > 0), inside: lexer.inside };
 }
 
 export function segments(command: string): Word[][] {
