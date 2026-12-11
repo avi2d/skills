@@ -61,7 +61,8 @@ The two modules not taken from `src/` are `comments.ts` and `prose.ts`, the chec
 ## Where dispatch logic goes
 
 Two seams, and no third.
-The core is `src/dispatcher/dispatch.ts`, a pure function of the generated index, one event and the run state, with the Profile judgment in `src/dispatcher/model-scope.ts`, and each action's log line in `src/dispatcher/dispatch-log.ts`.
+The core is `src/dispatcher/dispatch.ts`, a pure function of the generated index, one event and the run state.
+The Profile judgment is in `src/dispatcher/model-scope.ts`, and each action's log line in `src/dispatcher/dispatch-log.ts`.
 Every decision about what fires lives in the core and is tested in `tests/unit/dispatch.test.ts` and its `tests/unit/dispatch-*.test.ts` siblings without starting a harness.
 
 `src/dispatcher/pi-dispatcher.ts` and `src/dispatcher/claude-dispatcher.ts` translate their harness's events into that function's inputs and its actions back into that harness's primitives, and hold no judgment of their own.
