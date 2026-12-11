@@ -281,6 +281,49 @@ test("checks the target repository instead of allowing a script that changes dir
   expect(refuseLocalTests("bun run cross", allowed)).toContain("agentTests.allowLocal");
 });
 
+function repoWithTestFiles(): string {
+  const dir = join(root, "test-files");
+  mkdirSync(join(dir, "tests", "unit"), { recursive: true });
+  for (const file of ["tests/unit/a.test.ts", "tests/unit/b.test.ts", "tests/test_x.py"]) writeFileSync(join(dir, file), "");
+  return dir;
+}
+
+test.each([
+  "bun test tests/unit/a.test.ts",
+  "bun test tests/unit/a.test.ts tests/unit/b.test.ts",
+  "bun test tests/unit/a.test.ts -t name",
+  "npx vitest run tests/unit/a.test.ts",
+  "pnpm vitest run tests/unit/a.test.ts",
+  "pytest tests/test_x.py",
+  "python -m pytest tests/test_x.py",
+  "uv run pytest tests/test_x.py",
+  "node --test tests/unit/a.test.ts",
+  "npx playwright test tests/unit/a.test.ts",
+])("allows %s instead of refusing a run on a list of test files", (command) => {
+  expect(runsTests(command, repoWithTestFiles())).toBe(false);
+});
+
+test.each([
+  "bun test",
+  "bun test tests/unit",
+  "bun test -t name",
+  "bun test missing.test.ts",
+  "bun test 'tests/unit/*.test.ts'",
+  "vitest run",
+  "pytest -k name",
+  "uv run pytest",
+  "go test ./...",
+  "bun run test",
+  "stryker run tests/unit/a.test.ts",
+])("refuses %s instead of letting a directory, a filter or a glob stand for a list of files", (command) => {
+  expect(runsTests(command, repoWithTestFiles())).toBe(true);
+});
+
+test("tells the agent to run the files its change touches instead of only refusing", () => {
+  delete process.env.CI;
+  expect(refuseLocalTests("bun test", repoWithTestFiles())).toContain("Run only the test files your change touches, listed by path");
+});
+
 test("refuses local test commands instead of treating a missing setting as permission", () => {
   delete process.env.CI;
   expect(refuseLocalTests("bun test", root)).toContain("agentTests.allowLocal");
