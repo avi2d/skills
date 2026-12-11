@@ -60,10 +60,11 @@ A task that changes files works in a worktree of its own, under `~/.avi2d/worktr
 
 ```sh
 git -C <repo> fetch origin
-git -C <repo> worktree add ~/.avi2d/worktrees/<name>/<task> -b <type>/<task> origin/<base>
+git -C <repo> worktree add --no-track ~/.avi2d/worktrees/<name>/<task> -b <type>/<task> origin/<base>
 ```
 
 `<repo>` is the repository's main checkout, `<name>` is the last part of its path, `<type>` is the conventional commit type of the change, such as `feat` or `fix`, and `<base>` is the default branch unless the person names another.
+`--no-track` keeps `origin/<base>` from becoming the task branch's upstream, which `git pull`, `git push` and `git status` would otherwise aim at.
 A task that only reads, such as research, runs in `<repo>` with no worktree.
 
 Your file tools and `git -C` reach only this machine. For a task on another machine:
