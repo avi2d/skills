@@ -2,13 +2,10 @@ import { AssistantMessageComponent, keyText, type ExtensionAPI, type Theme, type
 import { type Component, Markdown, type TUI, type TuiMode } from "@earendil-works/pi-tui";
 import { bashRenderer } from "./bash";
 import { foldRenderers } from "./fold";
-import { keepLines } from "./frame";
 import { ruleTurns } from "./turn-rules";
 import { foldUserMessages } from "./user-message";
 
-export type ReplyTheme = Pick<Theme, "fg" | "style">;
-
-export const EDGE = "▌";
+export type ReplyTheme = Pick<Theme, "style">;
 
 type ReplyInternals = {
   readonly hasToolCalls: boolean;
@@ -19,7 +16,6 @@ type ReplyInternals = {
 type MarkdownInternals = {
   paddingY: number;
   defaultTextStyle: { readonly bgColor?: (text: string) => string } | undefined;
-  render(width: number): string[];
   invalidate(): void;
 };
 
@@ -35,28 +31,14 @@ function isMarkdownInternals(child: unknown): child is MarkdownInternals {
   return typeof child.paddingY === "number" && child instanceof Markdown;
 }
 
-// Pi reuses a reply's Markdown across every updateContent, so a second wrapper would stack a second edge and take a second column.
-const edges = new WeakMap<MarkdownInternals, { edge: string }>();
-
 export function styleReply(component: object, theme: ReplyTheme): boolean {
   if (!isReplyInternals(component) || component.hasToolCalls || component.isStreaming) return false;
   const texts = component.contentContainer.children.filter(isMarkdownInternals);
   if (texts.length === 0) return false;
-  const band = (text: string): string => theme.style(text, { bg: "userMessageBg" });
-  const edge = band(theme.fg("accent", EDGE));
+  const band = (text: string): string => theme.style(text, { bg: "customMessageBg" });
   for (const text of texts) {
     text.defaultTextStyle = { ...text.defaultTextStyle, bgColor: band };
     text.paddingY = 1;
-    const holder = edges.get(text);
-    if (holder === undefined) {
-      const next = { edge };
-      edges.set(text, next);
-      const render = text.render.bind(text);
-      const edged = keepLines((rows, drawn: string) => rows.map((line) => drawn + line));
-      text.render = (width) => edged(render(width - 1), next.edge);
-    } else {
-      holder.edge = edge;
-    }
     text.invalidate();
   }
   return true;
