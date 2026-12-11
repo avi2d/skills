@@ -52,12 +52,6 @@ export default defineConfig({
       },
     },
     {
-      files: ["harness/pi/extensions/herdr-model-label.ts"],
-      rules: {
-        "eslint/max-lines": ["error", 480],
-      },
-    },
-    {
       files: ["src/**/*.ts"],
       rules: {
         "eslint/no-restricted-properties": [
