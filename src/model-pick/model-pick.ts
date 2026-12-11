@@ -1,4 +1,4 @@
-import { Clock, Effect, Predicate, Schema, type FileSystem } from "effect";
+import { Clock, Effect, Path, Predicate, Schema, type FileSystem } from "effect";
 import { ChildProcess, type ChildProcessSpawner } from "effect/process";
 import { BadArguments, FetchFailed, MalformedRecord, type FileFailure } from "../platform/failures";
 import { attempt, outputOf } from "../platform/files";
@@ -35,8 +35,9 @@ export const parseCommand = (argv: readonly string[]): Effect.Effect<Command, Ba
 const decodeMap = Schema.decodeUnknownEffect(Schema.fromJsonString(DispatchMap), { onExcessProperty: "error" });
 const decodeSnapshot = Schema.decodeUnknownEffect(Schema.fromJsonString(Snapshot));
 
-const readMap = Effect.fnUntraced(function* (repo: string): Effect.fn.Return<DispatchMap, FileFailure | MalformedRecord, FileSystem.FileSystem> {
-  const text = yield* attempt(MAP_PATH, (fs) => fs.readFileString(`${repo}${MAP_PATH}`));
+const readMap = Effect.fnUntraced(function* (repo: string): Effect.fn.Return<DispatchMap, FileFailure | MalformedRecord, FileSystem.FileSystem | Path.Path> {
+  const mapFile = (yield* Path.Path).join(repo, MAP_PATH);
+  const text = yield* attempt(MAP_PATH, (fs) => fs.readFileString(mapFile));
   return yield* decodeMap(text).pipe(Effect.mapError((error) => new MalformedRecord({ message: `${MAP_PATH}: ${error.message}` })));
 });
 
