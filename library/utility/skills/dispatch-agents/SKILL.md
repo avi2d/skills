@@ -1,6 +1,6 @@
 ---
 name: dispatch-agents
-description: "Dispatch a person's message to agents in herdr: split it into independent tasks, pick each task's model from the dispatch map and the current quota, and start one pi agent per task, on this machine or another one hc reaches, bound to this session or in a tab of its own. Use when a person asks to dispatch, delegate or hand out work to agents."
+description: "Dispatch a person's message to agents in herdr: split it into independent tasks, pick each task's model from the dispatch map and the current quota, and start one pi agent per task, on this machine or another one hc reaches, bound to this session or in a tab of its own. Use when a person asks to dispatch, delegate or hand out work to agents, or to list or start Linear issues."
 kind: skill
 source: local
 harnesses: [pi, claude-code, codex]
@@ -13,7 +13,14 @@ This skill starts exactly one agent per task and does none of the tasks itself.
 
 ## 1. Split the message into tasks
 
-1. List the tasks in the person's message.
+1. When the message is about Linear issues, read them first with `linear`, which stands for `bun run --cwd <skills checkout> --silent linear`, where the checkout is `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
+   - `linear issues <each identifier or URL>` reads issues named by an identifier such as `ENG-123` or by an issue URL.
+   - `linear project "<project name>"` reads a project's open issues, most urgent first.
+
+   Both print each issue's title, description, URL, priority, state, team, project, labels and `branch`, and read the key from `LINEAR_API_KEY`.
+   When it fails, start nothing for those issues and give the person its message.
+   When the person only asked to see issues, show one line per issue with its identifier, priority, state and title, and start nothing until they say which to start.
+1. List the tasks in the person's message, each issue read above counting as one.
    Work that edits the same files, or needs another task's result before it can start, stays one task.
 1. Name each task with 1 to 32 characters from `a-z`, `0-9`, `-` and `_`, because the name becomes the terminal's name.
 1. Read the **flag**.
@@ -36,7 +43,8 @@ When it says `subquo is not on PATH`, start nothing and tell the person to insta
 
 1. Find the checkout: `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
    Below, `model-pick` stands for `bun run --cwd <that checkout> --silent model-pick`.
-1. Run `model-pick pick --task "<the task in one or two sentences>"` for each task.
+1. Run `model-pick pick --task '<the task in one or two sentences>'` for each task.
+   Single quotes pass the backticks and `$` of an issue's text to Jev as written, where double quotes would run them; write each `'` in the task as `'\''`.
    It asks the classifier Jev which rule's `when` fits the task, with `default` when none fits, and sends it the task text and the rules.
    - Exit code 0 and `"ruleBy": "jev"`: Jev chose `rule` with a `confidence` at or above the map's threshold, and the output already holds the pick.
    - Exit code 3 and `"ruleBy": "agent"`: Jev was unsure or unavailable, and `reason` says which. You choose the rule.
@@ -66,6 +74,7 @@ git -C <repo> worktree add --no-track ~/.avi2d/worktrees/<name>/<task> -b <type>
 `<repo>` is the repository's main checkout, `<name>` is the last part of its path, `<type>` is the conventional commit type of the change, such as `feat` or `fix`, and `<base>` is the default branch unless the person names another.
 `--no-track` keeps `origin/<base>` from becoming the task branch's upstream, which `git pull`, `git push` and `git status` would otherwise aim at.
 A task that only reads, such as research, runs in `<repo>` with no worktree.
+A task from a Linear issue takes the issue's `branch` in place of `<type>/<task>`, so Linear links the pull request to the issue.
 
 Your file tools and `git -C` reach only this machine. For a task on another machine:
 
@@ -79,7 +88,7 @@ The brief stands on its own, because the agent never saw this conversation.
 It holds:
 
 - the repository, the worktree and its branch, and that the agent works only there;
-- the task in the person's words, with every detail they gave;
+- the task in the person's words, with every detail they gave, and for a Linear issue its URL, title and description;
 - the checks to run before reporting, from the repository's `AGENTS.md`;
 - that the agent starts no other agents;
 - how to report.
