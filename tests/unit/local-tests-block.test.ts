@@ -124,7 +124,7 @@ test("honours a directory flag instead of reading scripts from the wrong directo
   const deep = join(sub, "deep");
   mkdirSync(deep, { recursive: true });
   expect(runsTests("bun run verify", deep)).toBe(true);
-  expect(refuseLocalTests("npm --prefix sub run verify", flagged)).toContain("CI is the test run");
+  expect(refuseLocalTests("npm --prefix sub run verify", flagged)).toContain("Agents do not run the whole test suite locally");
 });
 
 test("applies a leading directory flag once instead of resolving past the package", () => {
@@ -232,7 +232,7 @@ test("blocks an eval script in a repository that does not name its evals config 
   delete process.env.CI;
   const plain = repoWith("plain-sweep", {});
   writeFileSync(join(plain, "package.json"), JSON.stringify({ scripts: evalScripts }));
-  expect(refuseLocalTests("bun run sweep", plain)).toContain("CI is the test run");
+  expect(refuseLocalTests("bun run sweep", plain)).toContain("Agents do not run the whole test suite locally");
 });
 
 test("allows a vitest run on an evals config only in the repository that names it instead of on any config", () => {
@@ -254,9 +254,9 @@ test("does not block bin/fm-test-run.sh in a repository that does not name it in
 test("blocks a script path the repository names in agentTests.testScripts instead of only the built-in shapes", () => {
   delete process.env.CI;
   const scripted = repoWith("named-script", { testScripts: ["bin/fm-test-run.sh", "bin/*.test.sh"] });
-  expect(refuseLocalTests("bin/fm-test-run.sh", scripted)).toContain("CI is the test run");
-  expect(refuseLocalTests("bin/fm-test-run.sh --watch", scripted)).toContain("CI is the test run");
-  expect(refuseLocalTests("sh bin/worker.test.sh", scripted)).toContain("CI is the test run");
+  expect(refuseLocalTests("bin/fm-test-run.sh", scripted)).toContain("Agents do not run the whole test suite locally");
+  expect(refuseLocalTests("bin/fm-test-run.sh --watch", scripted)).toContain("Agents do not run the whole test suite locally");
+  expect(refuseLocalTests("sh bin/worker.test.sh", scripted)).toContain("Agents do not run the whole test suite locally");
   expect(refuseLocalTests("bin/lint.sh", scripted)).toBeUndefined();
   expect(refuseLocalTests("bin/sub/worker.test.sh", scripted)).toBeUndefined();
 });
@@ -264,8 +264,8 @@ test("blocks a script path the repository names in agentTests.testScripts instea
 test("keeps this repository's own names blocked through its .skills.json instead of the shared code", () => {
   delete process.env.CI;
   const repo = fileURLToPath(new URL("../../", import.meta.url));
-  expect(refuseLocalTests("bin/fm-test-run.sh", repo)).toContain("CI is the test run");
-  expect(refuseLocalTests("sh bin/worker.test.sh", repo)).toContain("CI is the test run");
+  expect(refuseLocalTests("bin/fm-test-run.sh", repo)).toContain("Agents do not run the whole test suite locally");
+  expect(refuseLocalTests("sh bin/worker.test.sh", repo)).toContain("Agents do not run the whole test suite locally");
   expect(refuseLocalTests("vitest run --config evals/vitest.config.ts", repo)).toBeUndefined();
   expect(refuseLocalTests("bun run eval", repo)).toBeUndefined();
 });
@@ -278,56 +278,69 @@ test("checks the target repository instead of allowing a script that changes dir
   mkdirSync(blocked, { recursive: true });
   writeFileSync(join(allowed, ".skills.json"), JSON.stringify({ agentTests: { allowLocal: true } }));
   writeFileSync(join(allowed, "package.json"), JSON.stringify({ scripts: { cross: "cd ../blocked && bun test" } }));
-  expect(refuseLocalTests("bun run cross", allowed)).toContain("agentTests.allowLocal");
+  expect(refuseLocalTests("bun run cross", allowed)).toContain("Agents do not run the whole test suite locally");
 });
 
-function repoWithTestFiles(): string {
-  const dir = join(root, "test-files");
-  mkdirSync(join(dir, "tests", "unit"), { recursive: true });
-  for (const file of ["tests/unit/a.test.ts", "tests/unit/b.test.ts", "tests/test_x.py"]) writeFileSync(join(dir, file), "");
+function plainRepo(): string {
+  const dir = join(root, "narrowed-runs");
+  mkdirSync(dir, { recursive: true });
   return dir;
 }
 
 test.each([
   "bun test tests/unit/a.test.ts",
   "bun test tests/unit/a.test.ts tests/unit/b.test.ts",
-  "bun test tests/unit/a.test.ts -t name",
-  "npx vitest run tests/unit/a.test.ts",
+  "bun test tests/unit",
+  "bun test -t parser",
+  "bun test --test-name-pattern=parser",
+  "npx vitest run parser",
   "pnpm vitest run tests/unit/a.test.ts",
   "pytest tests/test_x.py",
-  "python -m pytest tests/test_x.py",
-  "uv run pytest tests/test_x.py",
+  "pytest -k parser",
+  "python -m pytest tests",
+  "uv run pytest -k parser",
+  "go test ./pkg/parser",
+  "go test -run TestParse ./...",
+  "cargo test parser",
   "node --test tests/unit/a.test.ts",
-  "npx playwright test tests/unit/a.test.ts",
-])("allows %s instead of refusing a run on a list of test files", (command) => {
-  expect(runsTests(command, repoWithTestFiles())).toBe(false);
+  "npx playwright test login",
+])("allows %s instead of refusing a run narrowed to the tests a task touches", (command) => {
+  expect(runsTests(command, plainRepo())).toBe(false);
 });
 
 test.each([
   "bun test",
-  "bun test tests/unit",
-  "bun test -t name",
-  "bun test missing.test.ts",
-  "bun test 'tests/unit/*.test.ts'",
+  "bun test .",
+  "bun test --timeout 20000",
   "vitest run",
-  "pytest -k name",
+  "vitest run --reporter dot",
+  "pytest",
+  "pytest -n 4",
   "uv run pytest",
   "go test ./...",
+  "cargo test -p core",
+  "node --test",
+  "npx playwright test",
   "bun run test",
-  "stryker run tests/unit/a.test.ts",
-])("refuses %s instead of letting a directory, a filter or a glob stand for a list of files", (command) => {
-  expect(runsTests(command, repoWithTestFiles())).toBe(true);
+  "npm test",
+  "stryker run",
+])("refuses %s instead of reading an option value as a narrowing of the suite", (command) => {
+  expect(runsTests(command, plainRepo())).toBe(true);
 });
 
-test("tells the agent to run the files its change touches instead of only refusing", () => {
+test("tells the agent to run the tests its task touches instead of naming a setting that allows every run", () => {
   delete process.env.CI;
-  expect(refuseLocalTests("bun test", repoWithTestFiles())).toContain("Run only the test files your change touches, listed by path");
+  const refusal = refuseLocalTests("bun test", plainRepo()) ?? "";
+  expect(refusal).toContain("Run only the tests your task touches");
+  expect(refusal).not.toContain("allowLocal");
+  expect(refusal).not.toContain("CI");
 });
+
 
 test("refuses local test commands instead of treating a missing setting as permission", () => {
   delete process.env.CI;
-  expect(refuseLocalTests("bun test", root)).toContain("agentTests.allowLocal");
-  expect(refuseLocalTests("bun test", repoWith("default", {}))).toContain("agentTests.allowLocal");
+  expect(refuseLocalTests("bun test", root)).toContain("Agents do not run the whole test suite locally");
+  expect(refuseLocalTests("bun test", repoWith("default", {}))).toContain("Agents do not run the whole test suite locally");
 });
 
 test("respects agentTests.allowLocal instead of always refusing tests", () => {
@@ -367,7 +380,7 @@ test("pi refuses a nested bash call instead of sending it to the queue", () => {
   const event = { type: "tool_call", toolName: "bash", toolCallId: "parent/1", parentToolCallId: "parent", input: { command: "bun test" } } as const;
   const clock = new Map();
   const lines: string[] = [];
-  expect(bashCall(clock, event, root, (line) => { lines.push(line); })).toEqual({ block: true, reason: expect.stringContaining("agentTests.allowLocal") });
+  expect(bashCall(clock, event, root, (line) => { lines.push(line); })).toEqual({ block: true, reason: expect.stringContaining("Agents do not run the whole test suite locally") });
   expect(clock.size).toBe(0);
   expect(lines).toContain(LOCAL_TESTS_LINE);
 });

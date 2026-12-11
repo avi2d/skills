@@ -1,14 +1,20 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { compileGlob, expandHome, flagDir, hasConfig, program, SCRIPT_RUNNERS, segments, skipFlags, stripped, texts } from "./shell-commands";
 
-import { readSkillsSettings, SETTINGS_FILE } from "./project-settings";
+import { readSkillsSettings } from "./project-settings";
 
 export const LOCAL_TESTS_LINE = "local-tests: refused a test command";
 
-const REFUSAL = `Agents run tests locally only on a list of test files, and CI is the test run for the whole suite. Run only the test files your change touches, listed by path, such as \`bun test tests/unit/x.test.ts\` or \`pytest tests/test_x.py\`. To allow every local test run, set agentTests.allowLocal to true in ${SETTINGS_FILE}.`;
-const VALUE_FLAGS = new Set(["-t", "--test-name-pattern", "-k", "-m", "-g", "--grep", "--timeout", "--seed", "--reporter", "--preload", "-r"]);
+const REFUSAL = "Agents do not run the whole test suite locally. Run only the tests your task touches, named by file, directory or test name, such as `bun test tests/unit/parser.test.ts`, `bun test -t parser` or `pytest -k parser`.";
+const FILTER_FLAGS = new Set(["-t", "--test-name-pattern", "--testNamePattern", "-k", "-m", "-g", "--grep", "-run"]);
+const VALUE_FLAGS = new Set([
+  "--timeout", "--seed", "--reporter", "--reporters", "--preload", "--require", "--import", "-r", "-p", "-n", "-j", "--jobs", "--bail", "--parallel",
+  "--testTimeout", "--test-timeout", "--coverage-dir", "-c", "--config", "--cwd", "--root", "--dir", "--rootdir", "--features", "--manifest-path",
+  "-d", "--define", "--env-file", "--setupFiles", "-u",
+]);
+const WHOLE_TREE = new Set([".", "./", "./...", "..."]);
 const VITEST_COMMANDS = new Set(["run", "watch", "dev", "related"]);
 const RUNNERS = new Set(["pytest", "vitest", "jest", "playwright", "mocha", "ava", "tap", "stryker"]);
 const PACKAGES = new Set(["npm", "pnpm", "yarn", "bun"]);
@@ -58,22 +64,18 @@ function scriptsAt(cwd: string): Record<string, unknown> {
   }
 }
 
-function isFile(path: string): boolean {
-  try {
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
+function filterFlag(word: string): boolean {
+  return FILTER_FLAGS.has(word.split("=")[0] ?? "");
 }
 
-function listsOnlyFiles(args: readonly string[], cwd: string): boolean {
-  const operands: string[] = [];
+function narrowsTheSuite(args: readonly string[]): boolean {
   for (let at = 0; at < args.length; at += 1) {
     const word = args[at] ?? "";
+    if (filterFlag(word)) return true;
     if (VALUE_FLAGS.has(word)) at += 1;
-    else if (word !== "--" && !word.startsWith("-")) operands.push(word);
+    else if (word !== "--" && !word.startsWith("-") && !WHOLE_TREE.has(word)) return true;
   }
-  return operands.length > 0 && operands.every((operand) => isFile(resolve(cwd, expandHome(operand))));
+  return false;
 }
 
 function runnerArgs(words: readonly string[]): readonly string[] {
@@ -85,9 +87,9 @@ function runnerArgs(words: readonly string[]): readonly string[] {
   return words.slice(1);
 }
 
-function suiteRun(words: readonly string[], cwd: string): boolean {
+function suiteRun(words: readonly string[]): boolean {
   if (words[0] === "stryker") return true;
-  return !listsOnlyFiles(runnerArgs(words), cwd);
+  return !narrowsTheSuite(runnerArgs(words));
 }
 
 function playwrightTarget(tool: string, arg: string): boolean {
@@ -174,7 +176,7 @@ function uvDelegated(words: readonly string[]): string[] | undefined {
 function directRunner(words: readonly string[], cwd: string, scan: Scan): boolean {
   const delegated = uvDelegated(words);
   if (delegated !== undefined) return delegated.length > 0 && directRunner(delegated, cwd, scan);
-  return recognisedRunner(words, cwd, scan) && suiteRun(words, cwd);
+  return recognisedRunner(words, cwd, scan) && suiteRun(words);
 }
 
 function recognisedRunner(words: readonly string[], cwd: string, scan: Scan): boolean {
