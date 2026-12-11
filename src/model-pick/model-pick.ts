@@ -1,4 +1,4 @@
-import { Clock, Effect, Schema, type FileSystem } from "effect";
+import { Clock, Effect, Predicate, Schema, type FileSystem } from "effect";
 import { ChildProcess, type ChildProcessSpawner } from "effect/process";
 import { BadArguments, FetchFailed, MalformedRecord, type FileFailure } from "../platform/failures";
 import { attempt, outputOf } from "../platform/files";
@@ -46,7 +46,9 @@ const runQuota = Effect.fnUntraced(function* (
   const [program, ...args] = command;
   const source = command.join(" ");
   const ran = yield* outputOf(ChildProcess.make(program, args)).pipe(
-    Effect.mapError((error) => new FetchFailed({ message: `${source}: ${error.message}` })),
+    Effect.mapError((error) => new FetchFailed({
+      message: Predicate.isTagged(error.reason, "NotFound") ? `${source}: ${program} is not on PATH` : `${source}: ${error.message}`,
+    })),
   );
   if (ran.code !== 0) return yield* new FetchFailed({ message: `${source} exited ${ran.code}: ${ran.stderr.trim()}` });
   return ran.stdout;

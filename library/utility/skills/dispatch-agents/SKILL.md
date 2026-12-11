@@ -27,6 +27,8 @@ Done when every request in the message belongs to exactly one task.
 
 The rules are in [dispatch-map.json](dispatch-map.json), one map for every project.
 `bun run model-pick` in the skills checkout reads them, so the rules and the quota walk keep one source.
+It reads the quota from [subquo](https://github.com/avi2d/subquo), which has to be on `PATH`.
+When it says `subquo is not on PATH`, start nothing and tell the person to install subquo.
 
 1. Find the checkout: `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
    Below, `model-pick` stands for `bun run --cwd <that checkout> --silent model-pick`.

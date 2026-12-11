@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect, Exit, Schema } from "effect";
@@ -140,6 +140,15 @@ describe("the model-pick command", () => {
 
   test("refuses a rule the map does not hold instead of falling back to the default list", async () => {
     expect(await saidBy(run(REPO, { kind: "pick", select: { by: "rule", rule: "no-such-rule" }, quota: snapshot("fresh") }))).toMatch(/no rule "no-such-rule"/);
+  });
+
+  test("names the quota program missing from PATH instead of reporting a bare spawn failure", async () => {
+    const repo = join(dir, "repo");
+    mkdirSync(join(repo, MAP_PATH, ".."), { recursive: true });
+    const shipped = Schema.decodeUnknownSync(DispatchMap)(JSON.parse(readFileSync(join(REPO, MAP_PATH), "utf8")));
+    const quotaless = Schema.encodeSync(DispatchMap)({ ...shipped, quota: { command: ["no-such-quota-program", "read"], floorPercent: 0 } });
+    writeFileSync(join(repo, MAP_PATH), JSON.stringify(quotaless));
+    expect(await saidBy(run(repo, { kind: "pick", select: { by: "default" } }))).toBe("no-such-quota-program read: no-such-quota-program is not on PATH");
   });
 
   test("reads --rule, --task and --quota and refuses an unknown flag instead of ignoring it", () => {
