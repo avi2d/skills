@@ -9,10 +9,8 @@ export const LOCAL_TESTS_LINE = "local-tests: refused a test command";
 
 const REFUSAL = "Agents do not run the whole test suite locally. Run only the tests your task touches, named by file, directory or test name, such as `bun test tests/unit/parser.test.ts`, `bun test -t parser` or `pytest -k parser`.";
 const FILTER_FLAGS = new Set(["-t", "--test-name-pattern", "--testNamePattern", "-k", "-m", "-g", "--grep", "-run"]);
-const VALUE_FLAGS = new Set([
-  "--timeout", "--seed", "--reporter", "--reporters", "--preload", "--require", "--import", "-r", "-p", "-n", "-j", "--jobs", "--bail", "--parallel",
-  "--testTimeout", "--test-timeout", "--coverage-dir", "-c", "--config", "--cwd", "--root", "--dir", "--rootdir", "--features", "--manifest-path",
-  "-d", "--define", "--env-file", "--setupFiles", "-u",
+const PATH_FLAGS = new Set([
+  "--preload", "--require", "--import", "-r", "-c", "--config", "--cwd", "--root", "--dir", "--rootdir", "--manifest-path", "--coverage-dir", "--env-file", "--setupFiles",
 ]);
 const WHOLE_TREE = new Set([".", "./", "./...", "..."]);
 const VITEST_COMMANDS = new Set(["run", "watch", "dev", "related"]);
@@ -68,12 +66,18 @@ function filterFlag(word: string): boolean {
   return FILTER_FLAGS.has(word.split("=")[0] ?? "");
 }
 
-function narrowsTheSuite(args: readonly string[]): boolean {
+// A word after an option the list does not know may be that option's value, so only a path that exists counts there.
+function target(word: string, afterOption: boolean, cwd: string): boolean {
+  if (word.startsWith("-") || WHOLE_TREE.has(word) || /[$`]/.test(word)) return false;
+  return !afterOption || existsSync(resolve(cwd, expandHome(word)));
+}
+
+function narrowsTheSuite(args: readonly string[], cwd: string): boolean {
   for (let at = 0; at < args.length; at += 1) {
     const word = args[at] ?? "";
     if (filterFlag(word)) return true;
-    if (VALUE_FLAGS.has(word)) at += 1;
-    else if (word !== "--" && !word.startsWith("-") && !WHOLE_TREE.has(word)) return true;
+    if (PATH_FLAGS.has(word)) at += 1;
+    else if (target(word, (args[at - 1] ?? "").startsWith("-") && args[at - 1] !== "--", cwd)) return true;
   }
   return false;
 }
@@ -84,12 +88,13 @@ function runnerArgs(words: readonly string[]): readonly string[] {
   if (tool === "playwright") return words.slice(2);
   if (bunLikeTool(tool)) return words.slice(skipFlags(words, 1) + 1);
   if (pythonTool(tool)) return words.slice(words.indexOf("-m") + 2);
+  if (tool === "node") return words.slice(1).filter((word) => word !== "--test");
   return words.slice(1);
 }
 
-function suiteRun(words: readonly string[]): boolean {
+function suiteRun(words: readonly string[], cwd: string): boolean {
   if (words[0] === "stryker") return true;
-  return !narrowsTheSuite(runnerArgs(words));
+  return !narrowsTheSuite(runnerArgs(words), cwd);
 }
 
 function playwrightTarget(tool: string, arg: string): boolean {
@@ -176,7 +181,7 @@ function uvDelegated(words: readonly string[]): string[] | undefined {
 function directRunner(words: readonly string[], cwd: string, scan: Scan): boolean {
   const delegated = uvDelegated(words);
   if (delegated !== undefined) return delegated.length > 0 && directRunner(delegated, cwd, scan);
-  return recognisedRunner(words, cwd, scan) && suiteRun(words);
+  return recognisedRunner(words, cwd, scan) && suiteRun(words, cwd);
 }
 
 function recognisedRunner(words: readonly string[], cwd: string, scan: Scan): boolean {
