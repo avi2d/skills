@@ -31,6 +31,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
 | rule: `reply-in-their-language` | 402 | 3.1% |
+| skill: `dispatch-agents` | 5819 |  |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -74,6 +75,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `pr-description` | 18 | 0.1% |
 | rule: `reply-in-their-language` | 402 | 2.8% |
 | rule: `writing-for-people` | 861 | 5.9% |
+| skill: `dispatch-agents` | 5819 |  |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -118,6 +120,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
 | rule: `reply-in-their-language` | 402 | 2.8% |
+| skill: `dispatch-agents` | 5819 |  |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -160,6 +163,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
 | rule: `reply-in-their-language` | 402 | 3.1% |
+| skill: `dispatch-agents` | 5819 |  |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -201,6 +205,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
 | rule: `reply-in-their-language` | 402 | 3.1% |
+| skill: `dispatch-agents` | 5819 |  |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -244,6 +249,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
 | rule: `reply-in-their-language` | 402 | 2.9% |
+| skill: `dispatch-agents` | 5819 |  |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -286,6 +292,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
 | rule: `reply-in-their-language` | 402 | 2.9% |
+| skill: `dispatch-agents` | 5819 |  |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -325,6 +332,7 @@ Tool definitions are absent from this repository and have no character size in t
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.2% |
 | rule: `reply-in-their-language` | 402 | 4.5% |
+| skill: `dispatch-agents` | 5819 |  |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
