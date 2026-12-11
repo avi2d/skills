@@ -32,6 +32,5 @@ export const ccSettings = decodeCcSettings(await Bun.file(`${REPO}harness/claude
 export const codexHooks = decodeCodexHooks(await Bun.file(`${REPO}harness/codex/hooks.json`).json());
 
 export const HERDR_OWNED: Record<string, { id: string; version: string }> = {
-  ".pi/agent/extensions/herdr-agent-state.ts": { id: "pi", version: "9" },
   ".claude/hooks/herdr-agent-state.sh": { id: "claude", version: "11" },
 };
