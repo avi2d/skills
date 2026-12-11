@@ -30,9 +30,9 @@ describe("a hand-written agent launch", () => {
 
   test.each([
     HANDWRITTEN,
-    "hc run --on winbox --bg --name t --cwd /home/u/app pi --model " + OTHER_MODEL + " --thinking medium @/tmp/notes.md",
+    "hc run --on remote --bg --name t --cwd /home/u/app pi --model " + OTHER_MODEL + " --thinking medium @/tmp/notes.md",
     "hc run --bg --name t --cwd w pi 'do the thing'",
-    "hc exec --on winbox pi --model " + MODEL + " --thinking " + EFFORT + " @/tmp/x.md",
+    "hc exec --on remote pi --model " + MODEL + " --thinking " + EFFORT + " @/tmp/x.md",
     "git status && hc run --bg --name t pi --model " + MODEL + " --thinking " + EFFORT + " 'do it'",
     "herdr-app do tab.new --space s --name t --folder w --argv '[\"pi\",\"--model\",\"" + OTHER_MODEL + "\",\"--thinking\",\"medium\",\"do the task\"]' --focus false",
     "pi --model " + OTHER_MODEL + " 'do it' &",
@@ -92,7 +92,7 @@ describe("a launch naming a brief with no matching record", () => {
 describe("a launch matching its recorded pick", () => {
   test.each([
     "hc run --bg --name t --cwd /tmp/w pi --model " + MODEL + " --thinking " + EFFORT + " @" + BRIEF,
-    "hc run --on winbox --bg --name t --cwd /home/u/w pi --model " + MODEL + " --thinking " + EFFORT + " @" + BRIEF,
+    "hc run --on remote --bg --name t --cwd /home/u/w pi --model " + MODEL + " --thinking " + EFFORT + " @" + BRIEF,
     "herdr-app do tab.new --space s --name t --folder w --argv '[\"pi\",\"--model\",\"" + MODEL + "\",\"--thinking\",\"" + EFFORT + "\",\"@" + BRIEF + "\"]' --focus false",
     "herdr-app do space.new --machine m --name n --folder r --tab t --argv '[\"pi\",\"--model\",\"" + MODEL + "\",\"--thinking\",\"" + EFFORT + "\",\"@" + BRIEF + "\"]'",
     "pi --model " + MODEL + " --thinking " + EFFORT + " @" + BRIEF + " &",
@@ -110,7 +110,7 @@ describe("a launch matching its recorded pick", () => {
 describe("what starts no agent", () => {
   test.each([
     "pi --list-models " + MODEL,
-    "hc exec --on winbox pi --list-models " + MODEL,
+    "hc exec --on remote pi --list-models " + MODEL,
     "pi --help",
     "hc run --help",
     "hc run --bg --name t --cwd w npm test",
