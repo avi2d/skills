@@ -30,10 +30,14 @@ function scriptCall(words: readonly string[]): { name: string | undefined; rest:
   return { name: undefined, rest: [] };
 }
 
-function packageDir(words: readonly string[], cwd: string): string {
+function commandDir(words: readonly string[], cwd: string): string {
   const dash = words.indexOf("--");
   const scoped = dash === -1 ? words.slice(1) : words.slice(1, dash);
-  const here = flagDir(scoped, cwd, words[0] ?? "", true);
+  return flagDir(scoped, cwd, words[0] ?? "", true);
+}
+
+function packageDir(words: readonly string[], cwd: string): string {
+  const here = commandDir(words, cwd);
   let at = here;
   for (;;) {
     if (existsSync(join(at, "package.json"))) return at;
@@ -238,7 +242,7 @@ function scriptDirectories(words: readonly string[], cwd: string, scan: Scan): s
     if (inner.length > 0) return inner;
     if (checksBody(value, home, depth)) return [];
   }
-  if (directRunner([script, ...rest], home, scan)) return [home];
+  if (directRunner([script, ...rest], commandDir(words, cwd), scan)) return [home];
   return TEST_SCRIPT.test(script) ? [home] : [];
 }
 
