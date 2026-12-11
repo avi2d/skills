@@ -423,6 +423,14 @@ test.each(["bunx checks-test --changed", "bun run test:fast", "vitest run --chan
   },
 );
 
+test.each(["bun run test:unit tests/unit/a.test.ts", "npm run test:unit -- tests/unit/a.test.ts", "bun run test:unit -t parser", "pnpm test:unit tests/unit"])(
+  "leaves %s available rather than dropping the target a package script passes on to its runner",
+  (command) => {
+    delete process.env.CI;
+    expect(runsTests(command, scriptedRepo("scripted", { "test:unit": "checks-test --tier=unit" }))).toBe(false);
+  },
+);
+
 test.each(["bun run test:unit", "bun run test:unit --bail", "bun run test tests/unit/a.test.ts", "bun run test:fast tests/unit/a.test.ts"])(
   "still refuses %s rather than treating any script argument as a narrowing",
   (command) => {

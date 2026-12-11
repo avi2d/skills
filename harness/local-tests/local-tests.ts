@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { compileGlob, expandHome, flagDir, hasConfig, program, SCRIPT_RUNNERS, segments, skipFlags, stripped, texts } from "./shell-commands";
-import { commandDir, PACKAGES, packageDir, scriptCall, scriptsAt } from "./package-scripts";
+import { commandDir, PACKAGES, packageDir, scriptCall, scriptsAt, withArgs } from "./package-scripts";
 import { readSkillsSettings } from "./project-settings";
 
 export const LOCAL_TESTS_LINE = "local-tests: refused a test command";
@@ -209,7 +209,7 @@ function scriptDirectories(words: readonly string[], cwd: string, scan: Scan): s
     return [home];
   }
   const value = scriptsAt(home)[script];
-  const body = typeof value === "string" ? bodyDirectories(value, value, home, childScan(scan, key)) : undefined;
+  const body = typeof value === "string" ? bodyDirectories(value, withArgs(words[0] ?? "", value, rest), home, childScan(scan, key)) : undefined;
   if (body !== undefined) return body;
   if (directRunner([script, ...rest], commandDir(words, cwd), scan)) return [home];
   return TEST_SCRIPT.test(script) ? [home] : [];

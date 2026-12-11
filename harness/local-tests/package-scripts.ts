@@ -48,3 +48,13 @@ export function scriptsAt(cwd: string): Record<string, unknown> {
     return {};
   }
 }
+
+const shellWord = (word: string): string => (/^[\w./:=@%+,~-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
+
+// A package manager appends the words it passes on to the script's text, so they reach only its last command.
+// Before `--`, a word to npm may be its own option's value, so only the words after `--` surely reach the script.
+export function withArgs(tool: string, script: string, rest: readonly string[]): string {
+  const dash = rest.indexOf("--");
+  const passed = tool === "npm" ? (dash === -1 ? [] : rest.slice(dash + 1)) : rest[0] === "--" ? rest.slice(1) : rest;
+  return passed.length === 0 ? script : `${script} ${passed.map(shellWord).join(" ")}`;
+}
