@@ -25,13 +25,18 @@ Done when every request in the message belongs to exactly one task.
 
 ## 2. Pick each task's model
 
-The rules live in the agent-dispatch checkout, `~/Projects/agent-dispatch`, a clone of `avi2d/agent-dispatch`.
-Read them through its CLI, so the rules and the quota logic keep one source.
-Call it `dispatch` below: `bun ~/Projects/agent-dispatch/src/cli.ts`.
+The rules live in the repository `avi2d/agent-dispatch`.
+Read them through its CLI, from a clone of its default branch, so the rules and the quota logic keep one source.
 
-1. Run `git -C ~/Projects/agent-dispatch pull --ff-only`.
-   If it refuses, go on with the checkout as it stands and name the refusal in the report.
-1. The project is the folder in `~/Projects/agent-dispatch/projects/` named for the repository the task works in, and `maracuya_bots_backend` when there is none.
+1. Get the clone:
+
+   ```sh
+   gh repo clone avi2d/agent-dispatch /tmp/dispatch-agents/agent-dispatch -- --depth 1 || git -C /tmp/dispatch-agents/agent-dispatch pull --ff-only
+   ```
+
+   If both fail, start nothing and give the person the error.
+   Below, `dispatch` stands for `bun /tmp/dispatch-agents/agent-dispatch/src/cli.ts`.
+1. The project is the folder in `/tmp/dispatch-agents/agent-dispatch/projects` named for the repository the task works in, and `maracuya_bots_backend` when there is none.
 1. Run `dispatch rules --project <project>`.
    It prints each rule's `id` and `when`.
    Give each task the first rule whose `when` fits it.
