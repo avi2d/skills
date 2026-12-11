@@ -110,5 +110,6 @@
 | [0124](0124-agents-run-locally-only-the-tests-their-task-touches.md) | Agents run locally only the tests their task touches | Accepted | `harness/local-tests/local-tests.ts` |
 | [0125](0125-the-dispatch-agents-skill-picks-its-model-from-a-map-in-this-repository.md) | The dispatch-agents Skill picks its model from a map in this repository | Accepted | `src/model-pick/model-pick.ts`, `src/model-pick/pick.ts`, `src/model-pick/schemas.ts`, `library/utility/skills/dispatch-agents/dispatch-map.json` |
 | [0126](0126-jev-picks-a-dispatched-tasks-rule-and-the-agent-picks-below-a-threshold.md) | Jev picks a dispatched task's rule, and the agent picks below a threshold | Accepted | `src/model-pick/rule-choice.ts` |
+| [0127](0127-the-dispatch-agents-skill-starts-agents-on-another-machine-through-hc.md) | The dispatch-agents Skill starts agents on another machine through hc | Accepted | `library/utility/skills/dispatch-agents/SKILL.md` |
 
 <!-- end generated adr-index -->
