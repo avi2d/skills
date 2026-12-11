@@ -28,6 +28,8 @@ It holds JSON because the Dispatcher reads it on shell calls without running rep
 
 Without an opt-in, the Dispatcher refuses a recognised test command in an agent session when it runs the whole suite.
 A test runner may run when it names a file, a directory or a test name, such as `bun test tests/unit/parser.test.ts`, `bun test -t parser` or `pytest -k parser`.
+It may also run with `--changed`, such as `bunx checks-test --changed`, because that runs only the tests the change reaches.
+A package script given a target narrows its run the same way, such as `bun run test:unit tests/unit/parser.test.ts`, and for npm only the words after `--` count.
 A runner with no target, a target of `.` or `./...`, a package script such as `bun run test`, and a mutation run are refused.
 The refusal tells the agent to run only the tests its task touches.
 The Dispatcher does not try to close every way around this, because it exists to stop slow whole-suite runs, not to stop an agent that works around it.
