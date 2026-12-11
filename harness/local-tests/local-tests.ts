@@ -4,11 +4,14 @@ import { dirname, join, resolve } from "node:path";
 import { compileGlob, expandHome, flagDir, hasConfig, program, SCRIPT_RUNNERS, segments, skipFlags, stripped, texts } from "./shell-commands";
 
 import { readSkillsSettings, SETTINGS_FILE } from "./project-settings";
+import { readText, scriptTarget, SHELLS, shellScriptText } from "./script-files";
+import { MAKES, makefileOption, makeRecipes, operands, taskRunsTests } from "./task-runners";
 
 export const LOCAL_TESTS_LINE = "local-tests: refused a test command";
 
 const REFUSAL = `Local agent tests are blocked. To allow them, set agentTests.allowLocal to true in ${SETTINGS_FILE}. CI is the test run.`;
-const RUNNERS = new Set(["pytest", "vitest", "jest", "playwright", "mocha", "ava", "tap", "stryker"]);
+const RUNNERS = new Set(["pytest", "vitest", "jest", "playwright", "mocha", "ava", "tap", "stryker", "rspec", "phpunit", "ctest", "tox", "nox"]);
+const MAKEFILES = ["GNUmakefile", "makefile", "Makefile"];
 const PACKAGES = new Set(["npm", "pnpm", "yarn", "bun"]);
 
 
@@ -58,6 +61,9 @@ function playwrightTarget(tool: string, arg: string): boolean {
 }
 function bunLikeTool(tool: string): boolean {
   return tool === "bun" || tool === "cargo" || tool === "deno" || tool === "go";
+}
+function bunLikeTest(tool: string, subcommand: string): boolean {
+  return subcommand === "test" || (tool === "cargo" && subcommand === "nextest");
 }
 function pythonTool(tool: string): boolean {
   return tool === "python" || tool === "python3";
@@ -142,11 +148,12 @@ function directRunner(words: readonly string[], cwd: string, scan: Scan): boolea
   if (tool === "playwright" || tool === "stryker") return playwrightTarget(tool, words[1] ?? "");
   if (tool === "vitest" && hasConfig(words.slice(1), pathsAt(cachedRoot(cwd, scan), scan, "evalConfigs"))) return false;
   if (RUNNERS.has(tool)) return true;
-  if (bunLikeTool(tool)) return (words[skipFlags(words, 1)] ?? "") === "test";
+  if (bunLikeTool(tool)) return bunLikeTest(tool, words[skipFlags(words, 1)] ?? "");
   if (tool === "node") return words.slice(1).includes("--test");
   if (pythonTool(tool)) return pythonModuleTest(words);
   const delegated = uvDelegated(words, tool, cwd, scan);
   if (delegated !== undefined) return delegated;
+  if (taskRunsTests(words)) return true;
   return extraAt(cachedRoot(cwd, scan), scan).includes(tool);
 }
 
@@ -216,8 +223,6 @@ function isTestScript(bare: readonly string[], scripts: readonly RegExp[]): bool
   return scripts.some((script) => script.test(first));
 }
 
-const SHELLS = new Set(["sh", "bash", "dash", "zsh"]);
-
 const SHELL_TEXT = new Set(["eval", "source", ".", "exec", "command"]);
 
 const XARGS_VALUES = new Set([
@@ -280,6 +285,32 @@ function wordDirs(words: readonly string[], bare: readonly string[], base: strin
   if (isTestScript(bare, pathsAt(cachedRoot(here, scan), scan, "testScripts"))) return [here];
   return scriptDirectories(words, base, scan);
 }
+function makeDirs(words: readonly string[], here: string, scan: Scan): string[] {
+  const named = makefileOption(words) ?? MAKEFILES.find((name) => existsSync(join(here, name))) ?? "Makefile";
+  const targets = operands(words);
+  const file = resolve(here, expandHome(named));
+  const key = `make:${file}:${targets.join(" ")}`;
+  if (scan.seen.has(key)) return [];
+  const text = readText(file);
+  return text === undefined ? [] : testDirectories(makeRecipes(text, targets), here, childScan(scan, key));
+}
+function scriptDirs(words: readonly string[], raw: readonly string[], bare: readonly string[], here: string, scan: Scan): string[] {
+  const sourced = raw.slice(0, raw.length - bare.length).some((word) => word === "source" || word === ".");
+  const target = scriptTarget(words, bare, sourced);
+  if (target === undefined) return [];
+  const path = resolve(here, expandHome(target.path));
+  const key = `file:${path}`;
+  if (scan.seen.has(key)) return [];
+  const text = shellScriptText(path, target.byShell);
+  return text === undefined ? [] : testDirectories(text, here, childScan(scan, key));
+}
+function commandDirs(words: readonly string[], raw: readonly string[], bare: readonly string[], base: string, scan: Scan): string[] {
+  const here = flagDir(words, base, words[0] ?? "");
+  const named = wordDirs(words, bare, base, here, scan);
+  if (named.length > 0) return named;
+  if (MAKES.has(words[0] ?? "")) return makeDirs(words, here, scan);
+  return scriptDirs(words, raw, bare, here, scan);
+}
 function testDirectories(command: string, cwd: string, scan: Scan = freshScan()): string[] {
   let dir = cwd;
   const found: string[] = [];
@@ -299,13 +330,8 @@ function testDirectories(command: string, cwd: string, scan: Scan = freshScan())
     if (words.includes("--help") || words.includes("--version")) continue;
     const prefix = raw.slice(0, raw.length - bare.length);
     const base = flagDir(prefix, dir, "", true);
-    const here = flagDir(words, base, words[0] ?? "");
-    const shelled = shellNested(words, here, scan);
-    if (shelled !== undefined) {
-      found.push(...shelled);
-      continue;
-    }
-    found.push(...wordDirs(words, bare, base, here, scan));
+    const shelled = shellNested(words, flagDir(words, base, words[0] ?? ""), scan);
+    found.push(...(shelled ?? commandDirs(words, raw, bare, base, scan)));
   }
   return found;
 }
