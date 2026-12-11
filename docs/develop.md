@@ -42,8 +42,7 @@ Each action is pinned to a commit in the files the kit writes, so a kit upgrade 
 `checks-ci-wiring` fails a setup step whose Bun is not the kit's fleet version, so `.bun-version` moves only with a kit release that moves the fleet.
 
 `bun run test` is the kit's `checks-test`, which runs `bun test --randomize` with workers sized from free memory up to the machine core count and prints the seed that reproduces a failure.
-In an agent session, the Dispatcher refuses a test command the repository blocks.
-CI runs those steps instead, as [Local test commands are refused](how-a-rule-reaches-a-harness.md#local-test-commands-are-refused) describes.
+In an agent session, the Dispatcher refuses a run of the whole suite and lets an agent run the tests its task touches, as [Local test commands are refused](how-a-rule-reaches-a-harness.md#local-test-commands-are-refused) describes.
 `bun run test:unit` and `bun run test:e2e` run the unit and e2e tiers.
 Bun hands each test file to one worker process, and each file runs in a fresh global, so a file cannot lean on state another file left behind.
 It fails on a skipped test that declares no reason with `skipReason` at its test site, because bun exits 0 over a test that never ran.

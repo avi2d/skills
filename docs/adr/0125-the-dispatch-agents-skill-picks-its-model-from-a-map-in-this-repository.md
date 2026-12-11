@@ -1,14 +1,14 @@
 ---
 governs: [src/model-pick/model-pick.ts, src/model-pick/pick.ts, src/model-pick/schemas.ts, library/utility/skills/dispatch-agents/dispatch-map.json]
 ---
-# 124. The dispatch-agents Skill picks its model from a map in this repository
+# 125. The dispatch-agents Skill picks its model from a map in this repository
 
 Date: 2026-12-11
 
 ## Status
 
 Accepted.
-Amended by 0125: the classifier Jev picks a task's rule, and the agent picks only below a threshold.
+Amended by 0126: the classifier Jev picks a task's rule, and the agent picks only below a threshold.
 
 ## Context
 

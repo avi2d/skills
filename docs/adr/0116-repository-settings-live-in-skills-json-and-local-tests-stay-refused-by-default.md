@@ -8,6 +8,7 @@ Date: 2026-11-20
 ## Status
 
 Accepted. Amends 0074 (and through it 0060, 0071 and 0073) and 0113: a project switches a catalogued Rule under `rules` in its `.skills.json`, not under `skills.rules` in its `package.json`, and agents run recognised test commands locally only when `agentTests.allowLocal` is true.
+Amended by 0124: without `agentTests.allowLocal`, an agent may still run the tests its task touches.
 
 ## Context
 

@@ -1,14 +1,14 @@
 ---
 governs: [src/model-pick/rule-choice.ts]
 ---
-# 125. Jev picks a dispatched task's rule, and the agent picks below a threshold
+# 126. Jev picks a dispatched task's rule, and the agent picks below a threshold
 
 Date: 2026-12-11
 
 ## Status
 
 Accepted.
-Amends 0124: the rule for a task comes from the classifier Jev before the agent reads the rules.
+Amends 0125: the rule for a task comes from the classifier Jev before the agent reads the rules.
 
 ## Context
 
