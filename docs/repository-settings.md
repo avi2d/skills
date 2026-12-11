@@ -31,10 +31,14 @@ With `CI=true`, the Dispatcher does not apply the local test block.
 The Dispatcher does not see commands people run outside an agent session.
 
 The Dispatcher recognises common runners and follows scripts in `package.json`.
+It reads a shell script a command runs, such as `sh run.sh`, `./run.sh` or `source ./run.sh`, and checks its body.
+It refuses a test target of a task runner, such as `make test`, `mvn package`, `gradle build` or `dotnet test`.
+For any other `make` target, it reads the Makefile and checks the recipes of that target and its prerequisites.
 Build, lint, and typecheck commands can run unless they start a recognised test command.
 The Dispatcher allows `bun run eval` and Vitest runs that use a listed eval config.
 A command that mentions cd, pushd, popd, -C, --chdir or --dir anywhere gets no repository test settings, so a Vitest eval run that passes its own --dir to the runner queues as ordinary tests without its concurrency cap.
-It does not inspect arbitrary scripts or computed shell commands.
+It does not read scripts in other languages, justfiles, Taskfiles or Rakefiles, and it does not work out computed shell commands.
+Name such a script in `agentTests.testScripts` and such a runner in `agentTests.testCommands`.
 
 In a glob, `*` matches characters within one path component, not across a `/`.
 The glob matches the end of the path as typed, so `evals/vitest.config.ts` matches `./evals/vitest.config.ts` too.
