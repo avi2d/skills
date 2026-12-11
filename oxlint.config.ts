@@ -15,8 +15,6 @@ export default defineConfig({
       "src/dispatcher/dispatch-types.ts",
       "src/dispatcher/dispatch.ts",
       "src/dispatcher/forbid.ts",
-      "src/dispatcher/gate.ts",
-      "src/dispatcher/gate-config.ts",
       "src/dispatcher/hook-bash.ts",
       "src/dispatcher/hook-harness.ts",
       "src/dispatcher/job-queue.ts",
@@ -41,7 +39,6 @@ export default defineConfig({
       "src/dispatcher/tool-call-fired.ts",
       "src/dispatcher/transcript.ts",
       "src/dispatcher/types.ts",
-      "src/dispatcher/verdict.ts",
       // The launcher hands the terminal to the session and exits as the session did, a signal included, which Effect's spawner reports as a failure.
       "src/monitor/session-process.ts",
     ],

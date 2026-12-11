@@ -8,13 +8,11 @@ import { logLine } from "./dispatch-log";
 import { COMMIT_IDENTITY_LINE, commitIdentity } from "./commit-identity";
 import { credentialRead, refusedLine, refusedText } from "./credential-reads";
 import type { Change } from "./forbid";
-import { VERIFY_BUDGET_SECONDS, fingerprint, sight, unreadableNote, verify } from "./gate";
 import { steer, steeredLine, type Steered } from "./job-queue";
 import { refusedTests as harnessRefusedTests } from "./local-tests";
 import { readProject, type Project } from "./project";
 import { cappedNote, repoFiles } from "./repo-walk";
 import { hear, isPlace, listenFor, readTranscript, type EntryReader, type Place } from "./transcript";
-import { releasedText, type Gate } from "./verdict";
 
 export const because = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -31,21 +29,18 @@ export type Hook = (typeof HOOKS)[number];
 
 export const isHook = (value: string): value is Hook => (HOOKS as readonly string[]).includes(value);
 
-export type Reply = { rules: string[]; text: string[]; refuse: boolean; told: string[] };
+export type Reply = { rules: string[]; text: string[]; refuse: boolean };
 
-const SILENT: Reply = { rules: [], text: [], refuse: false, told: [] };
+const SILENT: Reply = { rules: [], text: [], refuse: false };
 
-export function hookOutput(hook: Hook, said: string, mode: "context" | "deny" | "block", told = ""): string | undefined {
-  const shown = told === "" ? {} : { systemMessage: told };
-  if (said === "") return told === "" ? undefined : JSON.stringify(shown);
+export function hookOutput(hook: Hook, said: string, mode: "context" | "deny"): string | undefined {
+  if (said === "") return undefined;
   if (mode === "deny") {
     return JSON.stringify({
-      ...shown,
       hookSpecificOutput: { hookEventName: hook, permissionDecision: "deny", permissionDecisionReason: said },
     });
   }
-  if (mode === "block") return JSON.stringify({ ...shown, decision: "block", reason: said });
-  return JSON.stringify({ ...shown, hookSpecificOutput: { hookEventName: hook, additionalContext: said } });
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: hook, additionalContext: said } });
 }
 
 function speak(action: Action): Reply {
@@ -57,12 +52,6 @@ function speak(action: Action): Reply {
     case "refuse":
     case "rerun-refused":
       return { ...SILENT, text: [action.text], refuse: true };
-    case "hold":
-      return { ...SILENT, text: [action.text] };
-    case "release":
-      return { ...SILENT, told: [releasedText(action.why)] };
-    case "verify":
-    case "passed":
     case "pull":
     case "withdraw":
     case "trim":
@@ -83,7 +72,6 @@ const merge = (replies: readonly Reply[]): Reply => ({
   rules: replies.flatMap((r) => r.rules),
   text: replies.flatMap((r) => r.text),
   refuse: replies.some((r) => r.refuse),
-  told: replies.flatMap((r) => r.told),
 });
 
 export function note(session: string, line: string): void {
@@ -176,7 +164,6 @@ export type HookAdapter = {
 
 type Lookups = {
   files: () => string[] | undefined;
-  gate: () => Gate | undefined;
   project: () => Project | undefined;
   walked: () => RunState["walked"];
 };
@@ -194,28 +181,18 @@ function lookupsFor(index: Index, hook: Hook, payload: Payload, checked: RunStat
       }
       return found.files;
     },
-    gate: () => {
-      const found = cwd ? sight(cwd) : undefined;
-      if (found && "unreadable" in found) {
-        if (hook === "Stop") note(sessionOf(payload), unreadableNote(found));
-        return undefined;
-      }
-      return found?.gate;
-    },
     project: () => (cwd ? readProject(cwd) : undefined),
     walked: () => walked,
   };
 }
 
-function promptEvent(payload: Payload, { files, gate, project }: Lookups): Event {
+function promptEvent(payload: Payload, { files, project }: Lookups): Event {
   const found = files();
   const declared = project();
-  const at = gate();
   return {
     type: "prompt",
     ...(found ? { files: found } : {}),
     ...(declared ? { project: declared } : {}),
-    ...(at ? { baseline: { root: at.root, tree: at.tree, ...(at.head === undefined ? {} : { head: at.head }) } } : {}),
     ...(payload.prompt ? { text: payload.prompt } : {}),
   };
 }
@@ -264,10 +241,8 @@ function eventFor(
       );
     case "PreCompact":
       return { type: "compaction" };
-    case "Stop": {
-      const found = lookups.gate();
-      return { type: "settled", ...(found ? { gate: found } : {}) };
-    }
+    case "Stop":
+      return undefined;
     case "SessionEnd":
       return { type: "session-end" };
     case "PostModelSwitch":
@@ -276,16 +251,6 @@ function eventFor(
       hook satisfies never;
       return undefined;
   }
-}
-
-async function judged(index: Index, done: Step, session: string): Promise<Step> {
-  const asked = done.actions.find((action) => action.type === "verify");
-  if (!asked) return { actions: [], state: done.state };
-  const { seconds, verdict } = await verify(asked.root, asked.checks, VERIFY_BUDGET_SECONDS, asked.base);
-  const after = fingerprint(asked.root) ?? asked.tree;
-  const step = dispatch(index, { type: "verdict", tree: asked.tree, after, seconds, verdict }, done.state);
-  for (const action of step.actions) note(session, logLine(action));
-  return step;
 }
 
 function steeredCall(adapter: HookAdapter, payload: Payload): Steered | undefined {
@@ -297,20 +262,13 @@ function steeredCall(adapter: HookAdapter, payload: Payload): Steered | undefine
   return steered;
 }
 
-function rewriteOutput(adapter: HookAdapter, updatedInput: Record<string, unknown>, told: string): string {
+function rewriteOutput(adapter: HookAdapter, updatedInput: Record<string, unknown>): string {
   const decision = adapter.rewriteDecision === undefined ? {} : { permissionDecision: adapter.rewriteDecision };
-  return JSON.stringify({
-    ...(told === "" ? {} : { systemMessage: told }),
-    hookSpecificOutput: { hookEventName: "PreToolUse", ...decision, updatedInput },
-  });
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", ...decision, updatedInput } });
 }
 
-const modeOf = (hook: Hook, reply: Reply, actions: readonly Action[]): "context" | "deny" | "block" => {
-  if (reply.refuse) return "deny";
-  return hook === "Stop" && actions.some((a) => a.type === "hold") ? "block" : "context";
-};
 
-export async function handle(adapter: HookAdapter, index: Index, hook: Hook, payload: Payload): Promise<string | undefined> {
+export function handle(adapter: HookAdapter, index: Index, hook: Hook, payload: Payload): string | undefined {
   const session = sessionOf(payload);
   const at = new Date().toISOString();
   const path = join(STATE, adapter.harness, `${named(session)}.json`);
@@ -345,25 +303,28 @@ export async function handle(adapter: HookAdapter, index: Index, hook: Hook, pay
   for (const line of [...done.actions.map(logLine), ...listening.notes]) note(session, line);
   if (!event) return undefined;
 
-  const respond = async (): Promise<string | undefined> => {
-    const verdict = await judged(index, done, session);
-    const actions = [...done.actions, ...verdict.actions];
-    const reply = merge(actions.map(speak));
-    const mode = modeOf(hook, reply, actions);
-    const told = reply.told.join("\n");
-    const steered = hook === "PreToolUse" && mode !== "deny" ? steeredCall(adapter, payload) : undefined;
-    if (steered?.type === "queue") tracking.moved(steered.command);
-    else if (reply.refuse || steered?.type === "refuse") tracking.dropStarted();
-    settle(verdict.state);
-    if (steered?.type === "refuse") return hookOutput(hook, steered.text, "deny", told);
-    if (steered?.type === "queue") return rewriteOutput(adapter, { ...payload.tool_input, command: steered.command }, told);
-    if (steered?.type === "pass") {
-      const said = adapter.say(reply, index, hook, payload);
-      return hookOutput(hook, said === "" ? steered.text : `${said}\n${steered.text}`, mode, told);
-    }
-    return hookOutput(hook, adapter.say(reply, index, hook, payload), mode, told);
-  };
-  return respond();
+  const reply = merge(done.actions.map(speak));
+  const steered = hook === "PreToolUse" && !reply.refuse ? steeredCall(adapter, payload) : undefined;
+  if (steered?.type === "queue") tracking.moved(steered.command);
+  else if (reply.refuse || steered?.type === "refuse") tracking.dropStarted();
+  settle(done.state);
+  return answered(adapter, index, hook, payload, reply, steered);
+}
+
+function answered(
+  adapter: HookAdapter,
+  index: Index,
+  hook: Hook,
+  payload: Payload,
+  reply: Reply,
+  steered: ReturnType<typeof steeredCall>,
+): string | undefined {
+  const mode = reply.refuse ? "deny" : "context";
+  if (steered?.type === "refuse") return hookOutput(hook, steered.text, "deny");
+  if (steered?.type === "queue") return rewriteOutput(adapter, { ...payload.tool_input, command: steered.command });
+  const said = adapter.say(reply, index, hook, payload);
+  if (steered?.type === "pass") return hookOutput(hook, said === "" ? steered.text : `${said}\n${steered.text}`, mode);
+  return hookOutput(hook, said, mode);
 }
 
 export function refusedRead(hook: Hook, payload: Payload): string | undefined {

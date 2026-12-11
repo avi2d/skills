@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { dispatch, type Event, type Index, type IndexedProfile } from "../../src/dispatcher/dispatch";
-import { START } from "../../src/dispatcher/run-state";
 import { logLine } from "../../src/dispatcher/dispatch-log";
-import type { Outcome } from "../../src/dispatcher/verdict";
 import {
   always,
   carried,
@@ -241,9 +239,8 @@ describe("the dispatch log", () => {
   });
 
   test("an action carrying text over several lines is still one line", () => {
-    const verdict: Outcome = { outcome: "inconclusive", why: "`bun run test` could not be started:\nspawn sh\r\nENOENT" };
-    const { actions } = dispatch(ruled([]), { type: "verdict", tree: "t1", after: "t1", seconds: 1, verdict }, START);
-    expect(logLine(nth(actions, 0))).toBe("release t1: `bun run test` could not be started:\\nspawn sh\\nENOENT, so this settle is let go unchecked");
+    const line = logLine({ type: "ignored", why: "the index could not be read:\nspawn sh\r\nENOENT" });
+    expect(line).toBe("broken dispatcher: the index could not be read:\\nspawn sh\\nENOENT");
   });
 
   test("a broken predicate is distinguishable from a Rule that correctly did not match", () => {

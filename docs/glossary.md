@@ -96,14 +96,6 @@ The per-harness Adapter that evaluates scope conditions and injects Rules.
 One implementation per harness, driven by Body frontmatter, loaded once per Context.
 Everything it does is written to a dispatch log, because invisible enforcement and a silently broken predicate look identical from the outside.
 
-## Verdict gate
-
-The checks a repository declares for its push gate, run where a session settles.
-Saying the work is finished is a claim, and the gate checks it.
-A turn that changed the tree is **held** open while the checks fail, with what they printed in front of the model, and **released** once a bounded number of holds has not made them pass.
-The failure stays on record.
-A repository that declares no checks, or that no-mistakes was not set up for, has no gate, and neither does any linked worktree of one or any checkout that opts out of it.
-
 ## Harness-exclusive Body
 
 A Body that targets one harness by nature, not by omission: one that configures Claude Code's hooks means nothing on a harness that has none.

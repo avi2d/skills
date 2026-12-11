@@ -44,7 +44,7 @@
 | [0045](0045-a-rate-limited-request-is-retried-inside-the-request.md) | A rate-limited request is retried inside the request | Accepted | `harness/pi/settings.json` |
 | [0046](0046-a-tool-that-ships-its-own-skill-supplies-it.md) | A tool that ships its own skill supplies it | Accepted | `src/generate/hub.ts` |
 | [0047](0047-each-test-process-generates-into-a-root-of-its-own.md) | Each test process generates into a root of its own | Accepted | `tests/lib/generated-root.ts`, `src/generate/bundle.ts` |
-| [0048](0048-a-session-that-changed-the-tree-settles-past-the-checks-its-push-gate-runs.md) | A session that changed the tree settles past the checks its push gate runs | Accepted | `src/dispatcher/gate.ts`, `src/dispatcher/gate-config.ts` |
+| [0048](0048-a-session-that-changed-the-tree-settles-past-the-checks-its-push-gate-runs.md) | A session that changed the tree settles past the checks its push gate runs | Superseded | `src/dispatcher/gate.ts`, `src/dispatcher/gate-config.ts` |
 | [0049](0049-a-pin-resolves-when-the-dependencies-install.md) | A pin resolves when the dependencies install | Accepted | `package.json` |
 | [0051](0051-a-banned-comment-is-refused-at-every-write-by-the-kits-own-matchers.md) | A banned comment is refused at every write, by the kit's own matchers | Accepted | `src/dispatcher/forbid.ts`, `library/engineering/rules/comment-discipline/SKILL.md` |
 | [0052](0052-the-dispatch-log-is-read-by-a-command-a-session-at-a-time.md) | The dispatch log is read by a command, a session at a time | Accepted | `src/report/dispatch-report.ts`, `src/dispatcher/dispatch-log.ts` |
@@ -70,8 +70,8 @@
 | [0073](0073-a-profile-is-a-complete-model-selection.md) | A Profile is a complete model selection | Accepted | `selection.toml`, `src/bodies/selection.ts` |
 | [0074](0074-a-project-declares-itself-in-its-package-json-and-quality-json-is-gone.md) | A project declares itself in its package.json, and quality.json is gone | Accepted | `src/dispatcher/project.ts` |
 | [0075](0075-the-generated-root-is-read-through-config-where-the-program-touches-the-tree.md) | The generated root is read through Config where the program touches the tree | Accepted | `src/generate/bundle.ts`, `tests/lib/generated-root.ts` |
-| [0076](0076-the-verdict-gate-hands-each-check-the-files-the-settle-changed.md) | The verdict gate hands each check the files the settle changed | Accepted | `src/dispatcher/gate.ts` |
-| [0077](0077-the-verdict-gate-diffs-against-the-settle-baseline-commit.md) | The verdict gate diffs against the settle baseline commit | Accepted | `src/dispatcher/gate.ts` |
+| [0076](0076-the-verdict-gate-hands-each-check-the-files-the-settle-changed.md) | The verdict gate hands each check the files the settle changed | Superseded | `src/dispatcher/gate.ts` |
+| [0077](0077-the-verdict-gate-diffs-against-the-settle-baseline-commit.md) | The verdict gate diffs against the settle baseline commit | Superseded | `src/dispatcher/gate.ts` |
 | [0078](0078-an-agent-file-is-a-router-and-one-rule-says-so-in-every-project.md) | An agent file is a router, and one Rule says so in every project | Accepted | `library/utility/rules/agents-md-router/SKILL.md`, `selection.toml` |
 | [0079](0079-pi-settings-are-a-file-of-the-machines-own-written-from-the-checkout.md) | Pi's settings are a file of the machine's own, written from the checkout | Accepted | `src/generate/link.ts`, `harness/pi/settings.json` |
 | [0081](0081-a-firstmate-session-is-named-by-its-role-rather-than-its-first-prompt.md) | A Firstmate session is named by its role rather than its first prompt | Superseded | `harness/pi/extensions/session-name.ts` |
@@ -101,9 +101,10 @@
 | [0115](0115-the-web-tools-and-the-qwen-repair-leave-the-harness.md) | The web tools and the qwen repair leave the harness | Accepted | `src/generate/link.ts`, `harness/pi/settings.json`, `tests/e2e/extension-preflight.test.ts` |
 | [0116](0116-repository-settings-live-in-skills-json-and-local-tests-stay-refused-by-default.md) | Repository settings live in .skills.json and local tests stay refused by default | Accepted | `.skills.json`, `schema/skills.schema.json`, `harness/local-tests/project-settings.ts`, `src/dispatcher/project.ts` |
 | [0117](0117-sonnet-runs-the-no-mistakes-pipeline-steps-in-place-of-muse-spark.md) | Sonnet runs the no-mistakes pipeline steps in place of Muse Spark | Superseded | `src/generate/no-mistakes-config.ts`, `tests/unit/no-mistakes-config.test.ts`, `selection.toml` |
-| [0118](0118-the-workflows-are-the-set-the-checks-kit-writes.md) | The workflows are the set the checks kit writes | Accepted | `.github/workflows/ci.yml`, `.github/actions/setup/action.yml`, `scripts/ci-test.sh`, `package.json`, `.no-mistakes.yaml` |
+| [0118](0118-the-workflows-are-the-set-the-checks-kit-writes.md) | The workflows are the set the checks kit writes | Accepted | `.github/workflows/ci.yml`, `.github/actions/setup/action.yml`, `scripts/ci-test.sh`, `package.json` |
 | [0119](0119-firstmate-and-orc-leave-the-harness.md) | Firstmate and orc leave the harness | Accepted | `src/generate/link.ts`, `harness/pi/extensions/herdr-model-label.ts`, `harness/pi/extensions/transcript-style/index.ts`, `tests/unit/budget.test.ts` |
 | [0120](0120-a-rule-that-comes-into-force-later-stays-where-it-went-in.md) | A Rule that comes into force later stays where it went in | Accepted | `src/dispatcher/pi-dispatcher.ts`, `src/dispatcher/pi-placement.ts` |
 | [0121](0121-no-mistakes-leaves-the-harness.md) | no-mistakes leaves the harness | Accepted | `src/generate/generate.ts`, `src/generate/link.ts`, `src/monitor/build-manifest.ts`, `src/monitor/installed.ts`, `scripts/ci-test.sh` |
+| [0122](0122-the-verdict-gate-leaves-the-dispatcher.md) | The verdict gate leaves the Dispatcher | Accepted | `src/dispatcher/dispatch.ts`, `src/dispatcher/hook-harness.ts`, `src/dispatcher/pi-dispatcher.ts`, `src/dispatcher/run-state.ts` |
 
 <!-- end generated adr-index -->

@@ -7,7 +7,7 @@ Date: 2026-09-28
 
 ## Status
 
-Accepted.
+Superseded by 0122: no Dispatcher runs the verdict gate.
 Amended by 0077: the files on `SKILLS_CHANGED_FILES` also take in what landed since the settle's baseline commit, so a fast-forward landing with a clean tree is listed too.
 
 ## Context

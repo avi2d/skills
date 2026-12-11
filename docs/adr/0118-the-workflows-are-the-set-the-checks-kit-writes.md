@@ -1,5 +1,5 @@
 ---
-governs: [.github/workflows/ci.yml, .github/actions/setup/action.yml, scripts/ci-test.sh, package.json, .no-mistakes.yaml]
+governs: [.github/workflows/ci.yml, .github/actions/setup/action.yml, scripts/ci-test.sh, package.json]
 ---
 # 118. The workflows are the set the checks kit writes
 
@@ -8,6 +8,7 @@ Date: 2026-11-25
 ## Status
 
 Accepted.
+Amended by 0122: `.no-mistakes.yaml` is deleted.
 Amends 0096 and 0059: the title lint runs in `pr-title.yml`.
 Amends 0070 and through it 0009 and 0037: `ci.yml` is the set the checks kit writes, and it runs on every pull request and every push to main.
 
