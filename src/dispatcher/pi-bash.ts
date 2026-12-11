@@ -1,5 +1,6 @@
 import type { ToolCallEvent, ToolCallEventResult, ToolResultEvent } from "@earendil-works/pi-coding-agent";
 import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
+import { refuseAgentLaunch } from "./agent-launch";
 import { steer, steeredLine } from "./job-queue";
 import { refuseLocalTests } from "./local-tests";
 import { refuseMainCheckoutCommit } from "./main-checkout";
@@ -22,6 +23,8 @@ export const bashCall = (
 ): ToolCallEventResult | undefined => {
   if (!isToolCallEventType("bash", event)) return undefined;
   const { command } = event.input;
+  const launch = refuseAgentLaunch(command, note);
+  if (launch !== undefined) return { block: true, reason: launch };
   const refusal = refuseLocalTests(command, cwd, note);
   if (refusal !== undefined) {
     event.input.command = refusedCommand(refusal);

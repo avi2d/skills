@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Index, IndexedProfile } from "../../src/dispatcher/dispatch";
+import { recordJson } from "../../src/dispatcher/pick-record";
 import { HELD, closeSessions, load, loadRaw, type Sent } from "../lib/pi";
 
 afterAll(closeSessions);
@@ -293,5 +294,46 @@ describe("a read of a Body's SKILL.md", () => {
     await dispatcher.call("read", input);
     await dispatcher.result("read", input, true);
     expect(readFileSync(logPath(dispatcher.home), "utf8")).not.toContain("pull unslop");
+  });
+});
+
+const recordForModel = (task: string, model: string, effort: string): string => {
+  const dir = "/tmp/dispatch-agents";
+  mkdirSync(dir, { recursive: true });
+  const brief = dir + "/" + task + ".md";
+  writeFileSync(brief, "# " + task + "\n");
+  writeFileSync(brief + ".pick.json", recordJson({ model, effort, time: Date.now() }));
+  return brief;
+};
+
+describe("a shell command starting an agent", () => {
+  test("a hand-written hc run is blocked, and the reason names the skill but not the record's path", async () => {
+    const dispatcher = await load(ruled);
+    const result = await dispatcher.call("bash", {
+      command: 'hc run --bg --name survey pi --model claude-bridge/claude-opus-5-5 --thinking high "survey auth"',
+    });
+    expect(result).toEqual({ block: true, reason: expect.stringContaining("dispatch-agents") });
+    expect(JSON.stringify(result)).toContain("model-pick");
+    expect(JSON.stringify(result)).not.toContain("/tmp/dispatch-agents");
+    expect(readFileSync(logPath(dispatcher.home), "utf8")).toContain("agent-launch: refused a direct agent launch");
+  });
+
+  test("a launch naming a brief but a different model is blocked, even with the brief on disk", async () => {
+    const brief = recordForModel("ENG-101", "openai/gpt-6-luna", "medium");
+    const dispatcher = await load(ruled);
+    const result = await dispatcher.call("bash", {
+      command: "hc run --bg --name wrong --cwd /tmp/w pi --model claude-bridge/claude-opus-5-5 --thinking high @" + brief,
+    });
+    expect(result).toEqual({ block: true, reason: expect.stringContaining("dispatch-agents") });
+  });
+
+  test("the skill's own step-4 launch passes, so the hook never blocks the path it names", async () => {
+    const brief = recordForModel("ENG-102", "openai/gpt-6-luna", "medium");
+    const dispatcher = await load(ruled);
+    expect(
+      await dispatcher.call("bash", {
+        command: "hc run --bg --name ok --cwd /tmp/w pi --model openai/gpt-6-luna --thinking medium @" + brief,
+      }),
+    ).toBeUndefined();
   });
 });

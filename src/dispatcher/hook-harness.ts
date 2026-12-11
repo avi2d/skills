@@ -5,6 +5,7 @@ import { dispatch, placed, repoGlobs, type Action, type Event, type Index, type 
 import { isPending, resultEvent, trackBash, writeResultEvent, type PendingBash } from "./hook-bash";
 import { decodeRunState, isRecord, START, type RunState } from "./run-state";
 import { logLine } from "./dispatch-log";
+import { refuseAgentLaunch } from "./agent-launch";
 import { COMMIT_IDENTITY_LINE, commitIdentity } from "./commit-identity";
 import { credentialRead, refusedLine, refusedText } from "./credential-reads";
 import type { Change } from "./forbid";
@@ -346,6 +347,14 @@ export function refusedCommit(hook: Hook, payload: Payload): string | undefined 
 
 export function refusedTests(hook: Hook, payload: Payload): string | undefined {
   return harnessRefusedTests(hook, payload, (line) => note(sessionOf(payload), line));
+}
+
+export function refusedAgentLaunch(hook: Hook, payload: Payload): string | undefined {
+  if (hook !== "PreToolUse" || payload.tool_name !== "Bash") return undefined;
+  const command = payload.tool_input?.command;
+  if (typeof command !== "string") return undefined;
+  const refusal = refuseAgentLaunch(command, (line) => note(sessionOf(payload), line));
+  return refusal === undefined ? undefined : hookOutput(hook, refusal, "deny");
 }
 
 export function refusedMainCheckout(hook: Hook, payload: Payload): string | undefined {

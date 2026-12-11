@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, setDefaultTimeout, test } from 
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { CODEX_BUNDLE, ENTRY } from "../../src/generate/bundle";
+import { recordJson } from "../../src/dispatcher/pick-record";
 import { readPatch } from "../../src/dispatcher/codex-dispatcher";
 import {
   alwaysOn,
@@ -357,5 +358,55 @@ describe("a read of a Body's SKILL.md", () => {
       tool_response: "# unslop\n",
     });
     expect(log.join("\n")).not.toContain("pull unslop");
+  });
+});
+const recordForModel = (task: string, model: string, effort: string): string => {
+  const dir = "/tmp/dispatch-agents";
+  mkdirSync(dir, { recursive: true });
+  const brief = dir + "/" + task + ".md";
+  writeFileSync(brief, "# " + task + "\n");
+  writeFileSync(brief + ".pick.json", recordJson({ model, effort, time: Date.now() }));
+  return brief;
+};
+
+describe("a shell command starting an agent", () => {
+  test("a hand-written hc run is denied, and the denial names the skill but not the record's path", async () => {
+    const driven = await install(ALWAYS);
+    await driven.fire("SessionStart", { source: "startup" });
+    const { reply, log } = await driven.fire("PreToolUse", {
+      tool_name: "Bash",
+      tool_input: { command: 'hc run --bg --name survey pi --model claude-bridge/claude-opus-5-5 --thinking high "survey auth"' },
+    });
+    expect(reply?.hookSpecificOutput?.permissionDecision, "the hand-written launch ran past the hook").toBe("deny");
+    expect(carried(reply)).toContain("dispatch-agents");
+    expect(carried(reply)).not.toContain("/tmp/dispatch-agents");
+    expect(log.join("\n")).toContain("agent-launch: refused a direct agent launch");
+  });
+
+  test("a launch naming a brief but a different model is denied, even with the brief on disk", async () => {
+    const brief = recordForModel("ENG-105", "openai/gpt-6-luna", "medium");
+    const driven = await install(ALWAYS);
+    await driven.fire("SessionStart", { source: "startup" });
+    const { reply } = await driven.fire("PreToolUse", {
+      tool_name: "Bash",
+      tool_input: {
+        command: "hc run --bg --name wrong --cwd /tmp/w pi --model claude-bridge/claude-opus-5-5 --thinking high @" + brief,
+      },
+    });
+    expect(reply?.hookSpecificOutput?.permissionDecision, "the wrong-model launch ran past the hook").toBe("deny");
+    expect(carried(reply)).toContain("dispatch-agents");
+  });
+
+  test("the skill's own step-4 launch is not denied", async () => {
+    const brief = recordForModel("ENG-106", "openai/gpt-6-luna", "medium");
+    const driven = await install(ALWAYS);
+    await driven.fire("SessionStart", { source: "startup" });
+    const { reply } = await driven.fire("PreToolUse", {
+      tool_name: "Bash",
+      tool_input: {
+        command: "hc run --bg --name ok --cwd /tmp/w pi --model openai/gpt-6-luna --thinking medium @" + brief,
+      },
+    });
+    expect(reply?.hookSpecificOutput?.permissionDecision, "the skill's own launch was denied").not.toBe("deny");
   });
 });

@@ -24,12 +24,13 @@ This skill starts exactly one agent per task and does none of the tasks itself.
    When the person picks issues by a word rather than by identifier, such as "the priority ones", and the word does not name one value of a field, such as `Urgent` priority or the `Todo` state, show the issues you read it as and start nothing until they confirm.
 1. List the tasks in the person's message, each issue read above counting as one.
    Work that edits the same files, or needs another task's result before it can start, stays one task.
-1. Name each task with 1 to 32 characters from `a-z`, `0-9`, `-` and `_`, because the name becomes a bound agent's terminal name and an unbound agent's tab name.
+1. Name each task with its Linear issue identifier, such as `ENG-123`, because the name becomes the brief's file and the bound agent's terminal name or the unbound agent's tab name, and the hook only runs a launch that names an issue.
+   A task with no issue starts nothing until the person names its issue.
 1. Read the **flag**.
    The agents are **bound** when the message asks for that in any language, such as "bound", "as children" or "привязанные".
    Otherwise they are **unbound**.
 1. Read each task's **machine**.
-   A task runs on another machine when the message names one that `hc machine ls` lists, such as "on winbox" or "на winbox".
+   A task runs on another machine when the message names one that `hc machine ls` lists, such as "on <machine>" or "на <machine>".
    Otherwise it runs on this one.
    When the message names a machine that list lacks, ask the person before starting anything.
 1. When you cannot tell whether two requests are one task or two, ask the person before starting anything.
@@ -45,14 +46,15 @@ When it says `subquo is not on PATH`, start nothing and tell the person to insta
 
 1. Find the checkout: `git -C <the folder this SKILL.md is in> rev-parse --show-toplevel`.
    Below, `model-pick` stands for `bun run --cwd <that checkout> --silent model-pick`.
-1. Run `model-pick pick --task '<the task in one or two sentences>'` for each task.
+1. Run `model-pick pick --task '<the issue title and description>' --for-brief /tmp/dispatch-agents/<ID>.md` for each task, with `<ID>` the issue identifier, such as `ENG-123`.
+   The pick records its model, effort and time beside the brief, and the hook only runs a launch matching that record for that issue.
    Single quotes pass the backticks and `$` of an issue's text to Jev as written, where double quotes would run them; write each `'` in the task as `'\''`.
    It asks the classifier Jev which rule's `when` fits the task, with `default` when none fits, and sends it the task text and the rules.
    - Exit code 0 and `"ruleBy": "jev"`: Jev chose `rule` with a `confidence` at or above the map's threshold, and the output already holds the pick.
    - Exit code 3 and `"ruleBy": "agent"`: Jev was unsure or unavailable, and `reason` says which. You choose the rule.
      Run `model-pick rules`, which prints each rule's `id` and `when`.
-     Weigh Jev's `candidates` first, give the task the first rule whose `when` fits it, then run `model-pick pick --rule <id>`.
-     A task that no rule fits takes `model-pick pick` with no flag, which walks the default list.
+     Weigh Jev's `candidates` first, give the task the first rule whose `when` fits it, then run `model-pick pick --rule <id> --for-brief /tmp/dispatch-agents/<ID>.md`.
+     A task that no rule fits takes `model-pick pick` with no rule flag and the same `--for-brief`, which walks the default list.
 1. Read the pick.
    `model-pick` reads `subquo read --json` and walks the rule's `use` list in order: the first candidate whose account has quota above its floor is `picked`, with its `model` and `effort`, and every earlier one is in `skipped` with its reason.
    - Exit code 2 means no candidate has quota: start nothing for that task, and give the person the `skipped` reasons.
@@ -93,9 +95,9 @@ Your file tools and `git -C` reach only this machine. For a task on another mach
 - `<repo>` is that machine's checkout, at the repository's path under your home rewritten under that machine's home, from `hc exec --on <machine> printenv HOME`.
   When `hc exec --on <machine> git -C <repo> remote get-url origin` does not print the origin of this machine's checkout, start nothing for that task and ask the person where the checkout is.
 - Run the two `git` commands through `hc exec --on <machine>`, and write every path from that home, because `hc run --cwd` does not expand `~`.
-- Write the brief there with `hc file write --on <machine> /tmp/dispatch-agents/<task>.md`, which takes the text on standard input.
+- Write the brief there with `hc file write --on <machine> /tmp/dispatch-agents/<ID>.md`, which takes the text on standard input.
 
-Write the brief to `/tmp/dispatch-agents/<task>.md`, outside the worktree so it is never committed.
+Write the brief to `/tmp/dispatch-agents/<ID>.md`, outside the worktree so it is never committed.
 The brief stands on its own, because the agent never saw this conversation.
 It holds:
 
@@ -115,7 +117,7 @@ Done when each task has a brief, and each task that changes files has a worktree
 A bound agent is a child of your terminal: it ends when you end, and the terminal app shows it under your terminal.
 
 ```sh
-hc run --bg --name <task> --cwd <worktree> pi --model <model> --thinking <effort> @/tmp/dispatch-agents/<task>.md
+hc run --bg --name <task> --cwd <worktree> pi --model <model> --thinking <effort> @/tmp/dispatch-agents/<ID>.md
 ```
 
 An unbound agent has no parent, keeps running after this session ends, and gets a tab in your space:
@@ -126,7 +128,7 @@ while [ -z "$space" ] && [ -n "$t" ]; do
   space=$(hc get "$t" | jq -r '.labels["herdr.space"] // empty')
   t=$(hc get "$t" | jq -r '.parent // empty')
 done
-herdr-app do tab.new --space "$space" --name "<task>" --folder <worktree> --argv '["pi","--model","<model>","--thinking","<effort>","@/tmp/dispatch-agents/<task>.md"]' --focus false
+herdr-app do tab.new --space "$space" --name "<task>" --folder <worktree> --argv '["pi","--model","<model>","--thinking","<effort>","@/tmp/dispatch-agents/<ID>.md"]' --focus false
 ```
 
 A terminal that `hc run` started has no space label, so the loop takes the space of the nearest parent that has one.
@@ -141,7 +143,7 @@ herdr-app ls | jq -r --arg m <machine> --arg f <repo> '.spaces[] | select(.machi
 ```
 
 With an id, run the `tab.new` above with `--space <id>`.
-With none, `herdr-app do space.new --machine <machine> --name "<name>" --folder <repo> --tab "<task>" --argv '["pi","--model","<model>","--thinking","<effort>","@/tmp/dispatch-agents/<task>.md"]' --focus false` starts the agent as the first tab of a new space, and later tasks for that machine take `tab.new` in it.
+With none, `herdr-app do space.new --machine <machine> --name "<name>" --folder <repo> --tab "<task>" --argv '["pi","--model","<model>","--thinking","<effort>","@/tmp/dispatch-agents/<ID>.md"]' --focus false` starts the agent as the first tab of a new space, and later tasks for that machine take `tab.new` in it.
 
 `tab.new` prints the new tab and terminal.
 For each agent, `hc get <terminal>` shows it `live`, with `parent` set to your terminal when bound and `null` when unbound, and `hc read <terminal> --lines 20` shows pi working on the brief.
