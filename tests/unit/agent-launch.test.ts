@@ -49,6 +49,13 @@ describe("a launch naming a brief with no matching record", () => {
   const launch = (model: string, effort: string): string =>
     "hc run --bg --name t --cwd /tmp/w pi --model " + model + " --thinking " + effort + " @" + BRIEF;
 
+  test("a brief whose name is no issue refuses the launch, even with a matching record", () => {
+    const notes = "/tmp/dispatch-agents/notes.md";
+    const command = "hc run --bg --name t --cwd /tmp/w pi --model " + MODEL + " --thinking " + EFFORT + " @" + notes;
+    const entries = { [recordPath(notes)]: recordJson({ model: MODEL, effort: EFFORT, time: NOW }) };
+    expect(refused(command, entries)).toContain("dispatch-agents");
+  });
+
   test("a brief with no record refuses the launch, so a file at the path proves nothing", () => {
     expect(refused(launch(MODEL, EFFORT), {})).toContain("dispatch-agents");
   });

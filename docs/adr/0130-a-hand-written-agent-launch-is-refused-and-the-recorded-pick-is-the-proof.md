@@ -17,9 +17,9 @@ Three harnesses run shell calls through the dispatcher: pi through its bash tool
 
 ## Decision
 
-Every agent launch the dispatcher sees is refused unless it matches the pick the skill recorded for its brief.
+Every agent launch the dispatcher sees is refused unless it names a Linear issue and matches the pick the skill recorded for it.
 The check lives in one module every dispatcher calls: the pi bash path, and the Claude Code and Codex hook chains before their core handlers.
-The proof is a record beside the brief holding the picked model, effort and time, because model-pick writes it when the skill passes --for-brief.
+The proof is a record beside the issue's brief at /tmp/dispatch-agents/<ID>.md holding the picked model, effort and time, because the skill writes the issue there and model-pick writes the record when the skill passes --for-brief.
 The refusal names the skill and the pick, and never the record's path, because a path in the message teaches the bypass it guards.
 A bare pi run, a query such as --list-models, a launch of another program, and a redirect or && join are no agent launch, so they run as they are.
 A background pi call is refused with it, because nohup with & starts an agent the same way.
@@ -27,8 +27,8 @@ A record older than a day authorizes nothing, because quota moved since.
 
 ## Consequences
 
-The skill's own step 4 launches pass, because its step 2 records the pick the launch carries.
-A hand-written launch stops even when it names a brief, unless its model and effort match the fresh record for that brief.
+The skill's own step 4 launches pass, because each names its issue and step 2 records the pick the launch carries.
+A hand-written launch stops even when it names a brief, unless the brief names an issue and its model and effort match the fresh record for that issue.
 The quota floors in dispatch-map.json still decide which model a pick may choose; this refusal only forces the launch through the pick.
 
 ## Alternatives

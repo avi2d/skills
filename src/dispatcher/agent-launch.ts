@@ -11,6 +11,9 @@ const REFUSAL =
 // Every skill brief lives under this path.
 const BRIEF_DIR = "/tmp/dispatch-agents/";
 
+// A brief is one Linear issue's snapshot, so its name is the issue identifier.
+const ISSUE = /^[A-Za-z0-9]+-[0-9]+\.md$/;
+
 
 
 const HC_VALUE_OPTIONS = new Set(["--name", "--cwd", "--on", "--label", "--parent", "--timeout", "--env"]);
@@ -136,6 +139,7 @@ const granted = (
   now: number,
 ): boolean => {
   if (models.length === 0 || efforts.length === 0) return false;
+  if (!ISSUE.test(brief.slice(BRIEF_DIR.length))) return false;
   const record = parseRecord(read(recordPath(brief)) ?? "");
   if (record === undefined) return false;
   return models.every((model) => efforts.every((effort) => recordMatches(record, model, effort, now)));
