@@ -86,9 +86,16 @@ hc run --bg --name <task> --cwd <worktree> pi --model <model> --thinking <effort
 An unbound agent has no parent, keeps running after this session ends, and gets a tab in your space:
 
 ```sh
-space=$(hc get "$HC_TERMINAL_ID" | jq -r '.labels["herdr.space"]')
+t=$HC_TERMINAL_ID space=
+while [ -z "$space" ] && [ -n "$t" ]; do
+  space=$(hc get "$t" | jq -r '.labels["herdr.space"] // empty')
+  t=$(hc get "$t" | jq -r '.parent // empty')
+done
 herdr-app do tab.new --space "$space" --name "<task>" --folder <worktree> --argv '["pi","--model","<model>","--thinking","<effort>","@/tmp/dispatch-agents/<task>.md"]' --focus false
 ```
+
+A terminal that `hc run` started has no space label, so the loop takes the space of the nearest parent that has one.
+When `space` is still empty, start nothing unbound and ask the person whether to start the agents bound.
 
 `tab.new` prints the new tab and terminal.
 For each agent, `hc get <terminal>` shows it `live`, with `parent` set to your terminal when bound and `null` when unbound, and `hc read <terminal> --lines 20` shows pi working on the brief.
