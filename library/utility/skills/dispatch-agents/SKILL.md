@@ -18,6 +18,7 @@ This skill starts exactly one agent per task and does none of the tasks itself.
    - `linear project "<project name>"` reads a project's open issues, most urgent first.
 
    Both print each issue's title, description, URL, priority, state, team, project, labels and `branch`, and read the key from `LINEAR_API_KEY`.
+   They also print the project's `links`, each with `checkouts`: the folders under `~/Projects` whose `origin` is the repository the link names.
    When it fails, start nothing for those issues and give the person its message.
    When the person only asked to see issues, show one line per issue with its identifier, priority, state and title, and start nothing until they say which to start.
 1. List the tasks in the person's message, each issue read above counting as one.
@@ -75,6 +76,14 @@ git -C <repo> worktree add --no-track ~/.avi2d/worktrees/<name>/<task> -b <type>
 `--no-track` keeps `origin/<base>` from becoming the task branch's upstream, which `git pull`, `git push` and `git status` would otherwise aim at.
 A task that only reads, such as research, runs in `<repo>` with no worktree.
 A task from a Linear issue takes the issue's `branch` in place of `<type>/<task>`, so Linear links the pull request to the issue.
+
+A task from a Linear issue takes `<repo>` from the issue's `links`, because a project names its repository in its Resources:
+
+- When one link has `checkouts`, `<repo>` is its checkout.
+  When it has several, take the one whose folder name is the last part of the link's URL, and otherwise ask the person.
+- When several links have `checkouts`, take the one the issue's description names in a `Repository:` line, and otherwise ask the person.
+- When no link has `checkouts`, start nothing for that issue.
+  Ask the person where its repository is, and suggest adding the repository's URL to the project's Resources in Linear.
 
 Your file tools and `git -C` reach only this machine. For a task on another machine:
 
