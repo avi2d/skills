@@ -7,7 +7,7 @@ import type { Index } from "../../../src/dispatcher/dispatch";
 import type { REDACT } from "../../../src/dispatcher/claude-dispatcher";
 import type { Hook } from "../../../src/dispatcher/hook-harness";
 import { valueOf } from "../../lib/effect";
-import { declaringRepo, scratchRepo, type Scratch } from "../gated-repo";
+import { declaringRepo } from "../scratch-repo";
 import { carried, replyOf, type Reply } from "./reply";
 
 const repo = new URL("../../../", import.meta.url).pathname;
@@ -56,7 +56,6 @@ export type Rig = {
   install: (index: unknown) => Promise<Driven>;
   indexWith: (over?: Partial<Index>) => Index;
   temporary: (prefix: string) => string;
-  scratchRepo: typeof scratchRepo;
   remove: () => void;
 };
 
@@ -66,7 +65,7 @@ export const HOOK_TEST_MS = 60_000;
 // Writing the capped walk's tree of 21,000 files, or `remove` deleting it, takes tens of seconds on a loaded machine.
 export const CAPPED_TREE_MS = 120_000;
 
-// Every directory `install`, `temporary` and `scratchRepo` make is one `remove` deletes.
+// Every directory `install` and `temporary` make is one `remove` deletes.
 export function rigFor(spec: Bundle, harness: Index["harness"], prefix: string): Rig {
   const roots: string[] = [];
   const temporary = (named: string): string => {
@@ -78,11 +77,6 @@ export function rigFor(spec: Bundle, harness: Index["harness"], prefix: string):
     install: (index) => installed(spec, index, temporary(prefix)),
     indexWith: (over = {}) => ({ harness, rules: [], profiles: [], hub: [], ...over }),
     temporary,
-    scratchRepo: (config, options) => {
-      const scratch: Scratch = scratchRepo(config, options);
-      roots.push(scratch.root);
-      return scratch;
-    },
     remove: () => {
       for (const root of roots) rmSync(root, { recursive: true, force: true });
     },

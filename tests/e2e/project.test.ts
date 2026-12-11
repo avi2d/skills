@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PROJECT_FILE, readProject } from "../../src/dispatcher/project";
-import { git } from "./gated-repo";
+import { git } from "./scratch-repo";
 
 describe("reading the package.json of the repository a session stands in", () => {
   const base = realpathSync(tmpdir());

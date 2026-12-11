@@ -15,21 +15,22 @@ Tool definitions are absent from this repository and have no character size in t
 
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
-| rule: `comment-discipline` | 2671 | 21.1% |
-| rule: `fix-what-you-see` | 328 | 2.6% |
-| rule: `prove-it-works` | 2715 | 21.5% |
-| rule: `typescript-best-practices` | 1768 | 14.0% |
-| rule: `agents-md-router` | 754 | 6.0% |
-| rule: `readme-front-door` | 678 | 5.4% |
-| rule: `credential-files` | 369 | 2.9% |
-| rule: `git-hygiene-stash` | 516 | 4.1% |
-| rule: `say-what-is-left` | 833 | 6.6% |
-| rule: `mark-who-decided` | 648 | 5.1% |
-| rule: `assume-low-context` | 546 | 4.3% |
-| rule: `read-at-a-glance` | 516 | 4.1% |
-| rule: `draw-a-diagram` | 254 | 2.0% |
+| rule: `comment-discipline` | 2671 | 20.5% |
+| rule: `fix-what-you-see` | 328 | 2.5% |
+| rule: `prove-it-works` | 2715 | 20.8% |
+| rule: `typescript-best-practices` | 1768 | 13.6% |
+| rule: `agents-md-router` | 754 | 5.8% |
+| rule: `readme-front-door` | 678 | 5.2% |
+| rule: `credential-files` | 369 | 2.8% |
+| rule: `git-hygiene-stash` | 516 | 4.0% |
+| rule: `say-what-is-left` | 833 | 6.4% |
+| rule: `mark-who-decided` | 648 | 5.0% |
+| rule: `assume-low-context` | 546 | 4.2% |
+| rule: `read-at-a-glance` | 516 | 4.0% |
+| rule: `draw-a-diagram` | 254 | 1.9% |
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
+| rule: `reply-in-their-language` | 402 | 3.1% |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -55,23 +56,24 @@ Tool definitions are absent from this repository and have no character size in t
 
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
-| rule: `comment-discipline` | 2671 | 18.9% |
+| rule: `comment-discipline` | 2671 | 18.4% |
 | rule: `fix-what-you-see` | 328 | 2.3% |
-| rule: `guard-the-context-window-slow-output` | 626 | 4.4% |
-| rule: `prove-it-works` | 2715 | 19.2% |
-| rule: `typescript-best-practices` | 1768 | 12.5% |
-| rule: `agents-md-router` | 754 | 5.3% |
-| rule: `readme-front-door` | 678 | 4.8% |
-| rule: `credential-files` | 369 | 2.6% |
-| rule: `git-hygiene-stash` | 516 | 3.7% |
-| rule: `say-what-is-left` | 833 | 5.9% |
-| rule: `mark-who-decided` | 648 | 4.6% |
-| rule: `assume-low-context` | 546 | 3.9% |
-| rule: `read-at-a-glance` | 516 | 3.7% |
-| rule: `draw-a-diagram` | 254 | 1.8% |
+| rule: `guard-the-context-window-slow-output` | 626 | 4.3% |
+| rule: `prove-it-works` | 2715 | 18.7% |
+| rule: `typescript-best-practices` | 1768 | 12.2% |
+| rule: `agents-md-router` | 754 | 5.2% |
+| rule: `readme-front-door` | 678 | 4.7% |
+| rule: `credential-files` | 369 | 2.5% |
+| rule: `git-hygiene-stash` | 516 | 3.6% |
+| rule: `say-what-is-left` | 833 | 5.7% |
+| rule: `mark-who-decided` | 648 | 4.5% |
+| rule: `assume-low-context` | 546 | 3.8% |
+| rule: `read-at-a-glance` | 516 | 3.6% |
+| rule: `draw-a-diagram` | 254 | 1.7% |
 | rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
-| rule: `writing-for-people` | 861 | 6.1% |
+| rule: `reply-in-their-language` | 402 | 2.8% |
+| rule: `writing-for-people` | 861 | 5.9% |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -97,24 +99,25 @@ Tool definitions are absent from this repository and have no character size in t
 
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
-| rule: `comment-discipline` | 2671 | 19.1% |
+| rule: `comment-discipline` | 2671 | 18.5% |
 | rule: `fix-what-you-see` | 328 | 2.3% |
-| rule: `force-determinism` | 647 | 4.6% |
+| rule: `force-determinism` | 647 | 4.5% |
 | rule: `git-hygiene` | 100 | 0.7% |
-| rule: `guard-the-context-window-slow-output` | 626 | 4.5% |
-| rule: `prove-it-works` | 2715 | 19.4% |
-| rule: `typescript-best-practices` | 1768 | 12.6% |
-| rule: `agents-md-router` | 754 | 5.4% |
-| rule: `readme-front-door` | 678 | 4.8% |
+| rule: `guard-the-context-window-slow-output` | 626 | 4.3% |
+| rule: `prove-it-works` | 2715 | 18.8% |
+| rule: `typescript-best-practices` | 1768 | 12.3% |
+| rule: `agents-md-router` | 754 | 5.2% |
+| rule: `readme-front-door` | 678 | 4.7% |
 | rule: `credential-files` | 369 | 2.6% |
-| rule: `git-hygiene-stash` | 516 | 3.7% |
-| rule: `say-what-is-left` | 833 | 5.9% |
-| rule: `mark-who-decided` | 648 | 4.6% |
-| rule: `assume-low-context` | 546 | 3.9% |
-| rule: `read-at-a-glance` | 516 | 3.7% |
+| rule: `git-hygiene-stash` | 516 | 3.6% |
+| rule: `say-what-is-left` | 833 | 5.8% |
+| rule: `mark-who-decided` | 648 | 4.5% |
+| rule: `assume-low-context` | 546 | 3.8% |
+| rule: `read-at-a-glance` | 516 | 3.6% |
 | rule: `draw-a-diagram` | 254 | 1.8% |
 | rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
+| rule: `reply-in-their-language` | 402 | 2.8% |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -140,22 +143,23 @@ Tool definitions are absent from this repository and have no character size in t
 
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
-| rule: `comment-discipline` | 2671 | 21.0% |
-| rule: `fix-what-you-see` | 328 | 2.6% |
+| rule: `comment-discipline` | 2671 | 20.3% |
+| rule: `fix-what-you-see` | 328 | 2.5% |
 | rule: `git-hygiene-co-author` | 112 | 0.9% |
-| rule: `prove-it-works` | 2715 | 21.3% |
-| rule: `typescript-best-practices` | 1768 | 13.9% |
-| rule: `agents-md-router` | 754 | 5.9% |
-| rule: `readme-front-door` | 678 | 5.3% |
-| rule: `credential-files` | 369 | 2.9% |
-| rule: `git-hygiene-stash` | 516 | 4.0% |
-| rule: `say-what-is-left` | 833 | 6.5% |
-| rule: `mark-who-decided` | 648 | 5.1% |
-| rule: `assume-low-context` | 546 | 4.3% |
-| rule: `read-at-a-glance` | 516 | 4.0% |
-| rule: `draw-a-diagram` | 254 | 2.0% |
+| rule: `prove-it-works` | 2715 | 20.6% |
+| rule: `typescript-best-practices` | 1768 | 13.4% |
+| rule: `agents-md-router` | 754 | 5.7% |
+| rule: `readme-front-door` | 678 | 5.2% |
+| rule: `credential-files` | 369 | 2.8% |
+| rule: `git-hygiene-stash` | 516 | 3.9% |
+| rule: `say-what-is-left` | 833 | 6.3% |
+| rule: `mark-who-decided` | 648 | 4.9% |
+| rule: `assume-low-context` | 546 | 4.2% |
+| rule: `read-at-a-glance` | 516 | 3.9% |
+| rule: `draw-a-diagram` | 254 | 1.9% |
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
+| rule: `reply-in-their-language` | 402 | 3.1% |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -181,21 +185,22 @@ Tool definitions are absent from this repository and have no character size in t
 
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
-| rule: `comment-discipline` | 2671 | 21.1% |
-| rule: `fix-what-you-see` | 328 | 2.6% |
-| rule: `prove-it-works` | 2715 | 21.5% |
-| rule: `typescript-best-practices` | 1768 | 14.0% |
-| rule: `agents-md-router` | 754 | 6.0% |
-| rule: `readme-front-door` | 678 | 5.4% |
-| rule: `credential-files` | 369 | 2.9% |
-| rule: `git-hygiene-stash` | 516 | 4.1% |
-| rule: `say-what-is-left` | 833 | 6.6% |
-| rule: `mark-who-decided` | 648 | 5.1% |
-| rule: `assume-low-context` | 546 | 4.3% |
-| rule: `read-at-a-glance` | 516 | 4.1% |
-| rule: `draw-a-diagram` | 254 | 2.0% |
+| rule: `comment-discipline` | 2671 | 20.5% |
+| rule: `fix-what-you-see` | 328 | 2.5% |
+| rule: `prove-it-works` | 2715 | 20.8% |
+| rule: `typescript-best-practices` | 1768 | 13.6% |
+| rule: `agents-md-router` | 754 | 5.8% |
+| rule: `readme-front-door` | 678 | 5.2% |
+| rule: `credential-files` | 369 | 2.8% |
+| rule: `git-hygiene-stash` | 516 | 4.0% |
+| rule: `say-what-is-left` | 833 | 6.4% |
+| rule: `mark-who-decided` | 648 | 5.0% |
+| rule: `assume-low-context` | 546 | 4.2% |
+| rule: `read-at-a-glance` | 516 | 4.0% |
+| rule: `draw-a-diagram` | 254 | 1.9% |
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.1% |
+| rule: `reply-in-their-language` | 402 | 3.1% |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -221,23 +226,24 @@ Tool definitions are absent from this repository and have no character size in t
 
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
-| rule: `comment-discipline` | 2671 | 20.0% |
-| rule: `fix-what-you-see` | 328 | 2.5% |
+| rule: `comment-discipline` | 2671 | 19.4% |
+| rule: `fix-what-you-see` | 328 | 2.4% |
 | rule: `git-hygiene-co-author` | 112 | 0.8% |
-| rule: `guard-the-context-window-slow-output` | 626 | 4.7% |
-| rule: `prove-it-works` | 2715 | 20.3% |
-| rule: `typescript-best-practices` | 1768 | 13.2% |
-| rule: `agents-md-router` | 754 | 5.6% |
-| rule: `readme-front-door` | 678 | 5.1% |
-| rule: `credential-files` | 369 | 2.8% |
-| rule: `git-hygiene-stash` | 516 | 3.9% |
-| rule: `say-what-is-left` | 833 | 6.2% |
-| rule: `mark-who-decided` | 648 | 4.8% |
-| rule: `assume-low-context` | 546 | 4.1% |
-| rule: `read-at-a-glance` | 516 | 3.9% |
-| rule: `draw-a-diagram` | 254 | 1.9% |
+| rule: `guard-the-context-window-slow-output` | 626 | 4.5% |
+| rule: `prove-it-works` | 2715 | 19.7% |
+| rule: `typescript-best-practices` | 1768 | 12.8% |
+| rule: `agents-md-router` | 754 | 5.5% |
+| rule: `readme-front-door` | 678 | 4.9% |
+| rule: `credential-files` | 369 | 2.7% |
+| rule: `git-hygiene-stash` | 516 | 3.7% |
+| rule: `say-what-is-left` | 833 | 6.0% |
+| rule: `mark-who-decided` | 648 | 4.7% |
+| rule: `assume-low-context` | 546 | 4.0% |
+| rule: `read-at-a-glance` | 516 | 3.7% |
+| rule: `draw-a-diagram` | 254 | 1.8% |
 | rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
+| rule: `reply-in-their-language` | 402 | 2.9% |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -263,22 +269,23 @@ Tool definitions are absent from this repository and have no character size in t
 
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
-| rule: `comment-discipline` | 2671 | 20.1% |
-| rule: `fix-what-you-see` | 328 | 2.5% |
-| rule: `guard-the-context-window-slow-output` | 626 | 4.7% |
-| rule: `prove-it-works` | 2715 | 20.5% |
-| rule: `typescript-best-practices` | 1768 | 13.3% |
-| rule: `agents-md-router` | 754 | 5.7% |
-| rule: `readme-front-door` | 678 | 5.1% |
-| rule: `credential-files` | 369 | 2.8% |
-| rule: `git-hygiene-stash` | 516 | 3.9% |
-| rule: `say-what-is-left` | 833 | 6.3% |
-| rule: `mark-who-decided` | 648 | 4.9% |
-| rule: `assume-low-context` | 546 | 4.1% |
-| rule: `read-at-a-glance` | 516 | 3.9% |
+| rule: `comment-discipline` | 2671 | 19.6% |
+| rule: `fix-what-you-see` | 328 | 2.4% |
+| rule: `guard-the-context-window-slow-output` | 626 | 4.6% |
+| rule: `prove-it-works` | 2715 | 19.9% |
+| rule: `typescript-best-practices` | 1768 | 12.9% |
+| rule: `agents-md-router` | 754 | 5.5% |
+| rule: `readme-front-door` | 678 | 5.0% |
+| rule: `credential-files` | 369 | 2.7% |
+| rule: `git-hygiene-stash` | 516 | 3.8% |
+| rule: `say-what-is-left` | 833 | 6.1% |
+| rule: `mark-who-decided` | 648 | 4.7% |
+| rule: `assume-low-context` | 546 | 4.0% |
+| rule: `read-at-a-glance` | 516 | 3.8% |
 | rule: `draw-a-diagram` | 254 | 1.9% |
-| rule: `qase-results` | 20 | 0.2% |
+| rule: `qase-results` | 20 | 0.1% |
 | rule: `pr-description` | 18 | 0.1% |
+| rule: `reply-in-their-language` | 402 | 2.9% |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |
@@ -304,19 +311,20 @@ Tool definitions are absent from this repository and have no character size in t
 
 | Part | Characters | Share of Rules by characters |
 | --- | ---: | ---: |
-| rule: `guard-the-context-window-slow-output` | 626 | 7.4% |
-| rule: `prove-it-works` | 2715 | 32.0% |
-| rule: `agents-md-router` | 754 | 8.9% |
-| rule: `readme-front-door` | 678 | 8.0% |
-| rule: `credential-files` | 369 | 4.3% |
-| rule: `git-hygiene-stash` | 516 | 6.1% |
-| rule: `say-what-is-left` | 833 | 9.8% |
-| rule: `mark-who-decided` | 648 | 7.6% |
-| rule: `assume-low-context` | 546 | 6.4% |
-| rule: `read-at-a-glance` | 516 | 6.1% |
-| rule: `draw-a-diagram` | 254 | 3.0% |
+| rule: `guard-the-context-window-slow-output` | 626 | 7.0% |
+| rule: `prove-it-works` | 2715 | 30.5% |
+| rule: `agents-md-router` | 754 | 8.5% |
+| rule: `readme-front-door` | 678 | 7.6% |
+| rule: `credential-files` | 369 | 4.1% |
+| rule: `git-hygiene-stash` | 516 | 5.8% |
+| rule: `say-what-is-left` | 833 | 9.4% |
+| rule: `mark-who-decided` | 648 | 7.3% |
+| rule: `assume-low-context` | 546 | 6.1% |
+| rule: `read-at-a-glance` | 516 | 5.8% |
+| rule: `draw-a-diagram` | 254 | 2.9% |
 | rule: `qase-results` | 20 | 0.2% |
 | rule: `pr-description` | 18 | 0.2% |
+| rule: `reply-in-their-language` | 402 | 4.5% |
 | skill: `grilling` | 3528 |  |
 | skill: `teach` | 9519 |  |
 | reference: `diagram-selection` | 4993 |  |

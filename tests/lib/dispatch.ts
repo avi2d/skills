@@ -66,9 +66,7 @@ export const subject = (action: Action): string =>
         ? "dispatcher"
         : action.type === "trim"
           ? action.profile
-          : action.type === "rerun-refused"
-            ? action.type
-            : action.tree;
+          : action.type;
 
 export const prompt: Event = { type: "prompt" };
 export const promptIn = (...files: string[]): Event => ({ type: "prompt", files });

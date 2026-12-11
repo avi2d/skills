@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import { Schema } from "effect";
-import { noMistakesConfigOf } from "../../../src/generate/no-mistakes-config";
 import { piSettings, piSettingsFile } from "../../lib/harness-settings";
 
 const COMPACTION_POINT = 150_000;
@@ -64,12 +63,6 @@ export const compactionPoints = async (): Promise<CompactionPoint[]> => {
 };
 
 export const withoutOverride = (models: readonly string[]): string[] => models.filter((model) => !Object.hasOwn(overrides, model));
-
-const reviewConfig = noMistakesConfigOf("/home/someone");
-export const reviewPiModels = [
-  reviewConfig.agent_config.pi.model,
-  ...reviewConfig.reviewer_chain.map(({ model }) => model),
-];
 
 const DispatchEntry = Schema.Struct({ harness: Schema.String, model: Schema.String });
 const decodeDispatchRules = Schema.decodeUnknownSync(

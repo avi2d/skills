@@ -1,10 +1,9 @@
 import { afterAll, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { CLAUDE_BUNDLE } from "../../src/generate/bundle";
 import { carriage } from "../../src/dispatcher/dispatch";
 import { CONTEXT_LIMIT, HAND_OFF_WAIT_SECONDS, PROMPT_HOOKS } from "../../src/dispatcher/claude-dispatcher";
-import { counted, git, type Scratch } from "./gated-repo";
 import { carriageFor } from "../lib/dispatch";
 import {
   alwaysOn,
@@ -25,7 +24,7 @@ import { carried, type Reply } from "./lib/reply";
 const RIG = rigFor(CLAUDE_BUNDLE, "claude-code", "skills-cc-");
 afterAll(RIG.remove, { timeout: CAPPED_TREE_MS });
 setDefaultTimeout(HOOK_TEST_MS);
-const { install, indexWith, scratchRepo, temporary } = RIG;
+const { install, indexWith, temporary } = RIG;
 
 const ALWAYS = alwaysOn(RIG);
 const repo = new URL("../../", import.meta.url).pathname;
@@ -415,105 +414,6 @@ describe("what the repository's package.json declares", () => {
 });
 
 walksOutsideAGitRepository(RIG);
-
-describe("the verdict gate at the Stop hook", () => {
-  async function gated(command: string | undefined, setUp = true): Promise<{ driven: Driven; scratch: Scratch; runs: () => number }> {
-    const scratch = scratchRepo(undefined, { setUp });
-    if (command !== undefined) {
-      writeFileSync(join(scratch.dir, ".no-mistakes.yaml"), `commands:\n  test: ${counted(scratch.counter, command)}\n`);
-      git(scratch.dir, "add", "-A");
-      git(scratch.dir, "commit", "-q", "-m", "gate");
-      git(scratch.dir, "update-ref", "refs/remotes/origin/main", "HEAD");
-    }
-    const driven = await install(indexWith());
-    await driven.fire("SessionStart", { source: "startup", cwd: scratch.dir });
-    await driven.fire("UserPromptSubmit", { prompt: "change it", cwd: scratch.dir });
-    const runs = (): number => (existsSync(scratch.counter) ? readFileSync(scratch.counter, "utf8").split("\n").filter(Boolean).length : 0);
-    return { driven, scratch, runs };
-  }
-
-  const edit = (scratch: Scratch, n: number): void => writeFileSync(join(scratch.dir, "a.txt"), `edit ${n}\n`);
-
-  const stopsUnverified = async (driven: Driven, cwd: string): Promise<void> => {
-    const { reply, log } = await driven.fire("Stop", { cwd });
-    expect(reply).toBeUndefined();
-    expect(log.join("\n")).not.toContain(" verify ");
-  };
-
-  test("checks that keep failing hold the stop with what they printed, and let the session go after the bound", async () => {
-    const { driven, scratch, runs } = await gated("echo '(fail) the thing'; exit 1");
-    const replies: Array<Record<string, unknown> | undefined> = [];
-    const logged: string[] = [];
-    for (let n = 1; n <= 5; n += 1) {
-      edit(scratch, n);
-      const { reply, log } = await driven.fire("Stop", { cwd: scratch.dir });
-      replies.push(reply);
-      logged.push(...log);
-      if (reply?.decision !== "block") break;
-    }
-    expect(replies.map((reply) => reply?.decision ?? "let go")).toEqual(["block", "block", "let go"]);
-    expect(replies[0]?.reason).toContain("(fail) the thing");
-    expect(replies[0]?.reason).toContain("hold 1 of 2");
-    expect(replies[2]?.systemMessage, "the session was let go and the human was not told").toContain("let go with it failing");
-    expect(logged.filter((line) => / (verify|hold|release) /.test(line)).map((line) => line.split(" ")[2])).toEqual([
-      "verify",
-      "hold",
-      "verify",
-      "hold",
-      "verify",
-      "release",
-    ]);
-    expect(runs()).toBe(3);
-  }, HOOK_TEST_MS);
-
-  test("a stop where nothing changed since the prompt runs nothing", async () => {
-    const { driven, scratch, runs } = await gated("exit 1");
-    const { reply } = await driven.fire("Stop", { cwd: scratch.dir });
-    expect(reply).toBeUndefined();
-    expect(runs()).toBe(0);
-  });
-
-  test("a tree the checks passed is not verified again at the next stop", async () => {
-    const { driven, scratch, runs } = await gated("exit 0");
-    edit(scratch, 1);
-    const first = await driven.fire("Stop", { cwd: scratch.dir });
-    const second = await driven.fire("Stop", { cwd: scratch.dir });
-    expect([first.reply, second.reply]).toEqual([undefined, undefined]);
-    expect(first.log.join("\n")).toContain(" passed ");
-    expect(runs()).toBe(1);
-  });
-
-  test("a clone no-mistakes was never set up for runs nothing at the stop, whatever its file declares", async () => {
-    const { driven, scratch, runs } = await gated("exit 1", false);
-    edit(scratch, 1);
-    await stopsUnverified(driven, scratch.dir);
-    expect(runs()).toBe(0);
-  });
-
-  test("a session in a linked worktree of a gated repository runs nothing at the stop", async () => {
-    const { driven, scratch, runs } = await gated("exit 1");
-    const linked = join(scratch.root, "linked");
-    git(scratch.dir, "worktree", "add", "-q", "--detach", linked);
-    await driven.fire("UserPromptSubmit", { prompt: "change it there", cwd: linked });
-    writeFileSync(join(linked, "a.txt"), "edit in the linked worktree\n");
-    await stopsUnverified(driven, linked);
-    expect(runs()).toBe(0);
-  });
-
-  test("a stop the checks could not judge, for a command they run is missing, is let go unchecked and the human is told", async () => {
-    const { driven, scratch } = await gated("skills-gate-not-installed");
-    edit(scratch, 1);
-    const { reply } = await driven.fire("Stop", { cwd: scratch.dir });
-    expect(reply?.decision, "the stop was held on a failure the push gate would not report").toBeUndefined();
-    expect(reply?.systemMessage).toContain("not installed in this checkout, so this settle is let go unchecked");
-  });
-
-  test("a repository that declares no checks is left alone", async () => {
-    const { driven, scratch } = await gated(undefined);
-    edit(scratch, 1);
-    await stopsUnverified(driven, scratch.dir);
-  });
-});
 
 describe("a read of a Body's SKILL.md", () => {
   test("it logs a pull naming the Body once the read has run", async () => {

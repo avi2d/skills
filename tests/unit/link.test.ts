@@ -94,6 +94,7 @@ describe("a path $HOME used to take from here", () => {
   test.each([
     [".claude/agents", HUB],
     ["Projects/firstmate/config/secondmate-harness", "harness/firstmate/secondmate-harness"],
+    [".no-mistakes/config.yaml", `${GENERATED_ROOT}/no-mistakes/config.yaml`],
   ])("a link this repo put at %s is removed, and reported as retired", async (rel, target) => {
     const home = await seeded(`${REPO}${target}`, rel);
     try {
@@ -195,24 +196,6 @@ test("pi loads haiku-compaction from a lone extension symlink and it registers t
     const { extensions: registered, errors } = loader.getExtensions();
     expect(errors, "pi reports no failed extension").toEqual([]);
     expect(registered.find((entry) => entry.path === lone)?.handlers.has("session_before_compact"), "the loaded haiku extension registers the compact hook").toBe(true);
-  } finally {
-    await rm(home, { recursive: true, force: true });
-  }
-});
-
-test("the link map points the no-mistakes config at the copy generation writes", () => {
-  expect(LINKS[".no-mistakes/config.yaml"]).toBe(`${GENERATED_ROOT}/no-mistakes/config.yaml`);
-});
-
-test("a no-mistakes config kept by hand is refused and left as it was, rather than replaced by the link", async () => {
-  const home = await mkdtemp(join(tmpdir(), "skills-no-mistakes-"));
-  const config = join(home, ".no-mistakes/config.yaml");
-  try {
-    await Bun.write(config, "agent: claude\n");
-    const outcomes = await valueOf(link(REPO, home));
-    expect(outcomes.find((o) => o.home === ".no-mistakes/config.yaml")?.state).toBe("refused");
-    expect(lstatSync(config).isSymbolicLink(), "the link replaced the file kept by hand").toBe(false);
-    expect(await Bun.file(config).text(), "the settings kept by hand changed").toBe("agent: claude\n");
   } finally {
     await rm(home, { recursive: true, force: true });
   }

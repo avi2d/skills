@@ -29,7 +29,6 @@ Its `static` job runs `bun run lint`, `bun run build`, `git diff --exit-code` an
 Its `docs` job runs `bun run docs:build`, which runs `bun run docs --check` and then `tests/e2e/fleet-names.test.ts`.
 Its `unit` and `e2e` jobs install `claude`, then run `scripts/ci-test.sh` with their tier.
 For the e2e tier, `scripts/ci-test.sh` installs a pinned `sqlite3` version instead of using the runner image's version.
-It also installs the pinned push gate binary, which the runner image does not include.
 It runs the tier with `TMPDIR` set to an empty directory under the runner's per-job temp.
 It sets `BUN_TMPDIR` to a second directory there, because the kit's compiled binary extracts a native addon into the temp directory it starts with, and that file is not the suite's.
 Then `scripts/check-tmp-clean.sh` fails the job naming anything the suite left there.
@@ -55,8 +54,7 @@ A test that reads `$HOME` passes against a home nothing was installed into, or s
 The change is every path between where `HEAD` branched from `origin/main` and `HEAD`, plus the working tree edits and untracked files.
 A changed test file runs on its own, and a shared file never widens the run to the whole suite.
 The run fails before any test runs when `origin/main` is missing, because then the reached files are unknown.
-`.no-mistakes.yaml` names no test command, so the push gate test step runs no test of the repository's own, and CI runs the tests.
-Its push gate lint step also runs `bun run docs --check`, which exits 1 and names each generated page whose committed text differs from what `bun run docs` would write, and writes nothing.
+`bun run docs --check` exits 1 and names each generated page whose committed text differs from what `bun run docs` would write, and writes nothing.
 
 `bun test` preloads `@avi2dg/checks/local-test-preload` before `tests/lib/emitted.ts`.
 `tests/lib/emitted.ts` generates into a `generated-<pid>/` of the test process's own.

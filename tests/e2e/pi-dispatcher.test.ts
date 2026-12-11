@@ -1,11 +1,11 @@
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Index } from "../../src/dispatcher/dispatch";
 import { closeSessions, load } from "../lib/pi";
-import { counted, declaringRepo, git, scratchRepo, type Scratch } from "./gated-repo";
+import { declaringRepo } from "./scratch-repo";
 
 setDefaultTimeout(30_000);
 
@@ -32,78 +32,6 @@ describe("repo-contains outside a git repository", () => {
     execFileSync("git", ["init", "-q"], { cwd: dispatcher.home });
     execFileSync("git", ["add", "a.py"], { cwd: dispatcher.home });
     expect(await dispatcher.carried(), "the partial walk was reused after git could answer").toContain("Pin every seed.");
-  });
-});
-
-describe("the verdict gate before the session settles", () => {
-  const made: Scratch[] = [];
-  afterAll(() => {
-    for (const scratch of made) scratch.remove();
-  });
-
-  const bare: Index = { harness: "pi", rules: [], profiles: [], hub: [] };
-
-  const runsIn = (scratch: Scratch): number =>
-    existsSync(scratch.counter) ? readFileSync(scratch.counter, "utf8").split("\n").filter(Boolean).length : 0;
-
-  function repoCounting(command: string): Scratch {
-    const scratch = scratchRepo(undefined);
-    made.push(scratch);
-    writeFileSync(join(scratch.dir, ".no-mistakes.yaml"), `commands:\n  test: ${counted(scratch.counter, command)}\n`);
-    git(scratch.dir, "add", "-A");
-    git(scratch.dir, "commit", "-q", "-m", "gate");
-    git(scratch.dir, "update-ref", "refs/remotes/origin/main", "HEAD");
-    return scratch;
-  }
-
-  test("checks that keep failing hold the settle and carry the run on, then let the session go after the bound", async () => {
-    const scratch = repoCounting("echo '(fail) the thing'; exit 1");
-    const dispatcher = await load(bare, { cwd: scratch.dir });
-    await dispatcher.prompt("change it");
-    const results = [];
-    for (let n = 1; n <= 5; n += 1) {
-      writeFileSync(join(scratch.dir, "a.txt"), `edit ${n}\n`);
-      const result = await dispatcher.beforeSettle("done");
-      results.push(result);
-      if (!result?.continue) break;
-    }
-    expect(results.map((result) => result?.continue ?? false)).toEqual([true, true, false]);
-    const shown = results.map((result) => {
-      const entry = result?.entries?.[0];
-      return entry?.type === "custom_message" && typeof entry.content === "string" ? entry.content : "";
-    });
-    expect(shown[0]).toContain("(fail) the thing");
-    expect(shown[0]).toContain("hold 1 of 2");
-    expect(shown[2], "the session was let go and nothing in it says so").toContain("let go with it failing");
-    expect(dispatcher.notified.join("\n")).toContain("let go with it failing");
-    expect(runsIn(scratch)).toBe(3);
-  });
-
-  test("a turn that changed nothing settles without running anything", async () => {
-    const scratch = repoCounting("exit 1");
-    const dispatcher = await load(bare, { cwd: scratch.dir });
-    await dispatcher.prompt("what is this");
-    expect(await dispatcher.beforeSettle("it is a repository")).toBeUndefined();
-    expect(runsIn(scratch)).toBe(0);
-  });
-
-  test("a turn that settles after the session quit is not held and reads nothing from its stale ctx", async () => {
-    const scratch = repoCounting("exit 1");
-    const dispatcher = await load(bare, { cwd: scratch.dir });
-    await dispatcher.prompt("change it");
-    writeFileSync(join(scratch.dir, "a.txt"), "edit\n");
-    await dispatcher.quit();
-    expect(await dispatcher.beforeSettle("done")).toBeUndefined();
-    expect(runsIn(scratch)).toBe(0);
-  });
-
-  test("an in-process sub-agent is not a session boundary, so it is not held", async () => {
-    const scratch = repoCounting("exit 1");
-    const dispatcher = await load(bare, { cwd: scratch.dir, sessionStart: false });
-    await dispatcher.prompt("change it");
-    writeFileSync(join(scratch.dir, "a.txt"), "edit\n");
-    expect(await dispatcher.beforeSettle("done")).toBeUndefined();
-    expect(runsIn(scratch)).toBe(0);
   });
 });
 
