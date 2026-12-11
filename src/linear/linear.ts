@@ -1,5 +1,6 @@
 import { Config, Effect, Redacted, Schema } from "effect";
 import { BadArguments, FetchFailed, MalformedRecord } from "../platform/failures";
+import { checkoutsInProjects, repositoryOf, type Checkouts } from "./checkouts";
 import { main } from "../platform/platform";
 
 const ENDPOINT = "https://api.linear.app/graphql";
@@ -90,9 +91,14 @@ export type Answer = { readonly status: number; readonly body: string };
 
 export type Post = (request: string) => Effect.Effect<Answer, FetchFailed>;
 
-export type Issue = ReturnType<typeof issueOf>;
+export type Issue = ReturnType<ReturnType<typeof issueOf>>;
 
-const issueOf = (node: typeof IssueNode.Type) => ({
+const linkOf = (checkouts: Checkouts) => ({ label, url }: typeof Link.Type) => {
+  const repository = repositoryOf(url);
+  return { label, url, checkouts: repository === undefined ? [] : (checkouts.get(repository) ?? []) };
+};
+
+const issueOf = (checkouts: Checkouts) => (node: typeof IssueNode.Type) => ({
   identifier: node.identifier,
   title: node.title,
   description: node.description,
@@ -102,7 +108,7 @@ const issueOf = (node: typeof IssueNode.Type) => ({
   stateType: node.state.type,
   team: node.team.key,
   project: node.project?.name ?? null,
-  links: (node.project?.externalLinks.nodes ?? []).map(({ label, url }) => ({ label, url })),
+  links: (node.project?.externalLinks.nodes ?? []).map(linkOf(checkouts)),
   labels: node.labels.nodes.map(({ name }) => name),
   priority: node.priorityLabel,
 });
@@ -136,7 +142,7 @@ const readIssues = Effect.fnUntraced(function* (identifiers: readonly string[], 
   const issues = identifiers.map((identifier, i) => ({ identifier, node: nodes[aliasOf(i)] }));
   const absent = issues.filter(({ node }) => node === undefined || node === null).map(({ identifier }) => identifier);
   if (absent.length > 0) return yield* new FetchFailed({ message: `Linear returned no issue for ${absent.join(", ")}` });
-  return issues.flatMap(({ node }) => (node === undefined || node === null ? [] : [issueOf(node)]));
+  return issues.flatMap(({ node }) => (node === undefined || node === null ? [] : [node]));
 });
 
 const readProject = Effect.fnUntraced(function* (name: string, post: Post) {
@@ -146,11 +152,16 @@ const readProject = Effect.fnUntraced(function* (name: string, post: Post) {
   if (issues.pageInfo.hasNextPage) {
     return yield* new FetchFailed({ message: `project "${name}" has more than ${PROJECT_PAGE} open issues; name the ones to read with \`linear issues\`` });
   }
-  return issues.nodes.toSorted((a, b) => urgencyOf(a) - urgencyOf(b)).map(issueOf);
+  return issues.nodes.toSorted((a, b) => urgencyOf(a) - urgencyOf(b));
 });
 
-export const run = (command: Command, post: Post): Effect.Effect<readonly Issue[], FetchFailed | MalformedRecord> =>
-  command.kind === "issues" ? readIssues(command.identifiers, post) : readProject(command.name, post);
+const NO_CHECKOUTS: Checkouts = new Map();
+
+export const run = Effect.fnUntraced(function* <E, R>(command: Command, post: Post, findCheckouts: Effect.Effect<Checkouts, E, R>) {
+  const nodes = yield* (command.kind === "issues" ? readIssues(command.identifiers, post) : readProject(command.name, post));
+  const linked = nodes.some(({ project }) => (project?.externalLinks.nodes.length ?? 0) > 0);
+  return nodes.map(issueOf(linked ? yield* findCheckouts : NO_CHECKOUTS));
+});
 
 const readKey = Config.Redacted("LINEAR_API_KEY").pipe(
   Effect.mapError(() => new FetchFailed({ message: "LINEAR_API_KEY is not set; it holds the Linear API key the issues are read with" })),
@@ -183,7 +194,7 @@ export const linearPost: Post = (request) =>
 
 if (import.meta.main) {
   main(Effect.gen(function* () {
-    const issues = yield* run(yield* parseCommand(process.argv.slice(2)), linearPost);
+    const issues = yield* run(yield* parseCommand(process.argv.slice(2)), linearPost, checkoutsInProjects);
     console.log(JSON.stringify(issues, null, 2));
   }));
 }
