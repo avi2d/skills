@@ -35,7 +35,7 @@ Bodies carry the thinking and are the thing worth sharing.
 
 The harness-specific part that makes a Body reachable and enforceable in one harness.
 An adapter is a **Trigger** plus a **Contract**.
-Two adapters for the same Body in two harnesses are the same feature expressed twice, the way herdr ships `herdr-agent-state.sh` for Claude Code and `herdr-agent-state.ts` for pi.
+Two adapters for the same Body in two harnesses are the same feature expressed twice, the way herdr ships one agent-state integration for Claude Code and another for pi.
 
 #### Trigger
 
