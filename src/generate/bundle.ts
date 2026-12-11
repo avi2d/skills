@@ -46,6 +46,7 @@ const CORE_FILES = {
   "src/dispatcher/types.ts": "types.ts",
   "harness/common/glob.ts": "glob.ts",
   "harness/local-tests/project-settings.ts": "project-settings.ts",
+  "harness/local-tests/package-scripts.ts": "package-scripts.ts",
   "src/dispatcher/project.ts": "project.ts",
   "src/dispatcher/repo-walk.ts": "repo-walk.ts",
   "src/dispatcher/run-state.ts": "run-state.ts",

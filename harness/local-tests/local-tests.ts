@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { compileGlob, expandHome, flagDir, hasConfig, program, SCRIPT_RUNNERS, segments, skipFlags, stripped, texts } from "./shell-commands";
-
+import { commandDir, PACKAGES, packageDir, scriptCall, scriptsAt } from "./package-scripts";
 import { readSkillsSettings } from "./project-settings";
 
 export const LOCAL_TESTS_LINE = "local-tests: refused a test command";
@@ -15,52 +15,6 @@ const PATH_FLAGS = new Set([
 const WHOLE_TREE = new Set([".", "./", "./...", "..."]);
 const VITEST_COMMANDS = new Set(["run", "watch", "dev", "related"]);
 const RUNNERS = new Set(["pytest", "vitest", "jest", "playwright", "mocha", "ava", "tap", "stryker"]);
-const PACKAGES = new Set(["npm", "pnpm", "yarn", "bun"]);
-
-
-
-function scriptCall(words: readonly string[]): { name: string | undefined; rest: readonly string[] } {
-  const tool = words[0] ?? "";
-  if (!PACKAGES.has(tool)) return { name: undefined, rest: [] };
-  const at = skipFlags(words, 1);
-  const next = words[at] ?? "";
-  if (next === "run" || next === "run-script") {
-    const nameAt = skipFlags(words, at + 1);
-    return { name: words[nameAt], rest: words.slice(nameAt + 1) };
-  }
-  if (tool !== "bun" && (next === "test" || next === "t")) return { name: "test", rest: words.slice(at + 1) };
-  if (tool === "yarn" && next === "workspace") return scriptCall(["yarn", ...words.slice(skipFlags(words, at + 2))]);
-  if (tool === "pnpm" || tool === "yarn" || (tool === "bun" && !BUN_COMMANDS.has(next))) return { name: next === "" ? undefined : next, rest: words.slice(at + 1) };
-  return { name: undefined, rest: [] };
-}
-
-function commandDir(words: readonly string[], cwd: string): string {
-  const dash = words.indexOf("--");
-  const scoped = dash === -1 ? words.slice(1) : words.slice(1, dash);
-  return flagDir(scoped, cwd, words[0] ?? "", true);
-}
-
-function packageDir(words: readonly string[], cwd: string): string {
-  const here = commandDir(words, cwd);
-  let at = here;
-  for (;;) {
-    if (existsSync(join(at, "package.json"))) return at;
-    const parent = dirname(at);
-    if (parent === at) return here;
-    at = parent;
-  }
-}
-
-function scriptsAt(cwd: string): Record<string, unknown> {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"));
-    if (typeof parsed !== "object" || parsed === null || !("scripts" in parsed)) return {};
-    const scripts = parsed.scripts;
-    return typeof scripts === "object" && scripts !== null && !Array.isArray(scripts) ? Object.fromEntries(Object.entries(scripts)) : {};
-  } catch {
-    return {};
-  }
-}
 
 function filterFlag(word: string): boolean {
   return FILTER_FLAGS.has(word.split("=")[0] ?? "");
@@ -203,8 +157,6 @@ function managerRunner(words: readonly string[], cwd: string, scan: Scan): boole
   if (head === "" || head === "run" || head === "run-script") return false;
   return directRunner([head, ...words.slice(at + 1)], cwd, scan);
 }
-
-const BUN_COMMANDS = new Set("add audit build bump create deploy init install link login logout migrate outdated patch pm publish remove run test uninstall unlink update upgrade whoami why info x i a r rm un v view".split(" "));
 
 const TEST_SCRIPT = /^(?:test|test:.*|mutate|mutate:.*)$/;
 
@@ -363,8 +315,6 @@ function rootOf(cwd: string): string {
   const git = spawnSync("git", ["-C", cwd, "rev-parse", "--show-toplevel"], { encoding: "utf8", timeout: 3_000 });
   return git.status === 0 ? git.stdout.trim() : cwd;
 }
-
-
 
 type HookPayload = { cwd?: string; tool_name?: string; tool_input?: Record<string, unknown> };
 
