@@ -95,6 +95,15 @@ test.each([
   expect(runsTests(command, shapes)).toBe(true);
 });
 
+test.each(["tap() { /tmp/sim-input booted tap \"$@\"; }; view", "vitest () { echo fake; }", "x=1; tap() { echo hi; }"])(
+  "leaves %s available rather than reading a function definition's name as a run of that runner",
+  (command) => expect(runsTests(command, root)).toBe(false),
+);
+
+test("still blocks a function body that runs the suite rather than skipping the whole definition", () => {
+  expect(runsTests("check() { bun test; }; check", root)).toBe(true);
+});
+
 test("honours a directory flag instead of reading scripts from the wrong directory", () => {
   delete process.env.CI;
   const flagged = join(root, "flagged");
