@@ -1,10 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect, Exit, Schema } from "effect";
 import { MAP_PATH, NEEDS_AGENT, NO_ROOM, parseCommand, run } from "../../src/model-pick/model-pick";
 import { pickFrom } from "../../src/model-pick/pick";
+import { parseRecord } from "../../src/dispatcher/pick-record";
 import { chooseRule, type Classify, type Reading } from "../../src/model-pick/rule-choice";
 import { DispatchMap, Snapshot } from "../../src/model-pick/schemas";
 import { REPO } from "../../src/generate/link";
@@ -128,6 +129,15 @@ describe("the dispatch map", () => {
   });
 });
 
+const pickedOf = (output: unknown): { model: string; effort: string } | undefined => {
+  if (typeof output !== "object" || output === null || !("picked" in output)) return undefined;
+  const picked: unknown = output.picked;
+  if (typeof picked !== "object" || picked === null) return undefined;
+  if (!("model" in picked) || !("effort" in picked)) return undefined;
+  if (typeof picked.model !== "string" || typeof picked.effort !== "string") return undefined;
+  return { model: picked.model, effort: picked.effort };
+};
+
 describe("the model-pick command", () => {
   const dir = mkdtempSync(join(tmpdir(), "model-pick-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -173,6 +183,41 @@ describe("the model-pick command", () => {
     expect(value(parseCommand(["rules"]))).toEqual({ kind: "rules" });
     expect(said(parseCommand(["pick", "--model", "x"]))).toMatch(/unknown flag --model/);
     expect(said(parseCommand(["rules", "--rule", "x"]))).toMatch(/usage/);
+  });
+
+  test("reads --for-brief alongside the rule flags and refuses it on rules", () => {
+    expect(value(parseCommand(["pick", "--rule", "docs", "--for-brief", "t.md"]))).toEqual({
+      kind: "pick",
+      select: { by: "rule", rule: "docs" },
+      recordFor: "t.md",
+    });
+    expect(said(parseCommand(["rules", "--for-brief", "t.md"]))).toMatch(/usage/);
+  });
+
+  test("records the picked model, effort and time beside the brief, and writes nothing without --for-brief", async () => {
+    const brief = join(dir, "dispatch-agents", "docs.md");
+    const { output, code } = await valueOf(
+      run(REPO, { kind: "pick", select: { by: "rule", rule: "docs" }, quota: snapshot("fresh"), recordFor: brief }),
+    );
+    expect(code).toBe(0);
+    const picked = pickedOf(output);
+    if (picked === undefined) return expect.unreachable("the pick chose nothing");
+    const record = parseRecord(readFileSync(brief + ".pick.json", "utf8"));
+    if (record === undefined) return expect.unreachable("the pick wrote no readable record");
+    expect(record.model).toBe(picked.model);
+    expect(record.effort).toBe(picked.effort);
+    expect(Date.now() - record.time).toBeLessThan(60_000);
+  });
+
+  test("writes no record without --for-brief and none when no candidate has quota", async () => {
+    await valueOf(run(REPO, { kind: "pick", select: { by: "rule", rule: "docs" }, quota: snapshot("fresh") }));
+    expect(readdirSync(dir).filter((entry) => entry.endsWith(".pick.json"))).toEqual([]);
+    const brief = join(dir, "no-room.md");
+    const { code } = await valueOf(
+      run(REPO, { kind: "pick", select: { by: "default" }, quota: snapshot("stale"), recordFor: brief }),
+    );
+    expect(code).toBe(NO_ROOM);
+    expect(existsSync(brief + ".pick.json")).toBe(false);
   });
 });
 

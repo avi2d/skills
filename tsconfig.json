@@ -30,6 +30,7 @@
               "evals/**",
               "harness/**",
               "src/dispatcher/agent-launch.ts",
+              "src/dispatcher/pick-record.ts",
               "src/dispatcher/claude-dispatcher.ts",
               "src/dispatcher/codex-dispatcher.ts",
               "src/dispatcher/commit-identity.ts",

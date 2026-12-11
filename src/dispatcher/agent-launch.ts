@@ -1,13 +1,17 @@
+import { readFileSync } from "node:fs";
+import { parseRecord, recordMatches, recordPath } from "./pick-record";
 import { program, simpleCommands } from "./shell-commands";
 import { quoted } from "./shell-words";
 
 export const AGENT_LAUNCH_LINE = "agent-launch: refused a direct agent launch";
 
 const REFUSAL =
-  "Start agents only through the dispatch-agents skill. The skill runs model-pick pick for each task against the quota that is left, writes the brief to /tmp/dispatch-agents/<task>.md, and starts the agent from its step 4. A hand-written launch skips that pick, so this call is refused.";
+  "Start agents only through the dispatch-agents skill. The skill runs model-pick pick for each task against the quota that is left, and starts the agent from its step 4 with the picked model and effort. A launch the skill did not record is refused.";
 
 // Every skill brief lives under this path.
-const BRIEF_PREFIX = "@/tmp/dispatch-agents/";
+const BRIEF_DIR = "/tmp/dispatch-agents/";
+
+
 
 const HC_VALUE_OPTIONS = new Set(["--name", "--cwd", "--on", "--label", "--parent", "--timeout", "--env"]);
 
@@ -66,7 +70,23 @@ const argvOf = (words: readonly string[]): readonly string[] | undefined => {
   return undefined;
 };
 
-const briefed = (words: readonly string[]): boolean => words.some((word) => word.startsWith(BRIEF_PREFIX));
+const valued = (words: readonly string[], flag: string): string[] => {
+  const out: string[] = [];
+  for (let at = 0; at < words.length; at += 1) {
+    const word = words[at] ?? "";
+    if (word === flag) {
+      const value = words[at + 1];
+      if (value !== undefined) {
+        out.push(value);
+        at += 1;
+      }
+    } else if (word.startsWith(flag + "=")) out.push(word.slice(flag.length + 1));
+  }
+  return out;
+};
+
+const briefsOf = (words: readonly string[]): string[] =>
+  words.filter((word) => word.startsWith("@" + BRIEF_DIR)).map((word) => word.slice(1));
 
 // A lone & backgrounds; && joins and &> or >& redirect, so those pass through.
 const runsBackground = (command: string): boolean => {
@@ -81,32 +101,57 @@ const runsBackground = (command: string): boolean => {
   return false;
 };
 
-const launchesRemote = (remote: readonly string[]): boolean => {
-  const [first = "", ...rest] = remote;
-  return program(first) === "pi" && piRuns(rest) && !briefed(remote);
+const piTail = (args: readonly string[]): readonly string[] | undefined => {
+  const [first = "", ...rest] = args;
+  return program(first) === "pi" && piRuns(rest) ? args : undefined;
 };
 
-const launchesArgv = (words: readonly string[]): boolean => {
+const argvAgent = (words: readonly string[]): readonly string[] | undefined => {
   const argv = argvOf(words);
-  if (argv === undefined || argv.length === 0) return false;
-  const [first = "", ...rest] = argv;
-  return program(first) === "pi" && piRuns(rest) && ![...words, ...argv].some((word) => word.startsWith(BRIEF_PREFIX));
+  return argv === undefined || argv.length === 0 ? undefined : piTail(argv);
 };
 
-const launches = (words: readonly string[], background: boolean): boolean => {
+const agentsOf = (words: readonly string[], background: boolean): readonly string[] | undefined => {
   const [head = "", next = ""] = words;
-  if (head === "hc" && (next === "run" || next === "exec")) return launchesRemote(remoteOf(words));
-  if (head === "herdr-app" && next === "do" && (words[2] === "tab.new" || words[2] === "space.new")) return launchesArgv(words);
-  return head === "pi" && background && piRuns(words.slice(1)) && !briefed(words);
+  if (head === "hc" && (next === "run" || next === "exec")) return piTail(remoteOf(words));
+  if (head === "herdr-app" && next === "do" && (words[2] === "tab.new" || words[2] === "space.new")) return argvAgent(words);
+  return head === "pi" && background && piRuns(words.slice(1)) ? words : undefined;
 };
 
-export function refuseAgentLaunch(command: string, note?: (line: string) => void): string | undefined {
+type Io = { readonly readFile?: (path: string) => string | undefined; readonly now?: number };
+
+const readRecord = (path: string): string | undefined => {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return undefined;
+  }
+};
+
+const granted = (
+  brief: string,
+  models: readonly string[],
+  efforts: readonly string[],
+  read: (path: string) => string | undefined,
+  now: number,
+): boolean => {
+  if (models.length === 0 || efforts.length === 0) return false;
+  const record = parseRecord(read(recordPath(brief)) ?? "");
+  if (record === undefined) return false;
+  return models.every((model) => efforts.every((effort) => recordMatches(record, model, effort, now)));
+};
+
+export function refuseAgentLaunch(command: string, note?: (line: string) => void, io?: Io): string | undefined {
   const background = runsBackground(command);
+  const read = io?.readFile ?? readRecord;
+  const now = io?.now ?? Date.now();
   for (const words of simpleCommands(command)) {
-    if (launches(words, background)) {
-      note?.(AGENT_LAUNCH_LINE);
-      return REFUSAL;
-    }
+    const agent = agentsOf(words, background);
+    if (agent === undefined) continue;
+    const briefs = briefsOf(agent);
+    if (briefs.length > 0 && briefs.every((brief) => granted(brief, valued(agent, "--model"), valued(agent, "--thinking"), read, now))) continue;
+    note?.(AGENT_LAUNCH_LINE);
+    return REFUSAL;
   }
   return undefined;
 }
