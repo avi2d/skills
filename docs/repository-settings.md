@@ -13,7 +13,7 @@ It holds JSON because the Dispatcher reads it on shell calls without running rep
 | --- | --- | --- | --- |
 | `$schema` | string | none | Gives your editor a path or URL to the JSON Schema. |
 | `agentTests` | object | `{}` | Groups settings for test commands. |
-| `agentTests.allowLocal` | boolean | `false` | Lets agents run recognised test commands locally when `true`. |
+| `agentTests.allowLocal` | boolean | `false` | Lets agents run every recognised test command locally when `true`, not only runs on a list of test files. |
 | `agentTests.testCommands` | array of strings | `[]` | Adds runner executable names to recognise in commands, wrappers, and package scripts. |
 | `agentTests.testScripts` | array of strings | `[]` | Lists globs for script paths that start tests and enter the test queue. |
 | `agentTests.notTestCommands` | array of strings | `[]` | Names checks that do not run tests, so a test-named package script that runs only those checks can run. |
@@ -26,7 +26,11 @@ It holds JSON because the Dispatcher reads it on shell calls without running rep
 
 ## Test commands
 
-Without an opt-in, the Dispatcher refuses recognised test commands in agent sessions.
+Without an opt-in, the Dispatcher refuses recognised test commands in agent sessions, unless the command runs a test runner on a list of test files.
+A run on a list of files names each file by path, such as `bun test tests/unit/a.test.ts tests/unit/b.test.ts` or `pytest tests/test_x.py`.
+A directory, a glob, a name filter alone, a package script such as `bun run test`, and a mutation run are refused.
+The refusal tells the agent to run only the test files its change touches, and CI runs the whole suite.
+The Dispatcher does not try to close every way around this, because it exists to stop slow whole-suite runs, not to stop an agent that works around it.
 With `CI=true`, the Dispatcher does not apply the local test block.
 The Dispatcher does not see commands people run outside an agent session.
 

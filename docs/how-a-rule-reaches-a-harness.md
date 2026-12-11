@@ -138,7 +138,7 @@ A Rule that is not there whole reads as `broken`, and a transcript the Dispatche
 ## Local test commands are refused
 
 Each Dispatcher checks shell commands before the job queue sees them.
-The Dispatcher refuses recognised test commands unless the repository allows them or the session runs in CI.
+The Dispatcher refuses recognised test commands that run more than a list of test files, unless the repository allows them or the session runs in CI.
 [Repository settings](repository-settings.md#test-commands) lists the options and the commands they affect.
 
 ## Heavy commands go to the job queue
