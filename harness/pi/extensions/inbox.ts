@@ -29,11 +29,12 @@ function childNote(line: string): string | undefined {
     const code = field(data, "exit_code");
     return `Child ${child} finished: ${typeof reason === "string" ? reason : "unknown reason"}${typeof code === "number" ? ` (exit ${code})` : ""}.`;
   }
+  if (type === "lost" || type === "restarted") return `Child ${child}: ${type}. Inspect with hc read ${child}.`;
   if (type !== "status") return undefined;
   const status = field(data, "status");
   const state = field(status, "state");
   if (state !== "blocked" && state !== "error") return undefined;
-  const message = field(status, "message");
+  const message = field(status, "msg");
   return `Child ${child}: ${state}.${typeof message === "string" ? ` ${message}` : ""} Inspect with hc read ${child}.`;
 }
 
