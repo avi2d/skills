@@ -1,8 +1,8 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "lastChangelogVersion": "0.99.1",
-  "defaultProvider": "claude-bridge",
-  "defaultModel": "claude-opus-5-5",
+  "defaultProvider": "openai",
+  "defaultModel": "gpt-6.3-astra",
   "defaultThinkingLevel": "medium",
   "hideThinkingBlock": true,
   "theme": "terminal",
@@ -73,6 +73,9 @@
         "reserveTokens": 122000
       },
       "openai/gpt-6.2-sol": {
+        "reserveTokens": 122000
+      },
+      "openai/gpt-6.3-astra": {
         "reserveTokens": 122000
       },
       "openai-codex/gpt-6-astra": {
