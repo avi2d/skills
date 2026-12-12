@@ -182,7 +182,7 @@ const VIEWS: ReadonlyMap<string, View> = new Map([
 const INNER = new WeakMap<Component, Component>();
 const innerOf = (component: Component | undefined): Component | undefined => (component ? INNER.get(component) : undefined);
 
-function wrapping(inner: Component, render: (width: number) => string[]): Component {
+function wrapping(inner: Component, render: (width: number) => readonly string[]): Component {
   const outer: Component = { render, invalidate: () => inner.invalidate() };
   INNER.set(outer, inner);
   return outer;
@@ -229,7 +229,7 @@ function foldResult(view: View, renderResult: RenderResult, selfShell: boolean, 
 
 export const COMMAND_PREVIEW_ROWS = 3;
 
-type Rows = (width: number) => string[];
+type Rows = (width: number) => readonly string[];
 
 type CallFold = {
   readonly args?: (args: unknown) => unknown;
