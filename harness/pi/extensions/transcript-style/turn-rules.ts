@@ -11,9 +11,9 @@ export type Piece = TurnPiece | ToolPiece;
 export type RuleTheme = Pick<Theme, "fg" | "bold">;
 
 // The rows added above and the columns added to the left of what pi drew, so a click still lands on pi's own row.
-export type Decorated = { readonly lines: string[]; readonly top: number; readonly left: number };
+export type Decorated = { readonly lines: readonly string[]; readonly top: number; readonly left: number };
 
-export type Render = (width: number) => string[];
+export type Render = (width: number) => readonly string[];
 
 const IMAGE_PREFIXES = ["\x1b_G", "\x1b]1337;File="];
 
@@ -123,7 +123,7 @@ export function toolPiece(component: object, ledger: Ledger, kept?: Piece): Tool
 type MouseResult = TuiMouseEventResult | undefined;
 
 export type Patchable = {
-  render: (this: object, width: number) => string[];
+  render: (this: object, width: number) => readonly string[];
   handleMouse?: (this: object, event: TuiMouseEvent) => MouseResult;
 };
 
@@ -146,7 +146,7 @@ export function patchRender<Last extends Drawn>(proto: Patchable & Originals, dr
   proto[RENDER] = render;
   proto[MOUSE] = mouse;
   proto[OWN_MOUSE] = ownMouse;
-  const decorated = function (this: object, width: number): string[] {
+  const decorated = function (this: object, width: number): readonly string[] {
     const last = lasts.get(this);
     const drawn = draw(this, (inner) => render.call(this, inner), width, last);
     if (!drawn) {

@@ -263,7 +263,7 @@ const message = (content: Message["content"], stopReason: Message["stopReason"])
 
 const reply = message([{ type: "thinking", thinking: "plan" }, { type: "text", text: "Captain, **done**." }], "stop");
 
-function rendered(update: Message, streaming: boolean): { styled: boolean; lines: string[] } {
+function rendered(update: Message, streaming: boolean): { styled: boolean; lines: readonly string[] } {
   const component = new AssistantMessageComponent(undefined, true);
   component.updateContent(update, streaming);
   const styled = styleReply(component, replyTheme);

@@ -165,7 +165,7 @@ function paddingOf(component: object): Padding | undefined {
 const isLong = (rows: number, padding: Padding): boolean => rows - 2 * padding.y > MESSAGE_FOLD_ROWS;
 
 // The first and last rows are the band's padding and carry pi's prompt-zone markers, so the fold cuts only between them.
-export function foldRows(rows: readonly string[], paddingY: number, hint: (hidden: number) => string[]): string[] {
+export function foldRows(rows: readonly string[], paddingY: number, hint: (hidden: number) => readonly string[]): string[] {
   const body = rows.length - 2 * paddingY;
   if (body <= MESSAGE_FOLD_ROWS) return [...rows];
   return [...rows.slice(0, paddingY + MESSAGE_PREVIEW_ROWS), ...hint(body - MESSAGE_PREVIEW_ROWS), ...rows.slice(rows.length - paddingY)];
@@ -174,7 +174,7 @@ export function foldRows(rows: readonly string[], paddingY: number, hint: (hidde
 type MouseResult = TuiMouseEventResult | undefined;
 
 export type Patchable = {
-  render: (this: object, width: number) => string[];
+  render: (this: object, width: number) => readonly string[];
   handleMouse?: (this: object, event: TuiMouseEvent) => MouseResult;
   setExpanded?: (this: object, expanded: boolean) => void;
 };
@@ -196,7 +196,7 @@ type Shown = {
   readonly stamp: number | undefined;
   readonly day: number;
   readonly foldable: boolean;
-  readonly lines: string[];
+  readonly lines: readonly string[];
 };
 
 const SHOWN = new WeakMap<object, Shown>();
@@ -216,7 +216,7 @@ export function patchUserMessages(
   const opened = (component: object, look: MessageLook): boolean => OPENED.get(component) ?? look.openedByDefault;
   const today = oncePerFrame(() => dayOf(Date.now()));
   // Redrawn on every spinner frame, so each message keeps its rows until one of their inputs changes.
-  const folded = function (this: object, width: number): string[] {
+  const folded = function (this: object, width: number): readonly string[] {
     const rows = render.call(this, width);
     const padding = paddingOf(this);
     const look = lookOf(this);
