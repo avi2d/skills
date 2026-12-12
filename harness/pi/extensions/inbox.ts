@@ -18,12 +18,29 @@ function field(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null && Object.hasOwn(value, key) ? Reflect.get(value, key) : undefined;
 }
 
-function childNote(line: string): string | undefined {
-  const event = field(JSON.parse(line), "params");
+function trackNotification(record: unknown, quiet: Set<string>): void {
+  const address = field(record, "address");
+  if (typeof address === "string" && field(record, "notify") === false) quiet.add(address);
+}
+
+function childNote(line: string, quiet: Set<string>): string | undefined {
+  const packet: unknown = JSON.parse(line);
+  const snapshot = field(packet, "terminals");
+  if (Array.isArray(snapshot)) for (const record of snapshot) trackNotification(record, quiet);
+  const event = field(packet, "params");
   const child = field(event, "terminal");
   const type = field(event, "type");
   const data = field(event, "data");
   if (typeof child !== "string") return undefined;
+  if (type === "created") trackNotification(data, quiet);
+  if (quiet.has(child)) {
+    if (type === "finished") quiet.delete(child);
+    return undefined;
+  }
+  return lifecycleNote(child, type, data);
+}
+
+function lifecycleNote(child: string, type: unknown, data: unknown): string | undefined {
   if (type === "finished") {
     const reason = field(data, "reason");
     const code = field(data, "exit_code");
@@ -41,9 +58,10 @@ function childNote(line: string): string | undefined {
 function followChildren(id: string, receive: (note: string) => void, warn: (error: string) => void) {
   const child = spawn("hc", ["events", "--children-of", id], { stdio: ["ignore", "pipe", "ignore"] });
   const reader = createInterface({ input: child.stdout });
+  const quiet = new Set<string>();
   reader.on("line", (line) => {
     try {
-      const note = childNote(line);
+      const note = childNote(line, quiet);
       if (note) receive(note);
     } catch (error) {
       warn(String(error));
