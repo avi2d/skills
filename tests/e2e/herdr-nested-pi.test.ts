@@ -34,8 +34,16 @@ async function until(done: () => boolean) {
 type Model = readonly [provider: string, id: string, contextWindow: string];
 
 function piSession(herdr: Herdr, model: Model) {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    HERDR_ENV: "1",
+    HERDR_SOCKET_PATH: herdr.socket,
+    HERDR_PANE_ID: PANE,
+    TMPDIR: herdr.dir,
+  };
+  delete env.HC_TERMINAL_ID;
   const proc = Bun.spawn([process.execPath, SESSION, ...model], {
-    env: { ...process.env, HERDR_ENV: "1", HERDR_SOCKET_PATH: herdr.socket, HERDR_PANE_ID: PANE, TMPDIR: herdr.dir },
+    env,
     stdin: "pipe",
     stdout: "pipe",
   });

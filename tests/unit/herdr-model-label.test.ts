@@ -6,11 +6,16 @@ import {
   elapsed,
   family,
   FAMILY_MARK,
+  hcLabelArgs,
+  hcTerminalId,
   herdrPane,
   inForegroundJob,
   install,
+  installHcLabel,
   MAX_TOKEN,
   metadataRequest,
+  MODEL_LABEL_KEY,
+  modelLabel,
   REFRESH_MS,
   retractRequest,
   SOURCE,
@@ -440,5 +445,134 @@ describe("session replacement", () => {
     expect(() => tick()).not.toThrow();
     expect(sent.map((r) => r.params.tokens.ctx)).toEqual([null, "20k/200k", "20k/200k"]);
     expect(sent.map((r) => r.params.display_agent)).toEqual(["pi · m high", "pi · m high", "pi · m high"]);
+  });
+});
+
+describe("hcTerminalId", () => {
+  test("finds the Herdr App terminal id", () => {
+    expect(hcTerminalId({ HC_TERMINAL_ID: "t4c" })).toBe("t4c");
+  });
+
+  test("is absent without an id or with an empty one", () => {
+    expect(hcTerminalId({})).toBeUndefined();
+    expect(hcTerminalId({ HC_TERMINAL_ID: "" })).toBeUndefined();
+    expect(hcTerminalId({ HC_TERMINAL_ID: undefined })).toBeUndefined();
+  });
+});
+
+describe("modelLabel", () => {
+  test("joins provider and model id with a slash", () => {
+    expect(modelLabel({ provider: "claude-bridge", id: "claude-opus-5-5" })).toBe("claude-bridge/claude-opus-5-5");
+  });
+
+  test("keeps a slash inside the model id whole", () => {
+    expect(modelLabel({ provider: "openrouter", id: "meta/muse-spark-1.3" })).toBe("openrouter/meta/muse-spark-1.3");
+  });
+
+  test("is absent without a model or without a model id", () => {
+    expect(modelLabel(undefined)).toBeUndefined();
+    expect(modelLabel({ provider: "fake", id: "" })).toBeUndefined();
+  });
+});
+
+describe("hcLabelArgs", () => {
+  test("sets pi.model through hc label on the terminal", () => {
+    expect(hcLabelArgs("t4c", "claude-bridge/claude-opus-5-5")).toEqual(["label", "t4c", `${MODEL_LABEL_KEY}=claude-bridge/claude-opus-5-5`]);
+  });
+
+  test("removes pi.model with an empty value", () => {
+    expect(hcLabelArgs("t4c", "")).toEqual(["label", "t4c", `${MODEL_LABEL_KEY}=`]);
+  });
+});
+
+type LabelHandler = (event: unknown, ctx: Context) => void;
+
+function installedLabel() {
+  const handlers = new Map<string, LabelHandler>();
+  function on(event: string, handler: LabelHandler): void {
+    handlers.set(event, handler);
+  }
+  const pi: Pi = { on, getThinkingLevel: () => "high" };
+  const calls: string[] = [];
+  installHcLabel(pi, "t4c", (value) => {
+    calls.push(value);
+  });
+  const ctx = (mode: ExtensionContext["mode"], model?: { provider: string; id: string }): Context => ({
+    mode,
+    model,
+    getContextUsage: () => undefined,
+  });
+  const fire = (event: string, c: Context): unknown => (handlers.get(event) ?? expect.unreachable(`no ${event} handler`))({}, c);
+  const stop = (): unknown => fire("session_shutdown", ctx("tui"));
+  return { calls, ctx, fire, stop };
+}
+
+describe("installHcLabel", () => {
+  test("sets the label at session start and on a model change", () => {
+    const session = installedLabel();
+    session.fire("session_start", session.ctx("tui", { provider: "claude-bridge", id: "claude-opus-5-5" }));
+    session.fire("model_select", session.ctx("tui", { provider: "openrouter", id: "meta/muse-spark-1.3" }));
+    expect(session.calls).toEqual(["claude-bridge/claude-opus-5-5", "openrouter/meta/muse-spark-1.3"]);
+  });
+
+  test("does not call hc again when the model value is unchanged", () => {
+    const session = installedLabel();
+    session.fire("session_start", session.ctx("tui", { provider: "fake", id: "m" }));
+    session.fire("model_select", session.ctx("tui", { provider: "fake", id: "m" }));
+    session.fire("turn_end", session.ctx("tui", { provider: "fake", id: "m" }));
+    session.fire("session_compact", session.ctx("tui", { provider: "fake", id: "m" }));
+    session.fire("session_tree", session.ctx("tui", { provider: "fake", id: "m" }));
+    expect(session.calls).toEqual(["fake/m"]);
+  });
+
+  test("does not call hc again when only the thinking level changes", () => {
+    const session = installedLabel();
+    session.fire("session_start", session.ctx("tui", { provider: "fake", id: "m" }));
+    session.fire("thinking_level_select", session.ctx("tui", { provider: "fake", id: "m" }));
+    expect(session.calls).toEqual(["fake/m"]);
+  });
+
+  test("removes the label on shutdown", async () => {
+    const session = installedLabel();
+    session.fire("session_start", session.ctx("tui", { provider: "fake", id: "m" }));
+    await session.stop();
+    expect(session.calls).toEqual(["fake/m", ""]);
+  });
+
+  test("does not remove a label on shutdown when none was set", async () => {
+    const session = installedLabel();
+    await session.stop();
+    expect(session.calls).toEqual([]);
+  });
+
+  test("sets nothing in print, json or RPC mode", () => {
+    const session = installedLabel();
+    for (const mode of ["print", "json", "rpc"] as const) {
+      session.fire("session_start", session.ctx(mode, { provider: "fake", id: "m" }));
+      session.fire("model_select", session.ctx(mode, { provider: "fake", id: "n" }));
+    }
+    expect(session.calls).toEqual([]);
+  });
+
+  test("sets nothing until a model is selected", () => {
+    const session = installedLabel();
+    session.fire("session_start", session.ctx("tui", undefined));
+    expect(session.calls).toEqual([]);
+    session.fire("model_select", session.ctx("tui", { provider: "fake", id: "m" }));
+    expect(session.calls).toEqual(["fake/m"]);
+  });
+
+  test("a throwing hc never breaks the session", async () => {
+    const handlers = new Map<string, LabelHandler>();
+    function on(event: string, handler: LabelHandler): void {
+      handlers.set(event, handler);
+    }
+    const pi: Pi = { on, getThinkingLevel: () => "high" };
+    installHcLabel(pi, "t4c", () => {
+      throw new Error("hc missing");
+    });
+    const ctx: Context = { mode: "tui", model: { provider: "fake", id: "m" }, getContextUsage: () => undefined };
+    expect(() => handlers.get("session_start")?.({}, ctx)).not.toThrow();
+    await Promise.resolve(handlers.get("session_shutdown")?.({}, ctx));
   });
 });
