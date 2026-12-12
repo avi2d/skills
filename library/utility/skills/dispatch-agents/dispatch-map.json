@@ -204,7 +204,7 @@
           "effort": "high"
         },
         {
-          "model": "openai/gpt-6.2-astra",
+          "model": "openai/gpt-6.3-astra",
           "effort": "medium"
         },
         {
@@ -219,7 +219,7 @@
       "when": "Visual or interaction design without a settled target: a page, screen, theme or flow whose look or behaviour the brief leaves open, including drawing variants for the owner to choose from.",
       "use": [
         {
-          "model": "openai/gpt-6.2-astra",
+          "model": "openai/gpt-6.3-astra",
           "effort": "medium"
         },
         {
@@ -283,7 +283,7 @@
           "effort": "high"
         },
         {
-          "model": "openai/gpt-6.2-astra",
+          "model": "openai/gpt-6.3-astra",
           "effort": "high"
         },
         {
