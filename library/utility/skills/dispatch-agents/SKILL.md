@@ -29,7 +29,7 @@ This skill starts exactly one agent per task and does none of the tasks itself.
    The agents are **bound** when the message asks for that in any language, such as "bound", "as children" or "привязанные".
    Otherwise they are **unbound**.
 1. Read each task's **machine**.
-   A task runs on another machine when the message names one that `hc machine ls` lists, such as "on winbox" or "на winbox".
+   A task runs on another machine when the message names one that `hc machine ls` lists, such as "on <machine>" or "на <machine>".
    Otherwise it runs on this one.
    When the message names a machine that list lacks, ask the person before starting anything.
 1. When you cannot tell whether two requests are one task or two, ask the person before starting anything.
