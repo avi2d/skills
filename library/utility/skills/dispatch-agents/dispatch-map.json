@@ -9,7 +9,7 @@
       "read",
       "--json"
     ],
-    "floorPercent": 0
+    "floorPercent": 10
   },
   "accounts": {
     "claude-bridge": {
