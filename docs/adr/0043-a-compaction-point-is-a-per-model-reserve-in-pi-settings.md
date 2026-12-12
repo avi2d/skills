@@ -60,6 +60,7 @@ model pays for it out of the plan's five-hour window, so both compact near
 | `openai/gpt-6.1-terra` | 150,000 | 272,000 - 150,000 = 122,000 |
 | `openai/gpt-6.2-astra` | 150,000 | 272,000 - 150,000 = 122,000 |
 | `openai/gpt-6.2-sol` | 150,000 | 272,000 - 150,000 = 122,000 |
+| `openai/gpt-6.3-astra` | 150,000 | 272,000 - 150,000 = 122,000 |
 | `openai-codex/gpt-6-astra` | 150,000 | 272,000 - 150,000 = 122,000 |
 | `openai-codex/gpt-6-luna` | 150,000 | 272,000 - 150,000 = 122,000 |
 | `openai-codex/gpt-6.1-sol` | 150,000 | 500,000 - 150,000 = 350,000 |
