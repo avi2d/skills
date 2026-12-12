@@ -104,7 +104,9 @@ It holds:
 - the checks to run before reporting, from the repository's `AGENTS.md`;
 - that the agent starts no other agents;
 - how to report.
-  A bound agent runs `hc send "$(hc get "$HC_TERMINAL_ID" | jq -r .parent)" "<result or blocker>"` when done or stuck.
+  Give a bound agent the absolute path to the [report command](report) beside this skill on its machine.
+  It runs `<path-to-report> "<result or blocker>"` when done or stuck.
+  The command writes to a marked pi inbox and uses `hc send` only for an unmarked parent.
   Its parent is your terminal, and on another machine the parent's address carries this machine's name, which `$HC_TERMINAL_ID` alone would lack.
   An unbound agent writes its report in its own tab, where the person reads it.
 
