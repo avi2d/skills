@@ -291,8 +291,12 @@ const decodeStatus = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struc
 function isolatedDaemon(): { env: Record<string, string>; stop: () => void } {
   const root = temporary("skills-pueued-");
   mkdirSync(join(root, "run"));
+  // pueue on macOS ignores the XDG paths, and its own directory under HOME overflows the socket path limit.
+  const config = join(root, "pueue.yml");
+  writeFileSync(config, `shared:\n  pueue_directory: ${join(root, "data")}\n  runtime_directory: ${join(root, "run")}\n`);
   const env = {
     PATH: process.env.PATH ?? "",
+    PUEUE_CONFIG_PATH: config,
     HOME: root,
     XDG_RUNTIME_DIR: join(root, "run"),
     XDG_CONFIG_HOME: join(root, "config"),
