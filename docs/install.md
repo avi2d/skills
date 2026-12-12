@@ -37,6 +37,7 @@ These paths in $HOME then belong to the checkout:
 - `~/.pi/agent/keybindings.json`
 - `~/.pi/agent/extensions/herdr-model-label.ts`
 - `~/.pi/agent/extensions/herdr-model-label`
+- `~/.pi/agent/extensions/inbox.ts`
 - `~/.pi/agent/extensions/transcript-style`
 - `~/.pi/agent/extensions/haiku-compaction.ts`
 - `~/.pi/agent/extensions/haiku-compaction`
@@ -73,6 +74,7 @@ for path in \
   '.pi/agent/keybindings.json' \
   '.pi/agent/extensions/herdr-model-label.ts' \
   '.pi/agent/extensions/herdr-model-label' \
+  '.pi/agent/extensions/inbox.ts' \
   '.pi/agent/extensions/transcript-style' \
   '.pi/agent/extensions/haiku-compaction.ts' \
   '.pi/agent/extensions/haiku-compaction' \

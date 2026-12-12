@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${HC_TERMINAL_ID:?run this in a bound terminal}"
+[[ $# == 1 && -n $1 ]] || { echo 'usage: report "<result or blocker>"' >&2; exit 2; }
+parent=$(hc get "$HC_TERMINAL_ID" | jq -er .parent)
+mark=$(hc get "$parent" | jq -r '.labels["pi.inbox"] // ""')
+if [[ $mark != 1 ]]; then
+  exec hc send "$parent" "$1"
+fi
+if [[ ! $parent =~ ^t[0-9a-z]+$ ]]; then
+  echo "Cannot write to the inbox on $parent from this machine." >&2
+  exit 1
+fi
+umask 077
+dir="${XDG_STATE_HOME:-$HOME/.local/state}/pi-inbox/$parent"
+tmp=$(mktemp "$dir/.incoming.XXXXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+printf 'Report from %s:\n%s\n' "$HC_TERMINAL_ID" "$1" > "$tmp"
+mv -- "$tmp" "$tmp.report"
