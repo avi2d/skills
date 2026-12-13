@@ -113,5 +113,6 @@
 | [0127](0127-the-dispatch-agents-skill-starts-agents-on-another-machine-through-hc.md) | The dispatch-agents Skill starts agents on another machine through hc | Accepted | `library/utility/skills/dispatch-agents/SKILL.md` |
 | [0128](0128-the-dispatch-agents-skill-reads-linear-issues-with-a-command-that-takes-the-key-from-linear-api-key.md) | The dispatch-agents Skill reads Linear issues with a command that takes the key from LINEAR_API_KEY | Accepted | `src/linear/linear.ts` |
 | [0129](0129-a-linear-project-names-its-repository-in-its-links-and-linear-finds-the-local-checkouts.md) | A Linear project names its repository in its links, and linear finds the local checkouts | Accepted | `src/linear/checkouts.ts` |
+| [0130](0130-workflows-declare-the-test-commands-directly.md) | Workflows declare the test commands directly | Accepted | `.github/workflows/ci.yml`, `scripts/ci-test.sh`, `tests/e2e/toolchain.test.ts` |
 
 <!-- end generated adr-index -->

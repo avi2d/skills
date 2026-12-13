@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Schema } from "effect";
@@ -89,40 +89,34 @@ test("both checks run where a violation fails the run", () => {
 
 const testJobs = Object.entries(workflow.jobs).filter(([, job]) => job.steps.some((step) => step.id === "test"));
 
-test("each test job runs its tier through scripts/ci-test.sh, so a bare checks-ci test step cannot skip the tests that need the pinned e2e tools", () => {
+test("neither tier can skip tool setup or the temp directory check", () => {
   expect(testJobs.map(([name]) => name).toSorted()).toEqual(["e2e", "unit"]);
   for (const [name, job] of testJobs) {
-    expect(job.steps.find((step) => step.id === "test")?.run, `the ${name} job runs its tier some other way`).toBe(`scripts/ci-test.sh ${name}`);
+    const index = job.steps.findIndex((step) => step.id === "test");
+    expect(job.steps.slice(index - 1, index + 2).map((step) => step.run)).toEqual([
+      `scripts/ci-test.sh ${name}`,
+      `bun run test:${name} --pr`,
+      "scripts/check-tmp-clean.sh",
+    ]);
   }
 });
 
-test("scripts/ci-test.sh runs the tier in an empty temp directory under the runner's, keeps the kit binary's extracted files out of it, and fails the job when the suite leaves anything there", () => {
+test("CI gives Bun a separate directory so native addons do not count as suite leftovers", () => {
   const runnerTemp = mkdtempSync(join(tmpdir(), "skills-runner-temp-"));
-  const bin = mkdtempSync(join(tmpdir(), "skills-fake-bunx-"));
-  const record = join(bin, "record");
-  const fakeBunx = [
-    "#!/bin/sh",
-    `printf '%s|%s|%s|%s|%s\\n' "$TEST_TIER" "$*" "$TMPDIR" "$BUN_TMPDIR" "$(ls -A "$TMPDIR")" > ${record}`,
-    'if [ -n "$LEAVE" ]; then mkdir "$TMPDIR/skills-read-index-left"; fi',
-  ];
-  writeFileSync(join(bin, "bunx"), `${fakeBunx.join("\n")}\n`);
-  chmodSync(join(bin, "bunx"), 0o755);
-  const run = (leave: boolean) =>
-    Bun.spawnSync([`${repo}scripts/ci-test.sh`, "unit"], {
-      cwd: repo,
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}`, RUNNER_TEMP: runnerTemp, LEAVE: leave ? "1" : "" },
-    });
+  const envFile = join(runnerTemp, "env");
   try {
-    const clean = run(false);
-    expect(clean.exitCode, clean.stderr.toString()).toBe(0);
-    expect(readFileSync(record, "utf8")).toBe(`unit|checks-ci test|${runnerTemp}/suite-tmp|${runnerTemp}/bun-tmp|\n`);
-    rmSync(join(runnerTemp, "suite-tmp"), { recursive: true });
-    const dirty = run(true);
-    expect(dirty.stderr.toString()).toContain("skills-read-index-left");
-    expect(dirty.exitCode).toBe(1);
+    const ran = Bun.spawnSync([`${repo}scripts/ci-test.sh`, "unit"], {
+      cwd: repo,
+      env: { ...process.env, RUNNER_TEMP: runnerTemp, GITHUB_ENV: envFile },
+    });
+    expect(ran.exitCode, ran.stderr.toString()).toBe(0);
+    expect(readFileSync(envFile, "utf8").trim().split("\n").toSorted()).toEqual([
+      `BUN_TMPDIR=${runnerTemp}/bun-tmp`,
+      `TMPDIR=${runnerTemp}/suite-tmp`,
+    ]);
+    for (const directory of ["suite-tmp", "bun-tmp"]) expect(readdirSync(join(runnerTemp, directory))).toEqual([]);
   } finally {
     rmSync(runnerTemp, { recursive: true, force: true });
-    rmSync(bin, { recursive: true, force: true });
   }
 });
 
@@ -157,10 +151,9 @@ const checksCiWiring = (dir: string): { exitCode: number; output: string } => {
   return { exitCode: ran.exitCode, output: `${ran.stdout.toString()}${ran.stderr.toString()}` };
 };
 
-test("the workflows are the set checks-workflows writes, so every required command runs on a pull request to main", () => {
+test("pull requests to main cannot omit a required command", () => {
   const ran = checksCiWiring(repo);
-  expect(ran.output).toContain("holds the set checks-workflows writes");
-  expect(ran.exitCode).toBe(0);
+  expect(ran.exitCode, ran.output).toBe(0);
 }, { timeout: spawnStartupMs });
 
 test("a declared gate whose step leaves the workflows fails the wiring check, naming the gate", () => {

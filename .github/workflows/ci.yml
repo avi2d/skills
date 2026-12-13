@@ -69,7 +69,7 @@ jobs:
         with:
           path: ~/.cache/avi2dg-checks/gitleaks
           key: gitleaks-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/@avi2dg/checks/src/delivery/gitleaks.ts') }}
-      - run: bunx checks-workflows
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - run: bun run lint
       - run: bun run build
       - run: git diff --exit-code
@@ -111,8 +111,10 @@ jobs:
           DRAFT: ${{ github.event.pull_request.draft }}
         run: bunx checks-ci draft-hold
       - run: npm install --global @anthropic-ai/claude-code@2.1.280
+      - run: scripts/ci-test.sh unit
       - id: test
-        run: scripts/ci-test.sh unit
+        run: bun run test:unit --pr
+      - run: scripts/check-tmp-clean.sh
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -141,8 +143,10 @@ jobs:
           DRAFT: ${{ github.event.pull_request.draft }}
         run: bunx checks-ci draft-hold
       - run: npm install --global @anthropic-ai/claude-code@2.1.280
+      - run: scripts/ci-test.sh e2e
       - id: test
-        run: scripts/ci-test.sh e2e
+        run: bun run test:e2e --pr
+      - run: scripts/check-tmp-clean.sh
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

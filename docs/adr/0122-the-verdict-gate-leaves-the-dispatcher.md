@@ -8,6 +8,7 @@ Date: 2026-12-11
 ## Status
 
 Accepted.
+Amended by 0130 for workflow validation and the test steps.
 Supersedes 0048, 0076 and 0077: no Dispatcher runs a repository's checks where a session settles.
 Supersedes 0118, which governed `.no-mistakes.yaml`: the file is deleted, so the kit's `checks-no-mistakes-test` gate has no file to judge, and the rest of 0118 stands as the last part of the Decision restates it.
 

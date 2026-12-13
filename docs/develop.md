@@ -23,22 +23,24 @@ To run the checks before a push:
 
 `bun run build` writes `CHANGELOG.md` from the conventional commits since the last release, and the Effect scope in `tsconfig.json`.
 
-`.github/workflows/` holds the workflow set that `bunx checks-workflows --write` writes from `@avi2dg/checks`, and the `static` job of `ci.yml` fails when a file differs from that set.
+Edit workflows in `.github/workflows/`.
+The `static` job runs actionlint on them, and `checks-ci-wiring` checks that pull requests run the required commands.
 `ci.yml` runs on every pull request, on a push to main and on the release pull request's dispatched run, on a clone.
 Its `static` job runs `bun run lint`, `bun run build`, `git diff --exit-code` and `bun run typecheck`.
 Its `docs` job runs `bun run docs:build`, which runs `bun run docs --check` and then `tests/e2e/fleet-names.test.ts`.
 Its `unit` and `e2e` jobs install `claude`, then run `scripts/ci-test.sh` with their tier.
 For the e2e tier, `scripts/ci-test.sh` installs a pinned `sqlite3` version instead of using the runner image's version.
-It runs the tier with `TMPDIR` set to an empty directory under the runner's per-job temp.
+It sets `TMPDIR` to an empty directory under the runner's per-job temp.
 It sets `BUN_TMPDIR` to a second directory there, because the kit's compiled binary extracts a native addon into the temp directory it starts with, and that file is not the suite's.
-Then `scripts/check-tmp-clean.sh` fails the job naming anything the suite left there.
+Each job runs `bun run test:unit --pr` or `bun run test:e2e --pr`.
+Then `scripts/check-tmp-clean.sh` fails the job if the suite left anything in `TMPDIR`.
 On a pull request a tier runs only the tests the change reaches.
 On a push to main or the release pull request it runs the whole tier.
 A pull request that touches only top-level Markdown and Markdown under `docs/` skips the `unit` and `e2e` jobs, and still runs `static` and `docs`.
 `pr-title.yml` lints a pull request's title as a conventional commit on every push and title edit, and reports the result as the `commitlint` status.
 A squash merge makes the title the commit subject.
 Every job checks out and installs the Bun that `.bun-version` names and the locked dependencies through `.github/actions/setup`.
-Each action is pinned to a commit in the files the kit writes, so a kit upgrade followed by `bunx checks-workflows --write` moves the pins.
+Dependabot proposes updates to the commit pins in the workflows.
 `checks-ci-wiring` fails a setup step whose Bun is not the kit's fleet version, so `.bun-version` moves only with a kit release that moves the fleet.
 
 `bun run test` is the kit's `checks-test`, which runs `bun test --randomize` with workers sized from free memory up to the machine core count and prints the seed that reproduces a failure.
